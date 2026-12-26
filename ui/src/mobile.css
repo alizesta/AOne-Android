@@ -16,8 +16,8 @@
   .aone-mobile-chats { display: flex; }
 
   /* Conversation drawer. */
-  html.aone-drawer .aone-app .aone-side #aone-side-conversations { display: flex; flex-direction: column; position: fixed; z-index: 60; top: 0; bottom: 0; right: 0; width: min(86vw, 340px); box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px 16px; background: #f8f4ec; overflow-y: auto; box-shadow: -12px 0 40px rgba(90,70,20,.22); }
-  html.aone-drawer .aone-mobile-scrim { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(253,252,250,.60); border: 0; }
+  html.aone-drawer .aone-app .aone-side #aone-side-conversations { display: flex; flex-direction: column; position: fixed; z-index: 60; top: 0; bottom: 0; right: 0; width: min(86vw, 340px); box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px 16px; background: light-dark(#f8f4ec,#1c1516); overflow-y: auto; box-shadow: -12px 0 40px light-dark(rgba(90,70,20,.22),rgba(0,0,0,0.65)); }
+  html.aone-drawer .aone-mobile-scrim { display: block; position: fixed; inset: 0; z-index: 50; background: light-dark(rgba(253,252,250,.60),rgba(32,24,26,0.6)); border: 0; }
   html.aone-drawer .aone-app .layout > .aone-side { backdrop-filter: none; -webkit-backdrop-filter: none; transform: none; filter: none; }
 
   /* Chat fills the screen. */

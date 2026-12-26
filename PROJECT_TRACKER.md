@@ -97,3 +97,4 @@ Reviewed files are listed here so no agent re-reads them.
 - aone_voice_runtime: devices, tts_wav, piper_host, audio, routing, diagnostics reviewed. Fixed: Piper appended sentence silence on top of adapter pauses (comma pause > sentence pause); comma split broke grouped numbers. Open: Piper reloads the model per comma clause.
 - emotional_engine (part 1): classifier, emotion_parser, emotion_prompt, behavior, relationship reviewed. Fixed: negation matched inside words ("خونه" -> "نه"); "اتوبوس" read as flirt; "خستم" missed; a "[1, 2]" first line deleted from replies.
 - Owner request 2026-12-26: Piper removed (backend, install script, UI option). Offline voice keeps ASR; spoken replies need Gemini Cloud TTS. Stored "piper" settings map to cloud_wav; settings schema unchanged.
+- emotional_engine (part 2): memory, learning, persistence reviewed; no change needed. `main` synced to `new-main` 2026-12-27 (old main: backup/main-before-sync).

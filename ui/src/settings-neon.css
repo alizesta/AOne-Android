@@ -1,8 +1,8 @@
 /* Neon page headings + calmer, tidier settings. Imported after neon.css. */
 /* --- pages: neon icons in headings --- */
 .aone-page h1{display:flex;align-items:center;gap:.6rem}
-.aone-page h1 .aone-icon{width:26px;height:26px;color:#765a13}
-.aone-page form button,.aone-page li button{display:inline-grid;place-items:center;color:#765a13}
+.aone-page h1 .aone-icon{width:26px;height:26px;color:light-dark(#765a13,#e2839b)}
+.aone-page form button,.aone-page li button{display:inline-grid;place-items:center;color:light-dark(#765a13,#e2839b)}
 .aone-page form button .aone-icon,.aone-page li button .aone-icon{width:18px;height:18px}
 
 /* --- settings: calmer and tidier (2 columns, no helper noise) --- */
@@ -10,11 +10,11 @@
 .aone-app .aone-settings__eyebrow,.aone-app .aone-settings__toolbar{display:none}
 .aone-app .aone-settings__header h1{margin:0;font-size:1.5rem}
 .aone-app .aone-settings__list{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;align-items:stretch}
-.aone-app .aone-setting-row{padding:.65rem .8rem;border-radius:.8rem;border-color:#ca9a21;background:rgba(249,247,240,.72)}
+.aone-app .aone-setting-row{padding:.65rem .8rem;border-radius:.8rem;border-color:light-dark(#ca9a21,#c22e53);background:light-dark(rgba(249,247,240,.72),rgba(29,22,23,0.72))}
 .aone-app .aone-setting-row--stacked{grid-column:1/-1}
 .aone-app .aone-setting-row>small,.aone-app .aone-setting-row__actions>small,.aone-app .aone-setting-row__heading>span{display:none}
 .aone-app .aone-setting-row__actions{justify-content:flex-end}
-.aone-app .aone-domain-panel{border-color:#ca9a21;background:rgba(249,247,240,.72)}
+.aone-app .aone-domain-panel{border-color:light-dark(#ca9a21,#c22e53);background:light-dark(rgba(249,247,240,.72),rgba(29,22,23,0.72))}
 .aone-app .aone-domain-heading p,.aone-app .aone-domain-hint,.aone-app .aone-settings__panel>p{display:none}
 .aone-app .aone-domain-two-col:has(.aone-domain-stat){display:none}
 @media(max-width:760px){.aone-app .aone-settings__list{grid-template-columns:minmax(0,1fr)}}
@@ -31,7 +31,7 @@
 .aone-app .aone-settings .aone-settings__panel{padding:1rem 1.1rem}
 .aone-app .aone-settings .aone-settings__section-heading{margin-bottom:.75rem}
 .aone-app .aone-settings .aone-settings__section-heading h2{font-size:1.15rem}
-.aone-app .aone-settings .aone-settings__list{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--aone-border);border-radius:.85rem;background:rgba(251,249,245,.55);overflow:hidden}
+.aone-app .aone-settings .aone-settings__list{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--aone-border);border-radius:.85rem;background:light-dark(rgba(251,249,245,.55),rgba(30,23,25,0.55));overflow:hidden}
 .aone-app .aone-settings__list:empty{display:none}
 .aone-app .aone-settings .aone-setting-row{grid-column:auto;grid-template-columns:minmax(0,1fr) auto;min-height:3.4rem;padding:.7rem 1rem;border:0;border-radius:0;background:none}
 .aone-app .aone-settings .aone-setting-row+.aone-setting-row{border-top:1px solid var(--aone-border)}
@@ -52,14 +52,14 @@
 }
 
 /* --- settings: compact, narrow, flat on the app's night-blue --- */
-.aone-app .aone-settings-wrap{background:#fcfaf6}
+.aone-app .aone-settings-wrap{background:light-dark(#fcfaf6,#1f1719)}
 .aone-app .aone-settings-memory{display:none}
 .aone-app .aone-settings{max-width:46rem;grid-template-columns:10.5rem minmax(0,1fr);gap:.75rem 1rem}
 .aone-app .aone-settings .aone-settings__header h1{font-size:1.15rem}
 .aone-app .aone-settings>.aone-glass-tabs button{font-size:.78rem;padding:.45rem .7rem}
 .aone-app .aone-settings .aone-settings__panel{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
 .aone-app .aone-settings .aone-settings__section-heading h2{font-size:.95rem}
-.aone-app .aone-settings .aone-settings__list{background:#faf8f2}
+.aone-app .aone-settings .aone-settings__list{background:light-dark(#faf8f2,#1d1618)}
 .aone-app .aone-settings .aone-setting-row{min-height:2.7rem;padding:.45rem .8rem}
 .aone-app .aone-settings .aone-setting-row__label>strong,.aone-app .aone-settings .aone-setting-row__label>span,.aone-app .aone-settings .aone-setting-row__heading>strong,.aone-app .aone-settings .aone-setting-row :is(.aone-glass-switch,.aone-glass-select,.aone-glass-slider)>span{font-size:.78rem}
 .aone-app .aone-settings .aone-setting-row :is(.aone-glass-select select,label.aone-setting-row__label>.aone-glass-field,.aone-glass-slider input){width:min(12rem,45%);font-size:.76rem}
@@ -72,18 +72,18 @@
 /* --- settings: warm violet glass, Vazirmatn everywhere, full-width frame with small fields --- */
 .aone-app .aone-settings,.aone-app .aone-settings :is(button,input,select,option,textarea,strong,span,small,h1,h2,h3,label,code){font-family:AOneVazir,"Inter Variable","Segoe UI",sans-serif;letter-spacing:0}
 .aone-app .aone-settings input::placeholder{font-family:AOneVazir,"Segoe UI",sans-serif}
-.aone-app .aone-settings-wrap{background:radial-gradient(60rem 32rem at 85% -5%,rgba(202,154,33,.22),transparent 70%),radial-gradient(45rem 30rem at 0% 105%,rgba(202,154,33,.14),transparent 70%),#fbfaf5}
-.aone-app .aone-settings{max-width:none;color:#383121}
-.aone-app .aone-settings .aone-settings__header h1{color:#403927;text-shadow:0 0 18px rgba(202,154,33,.65)}
-.aone-app .aone-settings>.aone-glass-tabs button{color:#6a5e40}
-.aone-app .aone-settings>.aone-glass-tabs button[aria-selected="true"]{color:#292519;background:linear-gradient(270deg,#ca9a21,#ca9a21);box-shadow:inset 0 0 0 1px rgba(202,154,33,.60),0 0 22px rgba(202,154,33,.55)}
-.aone-app .aone-settings .aone-settings__section-heading h2{color:#765a13}
-.aone-app .aone-settings .aone-settings__list{border-color:rgba(202,154,33,.34);background:linear-gradient(145deg,rgba(202,154,33,.60),rgba(248,244,235,.72) 55%,rgba(243,238,224,.55));box-shadow:0 0 34px rgba(202,154,33,.18),inset 0 1px 0 rgba(202,154,33,.10)}
-.aone-app .aone-settings .aone-setting-row+.aone-setting-row{border-top-color:rgba(202,154,33,.16)}
-.aone-app .aone-settings :is(.aone-glass-field,.aone-glass-select select){background-color:rgba(250,248,242,.85);border:1px solid rgba(202,154,33,.38);border-radius:.65rem;color:#342e1f;font-size:.8rem;font-weight:500}
-.aone-app .aone-settings :is(.aone-glass-field,.aone-glass-select select):focus{outline:0;border-color:#ca9a21;box-shadow:0 0 0 3px rgba(202,154,33,.28)}
-.aone-app .aone-settings .aone-glass-button:not(:disabled){border-color:rgba(202,154,33,.50);background:linear-gradient(180deg,rgba(202,154,33,.50),rgba(202,154,33,.55));color:#292519}
-.aone-app .aone-settings .aone-glass-switch input:checked+.aone-glass-switch__track{background:linear-gradient(90deg,#ca9a21,#ca9a21);box-shadow:0 0 14px rgba(202,154,33,.70)}
+.aone-app .aone-settings-wrap{background:radial-gradient(60rem 32rem at 85% -5%,light-dark(rgba(202,154,33,.22),rgba(194,46,83,0.22)),transparent 70%),radial-gradient(45rem 30rem at 0% 105%,light-dark(rgba(202,154,33,.14),rgba(194,46,83,0.14)),transparent 70%),light-dark(#fbfaf5,#1e1719)}
+.aone-app .aone-settings{max-width:none;color:light-dark(#383121,#e4dcde)}
+.aone-app .aone-settings .aone-settings__header h1{color:light-dark(#403927,#e2dadc);text-shadow:0 0 18px light-dark(rgba(202,154,33,.65),rgba(194,46,83,0.65))}
+.aone-app .aone-settings>.aone-glass-tabs button{color:light-dark(#6a5e40,#b4a0a5)}
+.aone-app .aone-settings>.aone-glass-tabs button[aria-selected="true"]{color:light-dark(#292519,#e7e0e2);background:linear-gradient(270deg,light-dark(#ca9a21,#c22e53),light-dark(#ca9a21,#c22e53));box-shadow:inset 0 0 0 1px light-dark(rgba(202,154,33,.60),rgba(194,46,83,0.6)),0 0 22px light-dark(rgba(202,154,33,.55),rgba(194,46,83,0.55))}
+.aone-app .aone-settings .aone-settings__section-heading h2{color:light-dark(#765a13,#e2839b)}
+.aone-app .aone-settings .aone-settings__list{border-color:light-dark(rgba(202,154,33,.34),rgba(194,46,83,0.34));background:linear-gradient(145deg,light-dark(rgba(202,154,33,.60),rgba(194,46,83,0.6)),light-dark(rgba(248,244,235,.72),rgba(27,21,22,0.72)) 55%,light-dark(rgba(243,238,224,.55),rgba(24,18,19,0.55)));box-shadow:0 0 34px light-dark(rgba(202,154,33,.18),rgba(194,46,83,0.18)),inset 0 1px 0 light-dark(rgba(202,154,33,.10),rgba(194,46,83,0.1))}
+.aone-app .aone-settings .aone-setting-row+.aone-setting-row{border-top-color:light-dark(rgba(202,154,33,.16),rgba(194,46,83,0.16))}
+.aone-app .aone-settings :is(.aone-glass-field,.aone-glass-select select){background-color:light-dark(rgba(250,248,242,.85),rgba(29,22,24,0.85));border:1px solid light-dark(rgba(202,154,33,.38),rgba(194,46,83,0.38));border-radius:.65rem;color:light-dark(#342e1f,#e4dddf);font-size:.8rem;font-weight:500}
+.aone-app .aone-settings :is(.aone-glass-field,.aone-glass-select select):focus{outline:0;border-color:light-dark(#ca9a21,#c22e53);box-shadow:0 0 0 3px light-dark(rgba(202,154,33,.28),rgba(194,46,83,0.28))}
+.aone-app .aone-settings .aone-glass-button:not(:disabled){border-color:light-dark(rgba(202,154,33,.50),rgba(194,46,83,0.5));background:linear-gradient(180deg,light-dark(rgba(202,154,33,.50),rgba(194,46,83,0.5)),light-dark(rgba(202,154,33,.55),rgba(194,46,83,0.55)));color:light-dark(#292519,#e7e0e2)}
+.aone-app .aone-settings .aone-glass-switch input:checked+.aone-glass-switch__track{background:linear-gradient(90deg,light-dark(#ca9a21,#c22e53),light-dark(#ca9a21,#c22e53));box-shadow:0 0 14px light-dark(rgba(202,154,33,.70),rgba(194,46,83,0.7))}
 /* control sits next to its label instead of at the far edge */
 @media(min-width:761px){
 .aone-app .aone-settings .aone-setting-row :is(.aone-glass-switch,.aone-glass-select,.aone-glass-slider,label.aone-setting-row__label){justify-content:flex-start}
@@ -97,10 +97,10 @@
 .aone-app .aone-settings .aone-setting-row .aone-domain-two-col label.aone-setting-row__label{flex-direction:column;align-items:stretch;gap:.3rem}
 .aone-app .aone-settings .aone-setting-row .aone-domain-two-col label.aone-setting-row__label>:first-child{flex:none}
 .aone-app .aone-settings .aone-setting-row .aone-domain-two-col label.aone-setting-row__label>.aone-glass-field{width:100%;max-width:13rem}
-.aone-app .aone-settings textarea{background:rgba(250,248,242,.85);border:1px solid rgba(202,154,33,.38);border-radius:.65rem;color:#342e1f;font-size:.8rem}
+.aone-app .aone-settings textarea{background:light-dark(rgba(250,248,242,.85),rgba(29,22,24,0.85));border:1px solid light-dark(rgba(202,154,33,.38),rgba(194,46,83,0.38));border-radius:.65rem;color:light-dark(#342e1f,#e4dddf);font-size:.8rem}
 /* Keys tab: its header is hidden, so the side tabs start on the first row; same violet palette as the rest */
 .aone-app .aone-settings:has(>.aone-settings__header[hidden])>.aone-glass-tabs{grid-row:1/span 20}
-.aone-app .aone-settings .kkeys{--kk-bg:transparent;--kk-card:rgba(244,238,225,.66);--kk-fg:#383121;--kk-muted:#746745;--kk-line:rgba(202,154,33,.30);--kk-primary:#ca9a21;--kk-on-primary:#292519;min-height:0;font-family:AOneVazir,"Geist Variable",sans-serif}
+.aone-app .aone-settings .kkeys{--kk-bg:transparent;--kk-card:light-dark(rgba(244,238,225,.66),rgba(24,18,20,0.66));--kk-fg:light-dark(#383121,#e4dcde);--kk-muted:light-dark(#746745,#ae979d);--kk-line:light-dark(rgba(202,154,33,.30),rgba(194,46,83,0.3));--kk-primary:light-dark(#ca9a21,#c22e53);--kk-on-primary:light-dark(#292519,#e7e0e2);min-height:0;font-family:AOneVazir,"Geist Variable",sans-serif}
 .aone-app .aone-settings .kkeys .kk-page{max-width:none;padding:0}
 /* Keys tab order: keys and "Add key" first, then models, routing, usage, catalogue. Nothing is hidden. */
 .aone-app .aone-settings .kkeys .kk-page{display:flex;flex-direction:column;gap:.75rem}
@@ -121,23 +121,23 @@
 /* Help tab: error log and updates */
 .aone-app .aone-settings>.aone-settings__panel:has(+.aone-help){display:none}
 .aone-app .aone-help{display:flex;flex-direction:column;gap:.75rem;font-size:.78rem}
-.aone-app .aone-help button[role="tab"],.aone-app .aone-help__levels>button[aria-pressed]{border:1px solid rgba(202,154,33,.34);background:rgba(248,244,235,.70);color:#6a5e40;border-radius:.65rem;padding:.4rem .85rem;cursor:pointer}
-.aone-app .aone-help button[role="tab"][aria-selected="true"],.aone-app .aone-help__levels>button[aria-pressed="true"]{color:#292519;background:linear-gradient(270deg,#ca9a21,#ca9a21);box-shadow:0 0 16px rgba(202,154,33,.45)}
+.aone-app .aone-help button[role="tab"],.aone-app .aone-help__levels>button[aria-pressed]{border:1px solid light-dark(rgba(202,154,33,.34),rgba(194,46,83,0.34));background:light-dark(rgba(248,244,235,.70),rgba(27,21,22,0.7));color:light-dark(#6a5e40,#b4a0a5);border-radius:.65rem;padding:.4rem .85rem;cursor:pointer}
+.aone-app .aone-help button[role="tab"][aria-selected="true"],.aone-app .aone-help__levels>button[aria-pressed="true"]{color:light-dark(#292519,#e7e0e2);background:linear-gradient(270deg,light-dark(#ca9a21,#c22e53),light-dark(#ca9a21,#c22e53));box-shadow:0 0 16px light-dark(rgba(202,154,33,.45),rgba(194,46,83,0.45))}
 .aone-app .aone-help__switch,.aone-app .aone-help__levels{display:flex;gap:.4rem;flex-wrap:wrap}
 .aone-app .aone-help__bar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
 .aone-app .aone-help__bar .aone-glass-field{width:14rem;margin-inline-start:auto}
-.aone-app .aone-help__log,.aone-app .aone-help__update,.aone-app .aone-help__details,.aone-app .aone-help__empty{margin:0;border:1px solid rgba(202,154,33,.34);border-radius:.85rem;background:linear-gradient(145deg,rgba(202,154,33,.60),rgba(248,244,235,.72))}
+.aone-app .aone-help__log,.aone-app .aone-help__update,.aone-app .aone-help__details,.aone-app .aone-help__empty{margin:0;border:1px solid light-dark(rgba(202,154,33,.34),rgba(194,46,83,0.34));border-radius:.85rem;background:linear-gradient(145deg,light-dark(rgba(202,154,33,.60),rgba(194,46,83,0.6)),light-dark(rgba(248,244,235,.72),rgba(27,21,22,0.72)))}
 .aone-app .aone-help__log{list-style:none;padding:0;max-height:26rem;overflow:auto}
-.aone-app .aone-help__log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.5rem .8rem;border-bottom:1px solid rgba(202,154,33,.16)}
-.aone-app .aone-help__dot{width:.5rem;height:.5rem;border-radius:50%;background:#ca9a21}
-.aone-app .aone-help__log li:is([data-level="error"],[data-level="critical"],[data-level="fatal"]) .aone-help__dot{background:#ca9a21;box-shadow:0 0 8px #ca9a21}
-.aone-app .aone-help__log li:is([data-level="warning"],[data-level="warn"]) .aone-help__dot{background:#ffc24b}
+.aone-app .aone-help__log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.5rem .8rem;border-bottom:1px solid light-dark(rgba(202,154,33,.16),rgba(194,46,83,0.16))}
+.aone-app .aone-help__dot{width:.5rem;height:.5rem;border-radius:50%;background:light-dark(#ca9a21,#c22e53)}
+.aone-app .aone-help__log li:is([data-level="error"],[data-level="critical"],[data-level="fatal"]) .aone-help__dot{background:light-dark(#ca9a21,#c22e53);box-shadow:0 0 8px light-dark(#ca9a21,#c22e53)}
+.aone-app .aone-help__log li:is([data-level="warning"],[data-level="warn"]) .aone-help__dot{background:light-dark(#ffc24b,#d4496c)}
 .aone-app .aone-help__log code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.74rem}
-.aone-app .aone-help__log time,.aone-app .aone-help__version{color:#7c6e4a;font-size:.7rem}
+.aone-app .aone-help__log time,.aone-app .aone-help__version{color:light-dark(#7c6e4a,#a89096);font-size:.7rem}
 .aone-app .aone-help__empty,.aone-app .aone-help__details{padding:.8rem 1rem}
 .aone-app .aone-help__details pre{max-height:18rem;overflow:auto;font-size:.7rem}
 .aone-app .aone-help__update{padding:.8rem 1.1rem}
-.aone-app .aone-help__update h3{margin:0 0 .4rem;font-size:.85rem;color:#765a13}
+.aone-app .aone-help__update h3{margin:0 0 .4rem;font-size:.85rem;color:light-dark(#765a13,#e2839b)}
 .aone-app .aone-help__update ul{margin:0;padding-inline-start:1.1rem;line-height:2}
 @media(min-width:861px){
 [dir="rtl"] .aone-app .aone-settings{grid-template-columns:minmax(0,1fr) 10.5rem}
@@ -156,4 +156,4 @@
 .aone-app .aone-settings{flex:1 0 auto;align-content:start}
 .aone-app .aone-settings:is(:not(:has(>.aone-glass-tabs~*+*)),:has(>.aone-help)){grid-template-rows:max-content 1fr;align-content:stretch}
 .aone-app .aone-settings.aone-settings:is(:not(:has(>.aone-glass-tabs~*+*)),:has(>.aone-help))>.aone-glass-tabs{grid-row:2}
-.aone-app .aone-settings:is(:not(:has(>.aone-glass-tabs~*+*)),:has(>.aone-help))>.aone-glass-tabs~:last-child{grid-row:2;align-self:stretch;align-content:start;padding:.9rem;border:1px solid rgba(202,154,33,.34);border-radius:.85rem;background:rgba(248,244,235,.55)}
+.aone-app .aone-settings:is(:not(:has(>.aone-glass-tabs~*+*)),:has(>.aone-help))>.aone-glass-tabs~:last-child{grid-row:2;align-self:stretch;align-content:start;padding:.9rem;border:1px solid light-dark(rgba(202,154,33,.34),rgba(194,46,83,0.34));border-radius:.85rem;background:light-dark(rgba(248,244,235,.55),rgba(27,21,22,0.55))}

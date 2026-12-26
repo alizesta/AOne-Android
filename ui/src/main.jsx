@@ -29,6 +29,8 @@ import "./chat.css";
 import "./mobile.css";
 import { installMobileShell } from "./mobile.js";
 import "./neon-lilac.css";
+import "./liquid.css";
+import { installThemePicker } from "./theme-picker.js";
 
 if (new URLSearchParams(window.location.search).get("window") === "companion") {
   document.documentElement.dataset.aoneCompanion = "true";
@@ -38,6 +40,7 @@ installNativePlatform();
 installErrorReporter((command, payload) => call(command, payload, "kira"));
 installTooltips();
 installScreenshotViewer();
+installThemePicker();
 installFontPicker(import.meta.glob("./fonts/*.{ttf,otf,woff,woff2}", { eager: true, query: "?url", import: "default" }));
 if (document.documentElement.dataset.aoneCompanion !== "true") {
   installShortcuts();

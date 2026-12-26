@@ -31,11 +31,11 @@
 .nav button.selected,
 .aone-conversation-row.is-active {
   background: transparent;
-  border-color: #ca9a21;
-  box-shadow: 0 0 6px rgba(202,154,33,.55), inset 0 0 8px rgba(202,154,33,.18);
+  border-color: light-dark(#ca9a21,#c22e53);
+  box-shadow: 0 0 6px light-dark(rgba(202,154,33,.55),rgba(194,46,83,0.55)), inset 0 0 8px light-dark(rgba(202,154,33,.18),rgba(194,46,83,0.18));
 }
 .nav button.selected {
-  color: #383222;
+  color: light-dark(#383222,#e3dcde);
 }
 
 /* 4. Smaller type in the chat workspace and sidebar. */
@@ -62,7 +62,7 @@
 .aone-info-card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background: rgba(249,246,240,.90);
+  background: light-dark(rgba(249,246,240,.90),rgba(29,22,23,0.9));
 }
 
 /* 6. Long chats: skip layout and paint for offscreen messages. */
@@ -148,3 +148,23 @@ body,
   height: 0 !important;
 }
 
+
+/* Chat columns were pulled 30px up: they overlapped the title bar and left an empty band below. */
+.aone-app .layout.aone-ref-layout > .aone-side,
+.aone-app .layout.aone-ref-layout > .aone-chat-workspace,
+.aone-app .aone-chat-workspace > .aone-chat-main,
+.aone-app .aone-chat-workspace > .aone-chat-side-rail {
+  margin-top: 0 !important; /* App.jsx sets -30px inline on the side menu */
+}
+
+/* The title bar cancels exactly the 12px window padding, so the logo and close button are not cut. */
+body .aone-titlebar {
+  margin: -12px -12px 14px;
+}
+
+/* The phone-only "chats" button showed in the desktop side menu: `.nav button` beat mobile.css. */
+@media (min-width: 761px) {
+  .aone-app .nav button.aone-mobile-chats {
+    display: none !important;
+  }
+}

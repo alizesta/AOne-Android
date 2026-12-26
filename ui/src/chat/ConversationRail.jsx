@@ -106,7 +106,7 @@ export default function ConversationRail({
             {menuOpen && <div role="menu" className="aone-conversation-menu" style={{
               position: "absolute", top: "100%", [fa ? "left" : "right"]: 0, zIndex: 20,
               display: "flex", flexDirection: "column", minWidth: 160, padding: 4, borderRadius: 8,
-              background: "rgba(20,16,40,0.98)", border: "1px solid rgba(255,255,255,0.12)"
+              background: "light-dark(rgba(255,255,255,0.98),rgba(24,16,20,0.98))", border: "1px solid var(--th-line)"
             }}>
               <button type="button" role="menuitem" disabled={busy} onClick={() => {
                 setRenameId(id); setRenameValue(title); setOpenId("");

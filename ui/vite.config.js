@@ -32,7 +32,7 @@ export default defineConfig({
   },
   preview: { host: "127.0.0.1", strictPort: true, port: 4173 },
   build: {
-    target: "chrome120",
+    target: "chrome123",
     sourcemap: false,
     // Keep framework and rendering-engine code independently cacheable.
     // Route-level lazy imports already split rarely used pages; these groups
