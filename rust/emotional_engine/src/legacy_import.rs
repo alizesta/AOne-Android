@@ -580,7 +580,7 @@ mod tests {
             .expect("system clock after epoch")
             .as_nanos();
         let root =
-            std::env::temp_dir().join(format!("kira-legacy-import-{}-{nonce}", std::process::id()));
+            std::env::temp_dir().join(format!("aone-legacy-import-{}-{nonce}", std::process::id()));
         std::fs::create_dir_all(&root).expect("create temporary test directory");
         (root.join("runtime.json"), root.join("mood.json"))
     }

@@ -1,4 +1,4 @@
-use kira_emotional_engine::{EmotionalEngine, FeedbackCategory, UserSignal};
+use aone_emotional_engine::{EmotionalEngine, FeedbackCategory, UserSignal};
 use serde_json::Value;
 use std::collections::BTreeMap;
 

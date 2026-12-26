@@ -1,4 +1,4 @@
-# Owner-run Windows sampler for Kira UI Task 8.
+# Owner-run Windows sampler for AOne UI Task 8.
 # Run from the repository root in Windows PowerShell 5.1 or newer.
 [CmdletBinding()]
 param(
@@ -19,11 +19,11 @@ if ($DurationSeconds -lt 5) {
 
 if ($ProcessId -le 0) {
     $candidate = Get-Process |
-        Where-Object { $_.MainWindowTitle -match "Kira" } |
+        Where-Object { $_.MainWindowTitle -match "AOne" } |
         Sort-Object StartTime |
         Select-Object -First 1
     if (-not $candidate) {
-        throw "Could not find a process with a window title containing 'Kira'. Pass -ProcessId explicitly."
+        throw "Could not find a process with a window title containing 'AOne'. Pass -ProcessId explicitly."
     }
     $ProcessId = $candidate.Id
 }
@@ -44,16 +44,16 @@ $gpuDevices = @(Get-CimInstance Win32_VideoController | ForEach-Object {
 
 $systemDpi = $null
 try {
-    if (-not ("KiraUiDpi" -as [type])) {
+    if (-not ("AOneUiDpi" -as [type])) {
         Add-Type -TypeDefinition @"
 using System.Runtime.InteropServices;
-public static class KiraUiDpi {
+public static class AOneUiDpi {
     [DllImport("user32.dll")]
     public static extern uint GetDpiForSystem();
 }
 "@
     }
-    $systemDpi = [int][KiraUiDpi]::GetDpiForSystem()
+    $systemDpi = [int][AOneUiDpi]::GetDpiForSystem()
 } catch {
     $systemDpi = $null
 }
@@ -86,9 +86,9 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $phaseSafe = ($Phase -replace "[^A-Za-z0-9_-]", "_")
 $root = [System.IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $root -Force | Out-Null
-$csvPath = Join-Path $root "kira-ui-$phaseSafe-$stamp.csv"
-$metadataPath = Join-Path $root "kira-ui-$phaseSafe-$stamp.environment.json"
-$summaryPath = Join-Path $root "kira-ui-$phaseSafe-$stamp.summary.json"
+$csvPath = Join-Path $root "aone-ui-$phaseSafe-$stamp.csv"
+$metadataPath = Join-Path $root "aone-ui-$phaseSafe-$stamp.environment.json"
+$summaryPath = Join-Path $root "aone-ui-$phaseSafe-$stamp.summary.json"
 
 function Get-TargetProcessGroup {
     param([int]$RootProcessId)
@@ -245,10 +245,10 @@ while ((Get-Date) -lt $endAt) {
 
     $previousCpuByPid = $currentCpuByPid
     $previousSampleTime = $sampleTime
-    Write-Progress -Activity "Kira UI performance capture" -Status "$($rows.Count) samples ($Phase)" -PercentComplete ([Math]::Min(100, (($DurationSeconds - ($endAt - (Get-Date)).TotalSeconds) / $DurationSeconds) * 100))
+    Write-Progress -Activity "AOne UI performance capture" -Status "$($rows.Count) samples ($Phase)" -PercentComplete ([Math]::Min(100, (($DurationSeconds - ($endAt - (Get-Date)).TotalSeconds) / $DurationSeconds) * 100))
 }
 
-Write-Progress -Activity "Kira UI performance capture" -Completed
+Write-Progress -Activity "AOne UI performance capture" -Completed
 if ($rows.Count -eq 0) {
     throw "No process samples were captured."
 }

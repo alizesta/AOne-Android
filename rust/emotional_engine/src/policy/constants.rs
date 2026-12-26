@@ -1,5 +1,5 @@
 //! Canonical default values and bounds for the versioned emotion policy.
-use kira_core::PolicyVersion;
+use aone_core::PolicyVersion;
 
 pub const POLICY_VERSION: PolicyVersion = PolicyVersion::INITIAL;
 

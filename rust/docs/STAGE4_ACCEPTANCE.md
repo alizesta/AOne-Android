@@ -37,7 +37,7 @@ Run from the repository root:
 .\scripts\build_rust_extension.bat
 ```
 
-The script first requires `cargo`, `rustc`, the MSVC compiler (`cl.exe`), the MSVC linker (`link.exe`) and Maturin in the selected interpreter. It then builds the release wheel from `rust/emotional_engine`, installs it into `KIRA_PYTHON`, verifies the `kira_emotional_engine` import and required exports (`EmotionalEngine`, `CharacterState`, `SelfAwarenessRuntime`), then runs `scripts/smoke_test_rust_extension.py`. The smoke test verifies that Python loaded a native extension file (not a same-named `.py` module), exercises core transitions/event dispatch and checks snapshot round-trip.
+The script first requires `cargo`, `rustc`, the MSVC compiler (`cl.exe`), the MSVC linker (`link.exe`) and Maturin in the selected interpreter. It then builds the release wheel from `rust/emotional_engine`, installs it into `KIRA_PYTHON`, verifies the `aone_emotional_engine` import and required exports (`EmotionalEngine`, `CharacterState`, `SelfAwarenessRuntime`), then runs `scripts/smoke_test_rust_extension.py`. The smoke test verifies that Python loaded a native extension file (not a same-named `.py` module), exercises core transitions/event dispatch and checks snapshot round-trip.
 
 Acceptance evidence:
 - The generated wheel filename and architecture tag.

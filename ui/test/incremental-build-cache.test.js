@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 const scriptSource = new URL("../scripts/build-if-changed.mjs", import.meta.url);
 
 async function createFixture(t) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "kira-vite-cache-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "aone-vite-cache-"));
   t.after(() => rm(root, { recursive: true, force: true }));
 
   const ui = path.join(root, "ui");

@@ -3,7 +3,7 @@
 //!
 //! This registry is the single source for deterministic tuning values. Treat every value as a
 //! compatibility contract: change it only with an explicit owner-approved policy version.
-use kira_core::PolicyVersion;
+use aone_core::PolicyVersion;
 
 mod behavior_scoring;
 mod signal_effects;

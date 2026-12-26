@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use kira_app::diagnostics::HealthStatus;
-use kira_host::bootstrap::{iso_now, Host, HostConfig};
+use aone_app::diagnostics::HealthStatus;
+use aone_host::bootstrap::{iso_now, Host, HostConfig};
 use std::collections::{HashMap, VecDeque};
 use std::io::{self, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -13,13 +13,13 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 mod data_dir;
-use kira_ipc::envelope::{error_response, IpcError};
+use aone_ipc::envelope::{error_response, IpcError};
 use serde_json::{json, Value};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, PhysicalPosition, Position, State, WindowEvent};
 
-const EVENT_CHANNEL: &str = "kira-ipc-event";
+const EVENT_CHANNEL: &str = "aone-ipc-event";
 // Safety-net only: the forwarder is woken by publish/stop; this bounds a missed wakeup.
 const EVENT_IDLE_WAIT: Duration = Duration::from_secs(1);
 const EVENT_STOP_GRACE: Duration = Duration::from_millis(250);
@@ -249,7 +249,7 @@ impl HostDispatchPool {
             let worker_registry = Arc::clone(&registry);
             let worker_done = done_sender.clone();
             match thread::Builder::new()
-                .name(format!("kira-host-dispatch-{index}"))
+                .name(format!("aone-host-dispatch-{index}"))
                 .spawn(move || {
                     loop {
                         let next = {
@@ -263,7 +263,7 @@ impl HostDispatchPool {
                         };
                         // UI-stall evidence: a request that waited for a free worker means every
                         // worker was busy with slow commands (pool saturation), not that this one was slow.
-                        kira_host::dispatch_watch::record_slow_queue_wait(
+                        aone_host::dispatch_watch::record_slow_queue_wait(
                             job.metadata.command.as_deref(),
                             job.queued_at.elapsed(),
                         );
@@ -361,7 +361,8 @@ impl HostDispatchPool {
         };
         let context = Arc::new(DispatchContext::new(Instant::now() + self.response_timeout));
         {
-            let registry = self
+            // One lock for the check and the insert, so two retries cannot both run.
+            let mut registry = self
                 .registry
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -373,12 +374,6 @@ impl HostDispatchPool {
                 let _ = response_sender.send(response);
                 return Ok(response_receiver);
             }
-        }
-        {
-            let mut registry = self
-                .registry
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
             registry.insert(key.clone(), Arc::clone(&context));
         }
 
@@ -702,7 +697,7 @@ fn companion_command_allowed(
 async fn companion_active_character(pool: Arc<HostDispatchPool>) -> Option<String> {
     let request = json!({
         "protocol_version": 1,
-        "request_id": "companion-policy-active-character",
+        "request_id": internal_request_id("companion-policy-active-character"),
         "command": "settings.get",
         "payload": {"keys": ["active_character_id"]}
     });
@@ -720,6 +715,13 @@ async fn companion_active_character(pool: Arc<HostDispatchPool>) -> Option<Strin
         .map(str::to_owned)
 }
 
+/// Requests made by the shell itself need a fresh id each time: a repeated `request_id`
+/// is answered from the dedupe cache, which would return an outdated setting.
+fn internal_request_id(purpose: &str) -> String {
+    static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    format!("{purpose}-{}", SEQUENCE.fetch_add(1, Ordering::Relaxed))
+}
+
 fn window_denied(metadata: &DispatchMetadata) -> String {
     let error = IpcError::new(
         "window_forbidden",
@@ -732,7 +734,7 @@ fn window_denied(metadata: &DispatchMetadata) -> String {
 /// Tauri requires an async command that borrows its inputs (`State<'_, _>`) to return a `Result`.
 /// Every Host outcome, including errors, is already a v1 response envelope, so this is always `Ok`.
 #[tauri::command]
-async fn kira_host_dispatch(
+async fn aone_host_dispatch(
     pool: State<'_, Arc<HostDispatchPool>>,
     window: tauri::WebviewWindow,
     raw_json: String,
@@ -787,7 +789,7 @@ async fn route_host_dispatch(pool: Arc<HostDispatchPool>, label: &str, raw_json:
 }
 
 #[tauri::command]
-fn kira_companion_toggle(
+fn aone_companion_toggle(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
 ) -> Result<bool, String> {
@@ -815,7 +817,7 @@ fn kira_companion_toggle(
 }
 
 #[tauri::command]
-fn kira_companion_hide(window: tauri::WebviewWindow) -> Result<(), String> {
+fn aone_companion_hide(window: tauri::WebviewWindow) -> Result<(), String> {
     if window.label() != "companion" {
         return Err("Only the companion window may hide itself.".to_owned());
     }
@@ -825,7 +827,7 @@ fn kira_companion_hide(window: tauri::WebviewWindow) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn kira_main_focus(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
+fn aone_main_focus(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
     if window.label() != "companion" {
         return Err("Only the companion window may focus the main window.".to_owned());
     }
@@ -964,7 +966,7 @@ fn start_event_forwarder(
     let (done_tx, done_rx) = sync_channel(1);
 
     let worker = thread::Builder::new()
-        .name("kira-tauri-event-drain".to_owned())
+        .name("aone-tauri-event-drain".to_owned())
         .spawn(move || {
             let outcome = catch_unwind(AssertUnwindSafe(|| {
                 while !worker_stop.load(Ordering::Acquire) {
@@ -1021,10 +1023,10 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
-            kira_host_dispatch,
-            kira_companion_toggle,
-            kira_companion_hide,
-            kira_main_focus
+            aone_host_dispatch,
+            aone_companion_toggle,
+            aone_companion_hide,
+            aone_main_focus
         ])
         .on_window_event(|window, event| {
             if window.label() == "companion" {
@@ -1059,7 +1061,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                     let closing_window = window.clone();
                     let request = serde_json::json!({
                         "protocol_version": 1,
-                        "request_id": "native-close-policy",
+                        "request_id": internal_request_id("native-close-policy"),
                         "command": "settings.get",
                         "payload": { "keys": ["close_to_tray"] }
                     })
@@ -1084,7 +1086,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         })
         .setup(|app| {
             let icon =
-                tauri::image::Image::from_bytes(include_bytes!("../../../assets/kira_icon.png"))?;
+                tauri::image::Image::from_bytes(include_bytes!("../../../assets/aone_icon.png"))?;
             let show_item = MenuItem::with_id(app, "show", "Show AOne", true, None::<&str>)?;
             let hide_item = MenuItem::with_id(app, "hide", "Hide AOne", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit AOne", true, None::<&str>)?;

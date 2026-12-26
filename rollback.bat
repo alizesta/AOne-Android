@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Project Kira - Rollback
+title Project AOne - Rollback
 
 if not exist backup_prev\previous_revision.txt (
   echo [ERROR] No previous revision recorded.
@@ -50,7 +50,7 @@ if errorlevel 1 (
     pause
     exit /b 1
   )
-  git commit -m "revert: restore Kira to %PREV%"
+  git commit -m "revert: restore AOne to %PREV%"
   if errorlevel 1 (
     git revert --abort >nul 2>nul
     echo [ERROR] Could not commit the rollback. Inspect Git status before retrying.
@@ -63,13 +63,13 @@ rem Record the resulting HEAD so a second invocation cannot undo the rollback.
 for /f %%i in ('git rev-parse HEAD') do set "ROLLBACK_REV=%%i"
 >backup_prev\previous_revision.txt echo %ROLLBACK_REV%
 
-call build_kira.bat
+call build_aone.bat
 if errorlevel 1 (
   echo [ERROR] Rebuild failed. The rollback commit remains on new-main; inspect build output.
   pause
   exit /b 1
 )
-echo [OK] Previous Kira code restored by a revert commit; branch new-main was preserved.
-echo Run start_kira.vbs after reviewing the build.
+echo [OK] Previous AOne code restored by a revert commit; branch new-main was preserved.
+echo Run start_aone.vbs after reviewing the build.
 pause
 exit /b 0
