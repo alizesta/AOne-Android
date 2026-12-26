@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/prepare.py', '.github/workflows/android-apk.yml']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', '.github/workflows/android-apk.yml']
 permissions:
   contents: write
 concurrency:
@@ -42,12 +42,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # The same debug signing key on every build, so a new APK installs over the old one.
+      - name: Restore signing key
+        if: steps.sync.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
       - name: Build
         id: build
         if: steps.sync.outputs.skip != 'true'
         run: |
           set -o pipefail
           {
+            mkdir -p ~/.android
+            [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             rustup target add aarch64-linux-android
             export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
             python3 android/prepare.py
@@ -74,7 +83,7 @@ jobs:
           git checkout -q -- . && git clean -qfd -e android
           git pull -q --rebase
           {
-            echo "# Android APK build: ${{ steps.build.outcome }} (upstream $(cut -c1-7 UPSTREAM))"
+            echo "# Android APK build: ${{ steps.build.outcome }} (upstream $(cut -c1-7 UPSTREAM), source ${GITHUB_SHA::7})"
             echo
             echo '```'
             grep -E -A8 '^(error|npm error)|FAILURE:|What went wrong|^ *Error ' /tmp/build.log | head -150
