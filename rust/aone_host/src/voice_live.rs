@@ -562,6 +562,9 @@ impl LiveVoiceTransport for HostGeminiLiveTransport {
         self.transport.last_failure()
     }
 
+    fn set_window_title(&self, title: &str) {
+        self.transport.set_window_title(title);
+    }
     fn send_video_frame(&self, jpeg: &[u8]) -> bool {
         self.transport.send_video_frame(jpeg)
     }

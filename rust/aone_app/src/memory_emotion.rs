@@ -421,6 +421,33 @@ mod tests {
     }
 
     #[test]
+    fn emotion_starts_and_saves_after_the_pc_clock_was_set_back() {
+        let root = test_root("clock-set-back");
+        fs::create_dir_all(&root).unwrap();
+        let store = test_checkpoint_store();
+        let service = |now| {
+            EmotionService::new(
+                root.clone(),
+                Arc::clone(&store),
+                profiles(),
+                HashMap::new(),
+                Arc::new(ManualClock::new(now)),
+            )
+        };
+        let mut first = service(1_800_000_000);
+        first.recover().unwrap();
+        first.start().unwrap();
+        first.stop();
+
+        let mut second = service(1_799_990_000);
+        second.recover().unwrap();
+        second.start().unwrap();
+        second.stop();
+        assert_eq!(second.handle().state.lock().unwrap().last_error, None);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn emotion_view_is_read_only_and_does_not_require_store_writes() {
         let root = test_root("emotion-view-read-only");
         fs::create_dir_all(&root).unwrap();

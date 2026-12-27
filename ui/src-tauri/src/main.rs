@@ -1008,6 +1008,8 @@ fn stop_event_forwarder(
 }
 
 fn run() -> Result<i32, Box<dyn std::error::Error>> {
+    // MCP is switched off for now; delete this line to bring it back.
+    std::env::set_var("AONE_MCP", "off");
     // Install a payload-free fallback before constructing the Host. The Runtime-owned
     // Crash Evidence hook replaces it only after its bounded queue has started.
     std::panic::set_hook(Box::new(|_| {

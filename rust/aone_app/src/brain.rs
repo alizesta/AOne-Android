@@ -233,6 +233,16 @@ mod tests {
     }
 
     #[test]
+    fn mentioning_or_praising_the_name_is_not_a_wrong_name() {
+        for reply in ["اسمت رو یادم هست.", "اسمت خیلی قشنگه.", "اسمت قشنگ است.", "Your name is lovely."] {
+            let findings = check_reply_with_known_name(reply, &[], Some("chat"), false, Some("علی"));
+            assert!(findings.is_empty(), "{reply}");
+        }
+        let findings = check_reply_with_known_name("اسمت رضا است.", &[], Some("chat"), false, Some("علی"));
+        assert_eq!(findings.len(), 1);
+    }
+
+    #[test]
     fn name_matching_uses_memory_persian_arabic_normalization() {
         let findings = check_reply_with_known_name(
             "اسمت رضا است.",

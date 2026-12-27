@@ -78,6 +78,19 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
     setDetails({ diagnostics: record(diagnostics).snapshot ?? diagnostics, telemetry, mcp });
   });
 
+  // One copy with both boxes: the error list and the technical details.
+  const copyAll = () => run(async () => {
+    const [diagnostics, telemetry, mcp] = await Promise.all([
+      client.call("diagnostics.snapshot"), client.call("telemetry.status"), client.call("mcp.list")
+    ]);
+    const all = { diagnostics: record(diagnostics).snapshot ?? diagnostics, telemetry, mcp };
+    await navigator.clipboard.writeText([
+      ...rows.map(row => [row.time, row.text].filter(Boolean).join("  ")),
+      "", JSON.stringify(all, null, 2)
+    ].join("\n"));
+    setStatus(fa ? "همه کپی شد." : "Everything copied.");
+  });
+
   const exportReport = () => run(async () => {
     const tauri = (window as unknown as { __TAURI__?: { dialog?: { save?: (o: Dict) => Promise<string | null> }; fs?: { writeTextFile?: (p: string, c: string) => Promise<void> } } }).__TAURI__;
     const save = tauri?.dialog?.save;
@@ -110,16 +123,8 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
         <GlassField value={query} dir="auto" placeholder={fa ? "جست‌وجو…" : "Search…"} onChange={event => setQuery(event.target.value)} />
         <GlassButton type="submit" disabled={busy}>{fa ? "بازخوانی" : "Refresh"}</GlassButton>
         <GlassButton type="button" disabled={busy || rows.length === 0} onClick={() => void clear()}>{fa ? "پاک‌کردن" : "Clear"}</GlassButton>
+        <GlassButton type="button" disabled={busy} onClick={() => void copyAll()}>{fa ? "کپی همه" : "Copy all"}</GlassButton>
       </form>
-      {rows.length === 0
-        ? <p className="aone-help__empty">{fa ? "موردی برای نمایش نیست." : "Nothing to show."}</p>
-        : <ul className="aone-help__log">
-          {rows.map((row, index) => <li key={index} data-level={row.level}>
-            <span className="aone-help__dot" />
-            <code dir="auto">{row.text}</code>
-            {row.time && <time dir="ltr">{row.time}</time>}
-          </li>)}
-        </ul>}
       <details className="aone-help__details" onToggle={event => { if (event.currentTarget.open && !details) void loadDetails(); }}>
         <summary>{fa ? "جزئیات فنی" : "Technical details"}</summary>
         {details && <pre dir="ltr">{JSON.stringify(details, null, 2)}</pre>}
@@ -130,6 +135,15 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
           </GlassButton>
         </div>
       </details>
+      {rows.length === 0
+        ? <p className="aone-help__empty">{fa ? "موردی برای نمایش نیست." : "Nothing to show."}</p>
+        : <ul className="aone-help__log">
+          {rows.map((row, index) => <li key={index} data-level={row.level}>
+            <span className="aone-help__dot" />
+            <code dir="auto">{row.text}</code>
+            {row.time && <time dir="ltr">{row.time}</time>}
+          </li>)}
+        </ul>}
     </> : <>
       <p className="aone-help__version">{fa ? "نسخه‌ی ای‌وان" : "AOne version"} <bdi>{VERSION}</bdi></p>
       {UPDATES.map(update => <section key={update.date} className="aone-help__update">

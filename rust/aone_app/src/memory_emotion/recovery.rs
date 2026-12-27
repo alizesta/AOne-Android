@@ -61,12 +61,8 @@ impl Service for EmotionService {
                             id.as_str()
                         )
                     })?;
-                if captured_at > now {
-                    return Err(format!(
-                        "Emotion checkpoint for '{}' is newer than the injected clock",
-                        id.as_str()
-                    ));
-                }
+                // A PC clock set back must not stop startup: resume from the checkpoint's own time.
+                let now = now.max(captured_at);
                 candidate
                     .register(profile.clone(), now)
                     .map_err(|error| format!("Emotion registration failed: {error}"))?;

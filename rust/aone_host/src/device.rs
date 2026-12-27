@@ -430,7 +430,7 @@ fn build_gemini_live_setup_payload(
     if let Some(language) = language {
         input_transcription["languageCodes"] = json!([language]);
     }
-    json!({
+    let mut payload = json!({
         "setup": {
             "model": format!("models/{}", model.trim_start_matches("models/")),
             // The Bidi setup message only accepts these under generationConfig.
@@ -454,7 +454,12 @@ fn build_gemini_live_setup_payload(
                 "parts": [{ "text": instruction }]
             }
         }
-    }).to_string()
+    });
+    // These models default to minimal thinking, which makes screen help shallow. Others reject the field.
+    if ["gemini-4-live", "gemini-live-1"].contains(&model.trim_start_matches("models/")) {
+        payload["setup"]["generationConfig"]["thinkingConfig"] = json!({ "thinkingLevel": "LOW" });
+    }
+    payload.to_string()
 }
 
 /// Reject invalid UTF-8 and blank values without copying the move-only vault lease.
@@ -595,6 +600,8 @@ where
     );
     instruction = crate::chat::with_owner_persona(&instruction, &setting_string(settings, "persona").unwrap_or_default());
     instruction = aone_chat::context::with_memory(&instruction, &live_memory_block(&profile.id));
+    instruction.push_str("\n\nWhen screen frames arrive, read them closely (text, numbers, buttons, game state) and answer \
+        with concrete details and a useful next step, like a knowledgeable friend. If something is unreadable, say so.");
     let web_search = setting_value(settings, "web_search").ok().and_then(|v| v.as_bool()).unwrap_or(true);
     if web_search {
         instruction.push_str(LIVE_SEARCH_GUIDANCE);
@@ -711,10 +718,14 @@ mod voice_config_tests {
 
 /// Screen text is free-form, so drop anything that looks like a key and bound its length.
 fn safe_report(message: &str) -> String {
+    // The token follows "Bearer" as its own word, so that word is hidden too.
+    let mut after_bearer = false;
     let words: Vec<&str> = message
         .split_whitespace()
         .map(|word| {
-            let secret = ["AIza", "sk-", "key=", "Bearer"].iter().any(|mark| word.contains(mark));
+            let secret = after_bearer
+                || ["AIza", "sk-", "key=", "Bearer"].iter().any(|mark| word.contains(mark));
+            after_bearer = word.ends_with("Bearer");
             if secret { "[redacted]" } else { word }
         })
         .collect();
@@ -1842,5 +1853,15 @@ mod asr_host_resolution_tests {
         )
         .unwrap_err();
         assert_eq!(error.code, "voice.configuration");
+    }
+}
+
+#[cfg(test)]
+mod safe_report_tests {
+    #[test]
+    fn the_token_after_bearer_is_hidden() {
+        let report = super::safe_report("401 Authorization: Bearer abc.def-123 refused");
+        assert!(!report.contains("abc.def-123"));
+        assert!(report.ends_with("refused"));
     }
 }

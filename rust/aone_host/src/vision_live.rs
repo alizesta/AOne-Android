@@ -504,6 +504,7 @@ fn run_live_worker(
         let sample_stride = (frame.image.len() / 512).max(1);
         let sample = frame.image.iter().step_by(sample_stride).take(512).copied().collect::<Vec<_>>();
         let now = started.elapsed();
+        let window_title = frame.window.as_ref().map(|window| window.title.clone()).unwrap_or_default();
         match vision.submit(
             &config.session_id,
             // A briefly unidentifiable window (task switch, lock screen) drops this frame at the
@@ -530,6 +531,8 @@ fn run_live_worker(
                     vision.finish(&job.context.frame_id);
                     break;
                 }
+                // Only for frames that passed the privacy gate.
+                let _ = voice.set_live_window_title(&window_title);
                 let sent = match voice.send_live_video_frame(&job.payload) {
                     Ok(sent) => sent,
                     Err(error) => {

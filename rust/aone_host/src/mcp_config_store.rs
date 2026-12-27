@@ -7,6 +7,10 @@ pub const FILE_NAME: &str = mcp_config::FILE_NAME;
 
 /// Load the configuration without following symlinks or accepting oversized/non-UTF-8 files.
 pub fn load(data_dir: &Path) -> McpConfig {
+    // The desktop app switches MCP off (owner's choice). The user's file stays untouched.
+    if std::env::var_os("AONE_MCP").is_some_and(|value| value == "off") {
+        return McpConfig::default();
+    }
     let path = data_dir.join(FILE_NAME);
     let meta = match fs::symlink_metadata(&path) {
         Ok(meta) => meta,

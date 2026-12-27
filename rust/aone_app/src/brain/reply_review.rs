@@ -13,7 +13,10 @@ static ACTION_CLAIM_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
 
 
 static NAME_CLAIM_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(?:اسمت|اسم\s*تو|your\s+name\s+is)\s+([^\s.,!؟?،]{2,20})")
+    // Persian needs the closing copula: "اسمت رو یادمه" mentions the name without claiming one.
+    Regex::new(
+        r"(?i)(?:(?:اسمت|اسم\s*تو)\s+([^\s.,!؟?،]{2,20})\s+(?:است|هست)(?:$|[\s.,!؟?،])|your\s+name\s+is\s+([^\s.,!؟?،]{2,20}))",
+    )
         .expect("static Brain name-claim regex is valid")
 });
 
@@ -134,8 +137,12 @@ pub fn check_reply_with_known_name(
     if !reply.contains('?') && !reply.contains('؟') {
         if let Some(current_name) = known_name.filter(|name| !name.trim().is_empty()) {
             if let Some(captures) = NAME_CLAIM_PATTERN.captures(&text) {
-                if let Some(claimed_name) = captures.get(1).map(|value| value.as_str()) {
-                    let valid = (2..=20).contains(&claimed_name.chars().count())
+                if let Some(claimed_name) = captures.get(1).or_else(|| captures.get(2)).map(|value| value.as_str()) {
+                    // Compliments about the name are not a different name.
+                    const DESCRIPTIONS: [&str; 6] =
+                        ["قشنگ", "زیبا", "خاص", "beautiful", "lovely", "nice"];
+                    let valid = !DESCRIPTIONS.contains(&claimed_name)
+                        && (2..=20).contains(&claimed_name.chars().count())
                         && claimed_name.chars().any(char::is_alphabetic);
                     let normalized_current = normalize_review_text(current_name);
                     let normalized_claimed = normalize_review_text(claimed_name);

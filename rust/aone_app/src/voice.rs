@@ -302,6 +302,7 @@ impl GeminiLiveConfig {
 /// bridge is supplied by the Host composition root, never imported by this crate.
 pub trait LiveVoiceTransport: Send {
     fn send_video_frame(&self, jpeg: &[u8]) -> bool;
+    fn set_window_title(&self, _title: &str) {}
     fn clear_video_frame(&self);
     fn drain_events(&self) -> Vec<String>;
     fn interrupt(&self) -> Result<u64, VoiceError>;
@@ -948,6 +949,12 @@ impl VoiceHandle {
     pub fn send_live_video_frame(&self, jpeg: &[u8]) -> Result<bool, VoiceError> {
         let state = self.lock()?;
         Ok(Self::live(&state)?.send_video_frame(jpeg))
+    }
+
+    pub fn set_live_window_title(&self, title: &str) -> Result<(), VoiceError> {
+        let state = self.lock()?;
+        Self::live(&state)?.set_window_title(title);
+        Ok(())
     }
 
     pub fn clear_live_video_frame(&self) -> Result<(), VoiceError> {

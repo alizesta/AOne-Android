@@ -328,7 +328,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
         call("session.list", {})
       ]);
       const settings = settingsResult?.values || settingsResult || {};
-      setWebSearch(Boolean(settings.web_search));
+      setWebSearch(settings.web_search !== false);
       setImageSearch(Boolean(settings.image_search));
       const characterId = "kira";
       activeCharacterRef.current = characterId;
@@ -979,6 +979,34 @@ export default function ChatWorkspace({ locale = "fa" }) {
     }, 3000);
     return () => window.clearInterval(timer);
   }, [liveActive]);
+  // Live turns are saved by the Host; follow that conversation while a session runs.
+  useEffect(() => {
+    if (!liveActive) return undefined;
+    const liveId = "conv-live-voice";
+    let seen = null;
+    let switched = false;
+    let busy = false;
+    const timer = window.setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const characterId = activeCharacterRef.current;
+        let last = "";
+        try {
+          last = String(listOf(await call("chat.get_messages", { character_id: characterId, conversation_id: liveId, limit: 1 }, characterId))[0]?.id ?? "");
+        } catch { /* no live turn has been saved yet */ }
+        if (seen === null || last === seen) { seen = last; return; }
+        if (activeConversationRef.current === liveId) {
+          await loadMessages(characterId, liveId);
+        } else if (!switched && !requestIdRef.current && !document.querySelector(".aone-composer textarea")?.value) {
+          switched = true;
+          await loadConversations(characterId, liveId);
+        }
+        seen = last;
+      } catch { /* try again on the next tick */ } finally { busy = false; }
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [liveActive, call, loadMessages, loadConversations]);
   const waitForLiveReady = async (characterId) => {
     const startedAt = Date.now();
     // Longer than the Host's 75 s startup budget, so its real error arrives before we give up.
@@ -1622,6 +1650,9 @@ export default function ChatWorkspace({ locale = "fa" }) {
               title={text.attachment} aria-label={text.attachment} onClick={() => fileInputRef.current?.click()}><Icon name="plus" /></button>
             <button className={eyeEnabled ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
               title="Eye Vision" aria-label="Eye Vision" onClick={() => void toggleEye()}><Icon name="eye" /></button>
+            <button className={webSearch ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={webSearch} disabled={!bridgeReady || loading}
+              title={webSearch ? (fa ? "جست‌وجوی وب روشن است" : "Web search is on") : (fa ? "جست‌وجوی وب خاموش است" : "Web search is off")}
+              aria-label={text.webSearch} onClick={() => void updateSearchSetting("web_search", !webSearch)}><Icon name="globe" /></button>
             <textarea aria-label={text.composer} value={draft} rows={1} disabled={!bridgeReady || loading}
               placeholder={text.composer} onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {

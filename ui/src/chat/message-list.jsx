@@ -13,6 +13,24 @@ export function neonEmoji(text) {
 }
 
 
+/** Text with ``` fences shown as code blocks; an unclosed fence (still streaming) counts as code. */
+export function messageBody(text) {
+  if (typeof text !== "string" || !text.includes("```")) return <p dir="auto">{neonEmoji(text)}</p>;
+  return text.split(/```/).map((part, index) => {
+    if (index % 2 === 0) {
+      const plain = part.replace(/^\n+|\n+$/g, "");
+      return plain ? <p dir="auto" key={index}>{neonEmoji(plain)}</p> : null;
+    }
+    const [, language = "", code = part] = /^([\w+#.-]*)\r?\n([\s\S]*)$/.exec(part) || [];
+    const body = code.replace(/\n$/, "");
+    return <div className="aone-code" dir="ltr" key={index}>
+      <div className="aone-code__head"><span>{language || "code"}</span>
+        <button type="button" aria-label="Copy code" title="Copy code" onClick={() => void navigator.clipboard?.writeText(body)}><Icon name="copy" /></button></div>
+      <pre><code>{body}</code></pre>
+    </div>;
+  });
+}
+
 export function listOf(value) {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== "object") return [];
@@ -266,7 +284,7 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
             {message.kind && message.kind !== "assistant" && <div className="aone-message__meta">
               <span className={"aone-message-kind aone-message-kind--" + message.kind}>{message.kind === "error" ? (locale === "fa" ? "خطا" : "Error") : message.kind === "local" ? (locale === "fa" ? "محلی" : "Local") : (locale === "fa" ? "پیام سیستم" : "System")}</span>
             </div>}
-            <p dir="auto">{neonEmoji(message.role === "assistant" ? stripInternalEmotionPrefix(message.text) : message.text)}</p>
+            {messageBody(message.role === "assistant" ? stripInternalEmotionPrefix(message.text) : message.text)}
             {message.attachments?.length > 0 ? <div className="aone-message-attachments">
               {message.attachments.map((attachment, attachmentIndex) =>
                 attachment.kind === "image" && attachment.mime === "image/png" && typeof attachment.b64 === "string" && attachment.b64.length > 0
