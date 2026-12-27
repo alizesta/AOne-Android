@@ -326,6 +326,10 @@ impl JsonFileSettingsRepository {
             };
             if !backup.exists() {
                 write_backup_synced(&backup, &self.path, bytes)?;
+            } else if let Ok(file) = OpenOptions::new().write(true).open(&backup) {
+                // A state the owner returned to: its old copy is the newest "previous" again,
+                // so recovery picks it and pruning keeps it.
+                let _ = file.set_modified(SystemTime::now());
             }
             let verified = read_regular_file_bounded(&backup, SETTINGS_FILE_MAX_BYTES)
             .map_err(|_| SettingsError::Persistence)?;
@@ -567,4 +571,22 @@ pub(super) fn revision_of(bytes: &[u8]) -> u64 {
     let mut prefix = [0u8; 8];
     prefix.copy_from_slice(&digest[..8]);
     u64::from_be_bytes(prefix)
+}
+
+#[cfg(test)]
+mod reused_backup_tests {
+    use super::*;
+
+    #[test]
+    fn recovery_returns_the_previous_state_even_when_its_backup_already_existed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut repo = JsonFileSettingsRepository::new(dir.path().join("settings.json"));
+        let mut revision = 0;
+        for name in ["a", "b", "a", "c"] {
+            revision = repo.commit(revision, &serde_json::json!({ "name": name })).unwrap();
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        let previous = repo.recover_from_backup().unwrap().unwrap();
+        assert_eq!(previous.settings["name"], "a");
+    }
 }

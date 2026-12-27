@@ -103,3 +103,7 @@ Reviewed files are listed here so no agent re-reads them.
 - `aone_app`: memory_emotion (emotion, recovery), memory_embedding, brain_state_store, brain_runtime reviewed. Fixed: every Brain state change left a new backup file that was never removed (now the newest 8 are kept). Fixed: Emotion startup failed when the PC clock was behind the last checkpoint. 
 - `brain.rs`, `brain/*`, `aone_host/src/brain_reflection.rs` reviewed. Fixed: "اسمت رو یادمه" was treated as a wrong user name and injected a correction note into the next prompt.
 - `aone_host/src/capture.rs` (no change) and `device.rs` reviewed. Fixed: the screen error console hid the word "Bearer" but not the token after it.
+- `aone_host/src/sqlite_store.rs` + `sqlite_store/*` reviewed. Fixed: saving one chat message was 3 separate disk commits; now one transaction.
+- `aone_host/src/settings_runtime.rs` + `settings_runtime/repository.rs` reviewed. Fixed: after returning to an earlier settings state, recovery of a corrupt file could restore an older backup instead of the previous one.
+- `aone_host/src/vision_runtime.rs` reviewed. Fixed: with Eye Mode off, every chat turn still carried the full live-vision rules and runtime snapshot.
+- External review (2026-12-27) checked: the planner offers only the Google route on purpose (see `bootstrap.rs`), and the UI has no screen for adding providers; opening other routes is an owner decision. The two layer exceptions stay under OPT-022/OPT-023.

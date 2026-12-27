@@ -15,8 +15,10 @@ impl SqliteChatStore {
             return Err("invalid role".into());
         }
         self.create_conversation(character, conversation, "", &json!({}))?;
-        let con = self.con();
-        con.execute(
+        let mut con = self.con();
+        // One commit (one disk sync) per message, and never half a message.
+        let tx = con.transaction().map_err(e)?;
+        tx.execute(
             "INSERT INTO messages(role, content, created_at, character_id, conversation_id, metadata, status) VALUES (?, ?, datetime('now'), ?, ?, ?, 'complete')",
             params![
                 role,
@@ -27,22 +29,23 @@ impl SqliteChatStore {
             ],
         )
         .map_err(e)?;
-        con.execute(
+        tx.execute(
             "UPDATE conversations SET updated_at=datetime('now') WHERE id=?",
             [conversation],
         )
         .map_err(e)?;
-        let id = con.last_insert_rowid() as u64;
+        let id = tx.last_insert_rowid() as u64;
         if role == "user" {
             if let Some(title) = topic_title(text) {
                 // Only a placeholder is replaced; a name the owner chose stays.
-                con.execute(
+                tx.execute(
                     "UPDATE conversations SET title=? WHERE id=? AND title IN ('', 'New chat', 'New Chat', 'New conversation', 'گفتگوی تازه', 'گفتگوی جدید')",
                     params![title, conversation],
                 )
                 .map_err(e)?;
             }
         }
+        tx.commit().map_err(e)?;
         Ok(id)
     }
 

@@ -165,6 +165,10 @@ impl ToolFactory for VisionRuntimeGuidance {
         }
 
         let snapshot = self.snapshot();
+        // With Eye Mode off there is no stream to describe: keep every turn's prompt short.
+        if snapshot["state"] == "disabled" {
+            return Some(EYE_DISABLED_GUIDANCE.to_owned());
+        }
         Some(format!(
             concat!(
                 "AONE EYE VISION — AUTHORITATIVE RUNTIME SNAPSHOT FOR THIS TURN\n{snapshot}\n\n",
@@ -192,6 +196,13 @@ impl ToolFactory for VisionRuntimeGuidance {
         ))
     }
 }
+
+const EYE_DISABLED_GUIDANCE: &str = concat!(
+    "AONE EYE VISION: Eye Mode is off (state 'disabled'), so there is no live view. Do not claim to ",
+    "see the screen and do not call desktop_live_frame; if asked, say Eye Mode is off, not that Vision ",
+    "is unsupported. For a follow-up about an earlier screenshot use desktop_previous_screenshot. ",
+    "Call desktop_screenshot only for an explicit new capture request."
+);
 
 fn classify_state(
     eye_mode_enabled: Option<bool>,
@@ -366,6 +377,24 @@ mod tests {
         assert!(prompt.contains("AONE EYE VISION"));
         assert!(prompt.contains("frames_sent_this_run"));
         assert!(prompt.contains("HTTP 503"));
+    }
+
+    #[test]
+    fn a_switched_off_eye_mode_adds_only_the_short_rule() {
+        let voice_service = aone_app::voice::VoiceRuntimeService::new();
+        let voice = voice_service.handle();
+        let capture = crate::capture::CaptureWorkerService::new().handle();
+        let vision = VisionLiveController::new(capture.clone(), voice.clone());
+        let disabled: EyeModeEnabledReader = Arc::new(|| Ok(false));
+        let guidance = VisionRuntimeGuidance::new(voice, vision, capture, disabled);
+        let context = ToolContext::new(
+            "kira".to_owned(),
+            "session".to_owned(),
+            "request".to_owned(),
+            "سلام".to_owned(),
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        );
+        assert_eq!(guidance.system_guidance(&context).as_deref(), Some(super::EYE_DISABLED_GUIDANCE));
     }
 
     #[test]
