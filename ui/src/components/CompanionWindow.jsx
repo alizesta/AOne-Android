@@ -44,7 +44,7 @@ export default function CompanionWindow() {
     }} />}
     {island && (!island.bar || island.error) && <div className={"aone-island" + (island.leaving ? " aone-island--leaving" : "") + (island.error ? " is-error" : "") + (island.bubble ? " is-bubble " + (island.bubble.below ? "is-below" : "is-above") : "")} role="status"
       style={island.bubble && { left: island.bubble.left, top: island.bubble.top, "--arrow": island.bubble.arrow + "px" }}>
-      {island.eyes ? <Cat eyes={island.eyes} /> : <span className="aone-island-dot" aria-hidden="true" />}
+      <Cat eyes={island.eyes || "open"} />
       <p dir="auto">{island.error || island.text}</p>
     </div>}
   </main>;

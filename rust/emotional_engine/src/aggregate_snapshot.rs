@@ -236,9 +236,10 @@ impl AggregateSnapshot {
         if self.schema_version != AGGREGATE_SNAPSHOT_SCHEMA {
             return Err(AggregateSnapshotError::UnsupportedSchema);
         }
-        self.to_legacy_snapshot()?;
+        // Building the compatibility view validates the whole aggregate, so do it once per save.
+        let snapshot = self.to_legacy_snapshot()?;
         let learning_json = self.expand_learning_payload()?;
-        Self::validate_learning_payload(&self.to_legacy_snapshot()?, &learning_json)?;
+        Self::validate_learning_payload(&snapshot, &learning_json)?;
         serde_json::to_string(self)
             .map_err(|error| AggregateSnapshotError::Serialization(error.to_string()))
     }

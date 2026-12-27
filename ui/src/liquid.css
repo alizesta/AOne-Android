@@ -4,14 +4,14 @@
 :root[data-aone-theme="dark"]{color-scheme:dark}
 /* character-theme.css sets color-scheme on the app element; it must follow the chosen theme. */
 :root[data-aone-theme] .aone-app,:root[data-aone-theme] .aone-app[data-aone-character]{color-scheme:inherit}
-html,body{background:light-dark(#e9eaee,#000000)}
+html,body{background:light-dark(#dfe3ec,#000000)}
 :root:not([data-aone-contrast="high"]) .aone-app,
 :root:not([data-aone-contrast="high"]) .aone-app[data-aone-character]{
-  --th-bg:light-dark(#e9eaee,#000000);
-  --th-panel:light-dark(rgba(250,250,252,.58),rgba(20,20,22,.66));
-  --th-raised:light-dark(rgba(253,253,255,.72),rgba(36,36,39,.72));
+  --th-bg:light-dark(#dfe3ec,#000000);
+  --th-panel:light-dark(rgba(242,243,248,.68),rgba(20,20,22,.66));
+  --th-raised:light-dark(rgba(246,247,251,.84),rgba(36,36,39,.72));
   --th-line:light-dark(rgba(60,60,67,.12),rgba(255,255,255,.10));
-  --th-text:light-dark(#1c1c1e,#f2f2f4);
+  --th-text:light-dark(#2b2c34,#f2f2f4);
   --th-muted:light-dark(#6b6b72,#9b9ba2);
   --th-neon:light-dark(#8b7650,#a3203f);
   --th-ink:#fff;
@@ -49,7 +49,7 @@ html,body{background:light-dark(#e9eaee,#000000)}
 .aone-app{
   --ios-spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
   --ios-line:light-dark(rgba(60,60,67,.14),rgba(235,235,245,.12));
-  --ios-card:light-dark(rgba(253,253,255,.72),rgba(28,28,30,.72));
+  --ios-card:light-dark(rgba(246,247,251,.84),rgba(28,28,30,.72));
 }
 .aone-app button{transition:transform .5s var(--ios-spring),background-color .2s,color .2s,box-shadow .25s,opacity .2s}
 .aone-app button:not(:disabled):hover{transform:scale(1.025)}
@@ -107,3 +107,36 @@ html,body{background:light-dark(#e9eaee,#000000)}
 .aone-app .aone-persona textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:110px;padding:10px 12px;border:1px solid var(--th-line);border-radius:14px;background:var(--th-raised);color:var(--th-text);font:inherit}
 .aone-app .aone-persona>div{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 .aone-app .aone-persona [role="status"]{color:var(--th-muted);font-size:.85rem;margin-inline-end:auto}
+
+/* The app's own backdrop layer covers .aone-app. By day: a soft, dim-enough sky that is easy on the eyes. */
+.aone-app .backdrop{background:
+  radial-gradient(circle at 90% 4%,light-dark(rgba(236,214,176,.42),transparent),transparent 40%),
+  linear-gradient(180deg,light-dark(#d3deee,#0a0a0b) 0%,light-dark(#dfe0ea,#0b0b0c) 50%,light-dark(#e8dfe0,#0c0c0d) 100%)}
+/* Daytime sidebar: same soft tone as the sky instead of a bright white slab. Night is unchanged. */
+:root:not([data-aone-contrast="high"]) .aone-app .layout .nav.aone-side.glass-surface{
+  background:light-dark(rgba(214,219,231,.55),rgba(20,20,22,.66))!important;
+  border-color:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.09))!important;
+  box-shadow:0 8px 24px light-dark(rgba(70,70,95,.08),rgba(0,0,0,.45)),inset 0 1.5px 1px light-dark(rgba(255,255,255,.35),rgba(255,255,255,.12))!important;
+}
+/* The performance recorder stays reachable with Ctrl+Alt+Shift+P; its button is hidden. */
+.aone-app .aone-performance-trigger{display:none!important}
+.aone-app .aone-perf-strip{height:0!important;margin:0!important;overflow:visible!important}
+/* Island mode in the same iOS liquid glass. The window is see-through, so the glass is painted:
+   a soft tint, a bright rim at the top edge and a sheen, without blurring the desktop behind. */
+html[data-aone-companion] .aone-companion-window :is(.aone-island,.aone-cat-bar){
+  background:
+    linear-gradient(180deg,light-dark(rgba(255,255,255,.34),rgba(255,255,255,.10)),transparent 46%),
+    radial-gradient(120% 140% at 100% 0%,light-dark(rgba(236,214,176,.30),rgba(163,32,63,.30)),transparent 55%),
+    light-dark(rgba(223,227,236,.82),rgba(8,8,10,.78));
+  border:1px solid light-dark(rgba(255,255,255,.62),rgba(255,255,255,.14));border-top:0;
+  box-shadow:inset 0 -1.5px 1px light-dark(rgba(255,255,255,.85),rgba(255,255,255,.18)),inset 0 0 14px light-dark(rgba(255,255,255,.34),rgba(255,255,255,.05)),0 8px 22px rgba(0,0,0,.24);
+  color:light-dark(#2b2c34,#f2f2f4);text-shadow:none;
+}
+html[data-aone-companion] .aone-companion-window .aone-island{border-radius:0 0 28px 28px;margin-inline:2px}
+html[data-aone-companion] .aone-companion-window .aone-cat-bar{border-radius:0 0 16px 16px}
+html[data-aone-companion] .aone-companion-window .aone-island.is-bubble{border-radius:24px;border-top:1px solid light-dark(rgba(255,255,255,.62),rgba(255,255,255,.14))}
+html[data-aone-companion] .aone-companion-window .aone-island.is-error{border-color:#ff5c7a}
+/* AOne's cat speaks in the island (instead of a dot), with a soft blink. */
+html[data-aone-companion] .aone-island .aone-cat{width:24px;height:24px}
+html[data-aone-companion] .aone-cat.is-open .aone-cat-eyes{animation:aone-cat-open-blink 4s ease-in-out infinite}
+@keyframes aone-cat-open-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.15)}}

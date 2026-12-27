@@ -19,6 +19,8 @@ use std::sync::{Mutex, MutexGuard};
 
 pub const MAX_BRAIN_STATE_BYTES: u64 = 1_048_576;
 const BRAIN_LOCK_STRIPES: usize = 64;
+/// Previous states kept beside the live file; one is written on every state change.
+const BRAIN_BACKUP_RETENTION: usize = 8;
 const LEGACY_SOURCE_REVISION_KEY: &str = "_legacy_source_revision";
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -287,6 +289,7 @@ impl BrainStateRepository {
             if verified != bytes {
                 return Err(BrainRepositoryError::BackupVerification);
             }
+            prune_backups(&path, &backup);
         }
 
         let serialized =
@@ -391,6 +394,33 @@ fn directory_exists_or_create(
     }
 }
 
+/// Best effort: drop the oldest backups of `path` so they cannot pile up turn after turn.
+/// `current` guards the state being replaced now and is never removed.
+fn prune_backups(path: &Path, current: &Path) {
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name().and_then(|name| name.to_str()))
+    else {
+        return;
+    };
+    let prefix = format!("{name}.backup-");
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    let mut older: Vec<_> = entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .filter(|entry| entry.path() != current)
+        .filter_map(|entry| {
+            let metadata = entry.metadata().ok()?;
+            metadata.is_file().then(|| (metadata.modified().ok(), entry.path()))
+        })
+        .collect();
+    older.sort();
+    let excess = (older.len() + 1).saturating_sub(BRAIN_BACKUP_RETENTION);
+    for (_, stale) in older.into_iter().take(excess) {
+        let _ = fs::remove_file(stale);
+    }
+}
+
 fn write_new_synced(path: &Path, bytes: &[u8]) -> Result<(), BrainRepositoryError> {
     let mut file = OpenOptions::new()
         .write(true)
@@ -488,6 +518,29 @@ mod tests {
         assert_ne!(kira, ren);
         assert_ne!(kira, mika);
         assert_ne!(ren, mika);
+    }
+
+    #[test]
+    fn backups_stay_bounded_across_many_commits() {
+        let directory = std::env::temp_dir().join(format!(
+            "aone-brain-backups-{}",
+            std::process::id()
+        ));
+        let repository = BrainStateRepository::new_shadow(&directory);
+        let id = CharacterId::new("kira").unwrap();
+        for turn in 0..30 {
+            let snapshot = repository.load(id.clone(), 100.0).unwrap();
+            let mut state = snapshot.state;
+            state.extra_fields.insert("turn".into(), Value::from(turn));
+            repository.commit(&state, snapshot.revision).unwrap();
+        }
+        let backups = fs::read_dir(&directory)
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().contains(".backup-"))
+            .count();
+        assert_eq!(backups, BRAIN_BACKUP_RETENTION);
+        fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]

@@ -19,7 +19,11 @@ pub struct EmotionSqliteCheckpointStore {
 }
 
 const SCHEMA_VERSION: i64 = 1;
-const JOURNAL_LIMIT: i64 = 4096;
+// Every journal row holds a full aggregate and nothing reads it back at runtime, so keep only a
+// short forensic tail: a long one grows the file that each save integrity-checks and backs up.
+const JOURNAL_LIMIT: i64 = 64;
+/// Free pages (4 MiB) that justify a one-off compaction of a store grown by the older limit.
+const COMPACT_FREE_PAGES: i64 = 1024;
 const BACKUP_INTERVAL: i64 = 16;
 const REQUIRED_TABLES: &[&str] = &[
     "meta",
@@ -218,14 +222,12 @@ where
         .commit()
         .map_err(|error| format!("cannot commit emotion checkpoint: {error}"))?;
 
-    // BUG-016: the checkpoint is durable from here on. A failure of the post-commit
-    // verification or of the backup must NOT be reported as a failed save, otherwise the
+    // BUG-016: the checkpoint is durable from here on. A failure of compaction
+    // or of the backup must NOT be reported as a failed save, otherwise the
     // in-memory aggregate stays on the old state while the database holds the new one.
-    // Both problems are surfaced as warnings; load_checkpoint re-validates and restores from
+    // Problems are surfaced as warnings; load_checkpoint re-validates and restores from
     // a verified backup, and a missing backup is retried on the next save.
-    if let Err(error) = validate(&connection, id) {
-        eprintln!("aone-emotion: post-commit validation failed after durable commit: {error}");
-    }
+    compact_if_bloated(&connection);
     if generation == 1 || generation % BACKUP_INTERVAL == 0 || !has_backup(directory, id) {
         // The checkpoint transaction is already committed. Backup failure is a degraded
         // recovery signal, not a failed state transition: callers must publish the new
@@ -235,6 +237,18 @@ where
         }
     }
     Ok(path)
+}
+
+/// Best effort: return the space held by journal rows pruned from an older, much longer journal.
+fn compact_if_bloated(connection: &Connection) {
+    let free: i64 = connection
+        .query_row("PRAGMA freelist_count", [], |row| row.get(0))
+        .unwrap_or(0);
+    if free >= COMPACT_FREE_PAGES {
+        if let Err(error) = connection.execute_batch("VACUUM;") {
+            eprintln!("aone-emotion: compaction failed after durable commit: {error}");
+        }
+    }
 }
 
 fn load_checkpoint(directory: &Path, id: &CharacterId) -> Result<Option<(f64, String)>, String> {
@@ -391,6 +405,34 @@ mod tests {
         assert_eq!(store.load_checkpoint(&kira).unwrap(), Some((42.0, payload)));
         assert!(!store.has_database(&character("ren")));
 
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn journal_stays_short_and_an_old_bloated_store_is_compacted() {
+        let directory = test_directory();
+        let kira = character("kira");
+        save_checkpoint(&directory, &kira, 1.0, &aggregate(&kira, 1.0)).unwrap();
+        let path = db_path(&directory, &kira);
+        let connection = Connection::open(&path).unwrap();
+        for _ in 0..200 {
+            connection
+                .execute(
+                    "INSERT INTO emotion_journal(character_id,generation,captured_at,event_kind,payload)
+                     VALUES('kira',1,1.0,'checkpoint',?1)",
+                    params!["x".repeat(40_000)],
+                )
+                .unwrap();
+        }
+        drop(connection);
+
+        save_checkpoint(&directory, &kira, 2.0, &aggregate(&kira, 2.0)).unwrap();
+
+        let connection = Connection::open(&path).unwrap();
+        let count = |sql: &str| -> i64 { connection.query_row(sql, [], |row| row.get(0)).unwrap() };
+        assert_eq!(count("SELECT COUNT(*) FROM emotion_journal"), JOURNAL_LIMIT);
+        assert!(count("PRAGMA freelist_count") < COMPACT_FREE_PAGES);
+        drop(connection);
         fs::remove_dir_all(directory).unwrap();
     }
 

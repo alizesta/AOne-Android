@@ -35,7 +35,16 @@ export function installThemePicker(doc = document) {
   icon.setAttribute("aria-hidden", "true");
   const text = doc.createElement("span");
   toggle.append(icon, text);
+  // The portrait follows the theme.
+  const paintPortrait = () => {
+    const image = doc.querySelector(".aone-identity-portrait");
+    const wanted = `/avatars/aone-${isDark() ? "dark" : "light"}.jpg`;
+    if (!image || image.dataset.wanted === wanted) return;
+    image.dataset.wanted = wanted;
+    image.src = wanted;
+  };
   const paintToggle = () => {
+    paintPortrait();
     const fa = doc.documentElement.lang === "fa";
     const glyph = isDark() ? "\u2600" : "\u263E";
     const label = isDark() ? (fa ? "حالت روشن" : "Light mode") : (fa ? "حالت تاریک" : "Dark mode");

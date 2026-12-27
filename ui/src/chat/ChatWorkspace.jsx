@@ -1655,7 +1655,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
     <aside className="aone-chat-side-rail" dir={fa ? "rtl" : "ltr"}>
       <GlassSurface className="aone-hero-card">
         <div className="aone-identity-card">
-          <img className="aone-identity-portrait" src="/avatars/kira.jpg" alt={fa ? "تصویر ای‌وان" : "AOne"} />
+          <img className="aone-identity-portrait" src="/avatars/aone-light.jpg" alt={fa ? "تصویر ای‌وان" : "AOne"} />
           <div><h2>{characterName} <Icon name="sparkle" /></h2><p>{fa ? "دستیار دسکتاپ" : "Desktop assistant"}</p></div>
         </div>
         <div className="aone-hero-actions">
