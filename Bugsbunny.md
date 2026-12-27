@@ -25,6 +25,7 @@
 | BUG-123 | Major | [~] | امکان تعویض تب هنگام تولید پاسخ |
 | BUG-124 | Major | [~] | تولید و به‌روزرسانی خودکار عنوان تب بر اساس موضوع گفتگو |
 | BUG-125 | Major | [~] | تأخیر پاسخ، خطای بسته‌شدن درخواست و توضیح فنی بدون شواهد |
+| BUG-126 | Major | [ ] | تغییر سطح تلاش فکری برای هیچ‌یک از مدل‌ها اعمال نمی‌شود |
 
 ## BUG-044 — Self-Observation و چرخهٔ عمر Host/Bootstrap
 
@@ -239,3 +240,41 @@
 **پیشرفت 2026-12-25:** قاعدهٔ «علت نساز» به راهنمای Chat/Live و یادداشت درخواست ناموفق اضافه شد. timing و correlation هنوز انجام نشده.
 
 **پیشرفت 2026-12-25 (۲):** رکورد `chat/request` در telemetry اکنون trace_id، queue_wait_ms، first_token_ms، مدت کل، error_code و error_detail دارد. اندازه‌گیری جدای مراحل Memory/tool هنوز نیست.
+
+**پیشرفت 2026-12-27:** یک انتظار همگام در مسیر پاسخ پیدا شد: `memory_block` پیش از Gateway برای `flush_observations()` تا ۵ ثانیه منتظر صف Memory می‌ماند. مسیر Chat اکنون از `flush_observations_with_timeout(25ms)` استفاده می‌کند؛ در صورت عقب‌بودن صف، پاسخ با آخرین snapshot پایدار ادامه می‌یابد و کارهای صف حذف نمی‌شوند. API پنج‌ثانیه‌ای برای عملیات مدیریتی حفظ شد. رخداد `chat_memory_sync` زمان انتظار، بودجه و حالت deferred را ثبت می‌کند. زمان ذخیرهٔ همگام Emotion و مراحل تاریخچه، compaction، Emotion context و Context build نیز به telemetry اضافه شده‌اند. شکست Handshake سرور MCP در کد فعلی روی Worker راه‌اندازی می‌شود و به‌تنهایی شواهدی برای توقف مسیر عادی پاسخ Chat نیست.
+
+**اعتبارسنجی 2026-12-27:** Workflow کامل `Emotion Persistence Boundary` روی هر دو runner لینوکس و Windows موفق شده است؛ شامل `aone-app --lib` (که تست مهلت Flush را اجرا می‌کند)، Host SQLite adapter، Host scope/parity، بازیابی Runtime و تست‌های Emotion. مسیر جدید timeout در هر دو سیستم کامپایل و تست شده است. یک wrapper داخلیِ بدون استفاده نیز حذف شد تا warning تازه‌ای باقی نماند. Workflow جامع Windows Desktop برای HEAD جدید در صف اجرا قرار دارد.
+
+**تکمیل محافظ صف (2026-12-27):** هر Flush barrier شناسهٔ یکتا دارد؛ اگر مهلتش تمام شود و Worker هنوز آن را از صف برنداشته باشد، همان marker حذف می‌شود تا Timeoutهای متوالی صف bounded را با markerهای بی‌مصرف پر نکنند. تست regression حذف marker باقی‌مانده را هم assert می‌کند. مصرف‌کنندهٔ Worker با ساختار جدید Flush هماهنگ شد. Workflow مربوط به Emotion اکنون فایل‌های تو‌در‌توی Memory و Chat را هم trigger و rustfmt همان فایل‌ها را بررسی می‌کند. اجرای اول فقط اختلاف‌های قالب‌بندی را گزارش کرد؛ فرمت اصلاح شد و اجرای مجدد با شناسهٔ `52026916937` شروع شده است؛ `rustfmt` روی هر دو Runner موفق شده، تست App در Linux در حال اجراست و Runner ویندوز از مرحلهٔ قالب‌بندی عبور کرده است.
+
+**باقی‌مانده برای بستن BUG-125:** یک trace واقعی از درخواست کند با همان request ID لازم است تا نسبت زمان پیش‌مدل به Provider/stream/UI اندازه‌گیری و علت دقیق `That request failed and is closed` در مرز تولیدکننده‌اش مشخص شود. تا آن زمان این باگ عمداً `[~]` باقی می‌ماند؛ کاهش گلوگاه Memory و افزودن instrumentation به‌تنهایی اثبات رفع کامل مشکل Stream نیست.
+
+**یادداشت فنی 2026-12-27 — خطای INVALID_ARGUMENT و تأخیر Helium:**
+- در لایهٔ Rust، mapper پاسخ Google می‌تواند `fieldViolations` را فقط به‌صورت مسیرهای مجاز و بدون متن/محتوای درخواست استخراج کند. مسیر Chat تا پیش از این، در UI فقط HTTP status و reason را نشان می‌داد و مسیر فیلد را پنهان می‌کرد.
+- `ui/src/chat/request-error.js` اکنون مسیرهای allowlist‌شدهٔ `field=...` و خلاصهٔ بی‌محتوای `[model=... turns=... tools=...]` را با allowlist دوم نمایش می‌دهد. prompt، message body، کلید و متن خام Provider در UI چاپ نمی‌شوند. regressionهای parser شامل فیلد حساس، شکل malformed، متن نامطمئن و مسیر معتبر اضافه شده‌اند.
+- اعتبارسنجی UI در Workflow `52033512877` روی commit `101d4f9` موفق شد: bridge contracts، TypeScript/JavaScript typecheck، UI tests و production build همگی Pass. اجرای اولیهٔ `52033452669` به علت escape اشتباه در regex در typecheck شکست خورد؛ regex اصلاح شد و اجرای بعدی موفق شد.
+- مستندات رسمی Gemini Helium می‌گوید API دارای `thinkingLevel` است و سطوح `MINIMAL/LOW/MEDIUM/HIGH/XHIGH` را می‌پذیرد؛ مقدار پیش‌فرض `HIGH` است. وقتی Kira در effort picker گزینهٔ «پیش‌فرض» را نگه می‌دارد، کد پارامتر را حذف می‌کند و در نتیجه default خود Provider اعمال می‌شود. این می‌تواند روی latency اثر بگذارد، اما تا ثبت trace مدل/route و زمان اولین token، علت انحصاری کندی فرض نمی‌شود.
+- از تغییر آزمایشی default به `MEDIUM` صرف‌نظر شد تا انتخاب پیش‌فرض Helium بدون اجازهٔ مالک override نشود؛ انتخاب‌های صریح effort همچنان دست‌نخورده‌اند. `Gemini Provider Reliability` با شناسهٔ `52033701085` روی Windows/Linux برای HEAD فعلی در حال اجراست.
+
+## BUG-126 — تغییر سطح تلاش فکری برای هیچ‌یک از مدل‌ها اعمال نمی‌شود
+
+**2026-12-27 (Claude):** انتخاب effort حالا در همهٔ حالت‌های مسیریابی (Manual و Failover خاموش هم) به Adapter داده می‌شود. تأیید با درخواست واقعی روی Windows باقی است.
+
+**رفتار مشاهده‌شده / دامنه:** طبق اصلاح توضیح مالک، مشکل محدود به یک مسیر Chat، Manual Route یا حالت Failover نیست؛ در استفاده از مدل Provider مدل به‌طور کلی، تغییر سطح تلاش فکری اثر نمی‌کند. انتخاب سطح از UI نباید صرفاً ظاهری باشد و باید به پارامتر مؤثر درخواست مدل برسد. هنوز با trace درخواست واقعی اثبات نشده که Provider چه `thinkingLevel` دریافت کرده است.
+
+**یافتهٔ اولیهٔ سورس (مسیر مشکوک):**
+- `ui/src/chat/effort-picker.js` برای `gemini-مدل` سطوح `minimal/low/medium/high/xhigh` را پیشنهاد می‌دهد و `pickModel` انتخاب را از طریق `providers.set_model_pref` در `priority=9001..9005` ذخیره می‌کند؛ مقدار `0` حالت Default است.
+- `rust/aone_host/src/model_commands.rs::chat_fallback_models` اولویت مدل انتخاب‌شده را می‌خواند و با فراخوانی `aone_providers::gemini::set_picked_thinking`، سطح تلاش فکری را به Adapter مدل منتقل می‌کند.
+- در `rust/aone_host/src/bootstrap.rs` فراخوانی `chat_fallback_models` فقط در شاخهٔ بدون Manual Route و با فعال بودن Failover انجام می‌شود. شاخهٔ `manual_pinned` و شاخهٔ `failover_enabled=false` این فراخوانیِ دارای side effect را دور می‌زنند. در این حالت ممکن است سطح ذخیره‌شده در Catalog به `PICKED_THINKING` نرسد و مدل با تنظیم دیگری یا Default خود Provider اجرا شود.
+- Adapter در `rust/aone_providers/src/gemini.rs` فقط وقتی مقدار انتخاب‌شده دقیقاً با مدل درخواست تطبیق کند `generationConfig.thinkingConfig` را اضافه می‌کند؛ در نبود مقدار منطبق، مدل به‌طور پیش‌فرض `HIGH` اجرا می‌شود.
+
+**باقی‌مانده:**
+- ردیابی سرتاسری انتخاب effort برای تمام مسیرهای استفاده از Provider مدل؛ انتقال آن به یک مسیر صریح و بدون side effect در ساخت Planner/Route، مستقل از `manual_route_id` و `failover_enabled` و بدون تغییر دادن اولویت/انتخاب Route کاربر.
+- تست Rust برای تمام ترکیب‌های Manual Route روشن/خاموش، Failover روشن/خاموش، Default و پنج سطح effort؛ اثبات اینکه درخواست مدل دقیقاً `MINIMAL/LOW/MEDIUM/HIGH/XHIGH` یا در حالت Default بدون override ارسال می‌شود.
+- تست UI برای تغییر سطح، تغییر مدل، reload انتخاب‌گر و persistence اولویت مدل؛ اطمینان از اینکه وضعیت نمایشی با مقدار ذخیره‌شده و پارامتر درخواست یکی است.
+- ثبت telemetry امن شامل model ID، effort مؤثر و منشأ آن (owner-picked / provider-default) بدون prompt، متن گفتگو یا کلید؛ یک درخواست واقعی مدل را با correlation ID بررسی کنید.
+- با تست واقعی تأیید شود LOW/MEDIUM زمان اولین token و زمان تکمیل را کاهش می‌دهند، بدون ادعای بهبود قبل از اندازه‌گیری.
+
+**معیار بستن:** سطح انتخاب‌شده در تمام مسیرهای استفاده از Provider مدل دقیقاً به درخواست هر مدل می‌رسد؛ Default عمداً هیچ override نمی‌فرستد؛ UI، Catalog و payload با هم سازگارند؛ regressionهای Rust/UI و تست runtime موفق‌اند.
+
+**وضعیت:** `[ ]` باز؛ فعلاً فقط ثبت و ردیابی مسیر مشکوک انجام شده و کد این باگ هنوز اصلاح نشده است.

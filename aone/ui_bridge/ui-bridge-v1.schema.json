@@ -587,6 +587,12 @@
       ],
       "additionalProperties": false
     },
+    "mood.current": {
+      "type": "object",
+      "properties": {"character_id": {"type": "string", "minLength": 1, "maxLength": 128}},
+      "required": ["character_id"],
+      "additionalProperties": false
+    },
     "emotion.user_message": {
       "type": "object",
       "properties": {

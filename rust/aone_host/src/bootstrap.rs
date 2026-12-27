@@ -644,6 +644,8 @@ fn build_gateway_and_planner(
                 ..Default::default()
             },
         );
+        // Also hands the picked thinking effort to the adapter, so it runs for every route mode (BUG-126).
+        let fallbacks = crate::model_commands::chat_fallback_models(&catalog_dir);
         if manual_pinned {
             routed
         } else {
@@ -666,7 +668,7 @@ fn build_gateway_and_planner(
                 // one configured route has nowhere to go on a 503 or quota error
                 aone_chat::route::with_fallback_models(
                     ordered,
-                    &crate::model_commands::chat_fallback_models(&catalog_dir),
+                    &fallbacks,
                 )
             }
         }
@@ -675,8 +677,15 @@ fn build_gateway_and_planner(
 }
 
 /// Phase 12 (persistence): shared AOne prompt.
-fn create_shared_prompt(profiles: ProfileHandle) -> Arc<SharedPrompt> {
-    Arc::new(ProfilePrompt::new(profiles))
+fn create_shared_prompt(profiles: ProfileHandle, settings: SettingsHandleArc) -> Arc<SharedPrompt> {
+    let persona = Arc::new(move || {
+        settings
+            .get("persona", None)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    });
+    Arc::new(ProfilePrompt::new(profiles).with_persona(persona))
 }
 
 /// Phase 14 (wiring): Gemini Live sessions get the same bounded memory block as text chat (OPT-085).
@@ -1355,7 +1364,7 @@ impl Host {
         let (gateway, planner) =
             build_gateway_and_planner(&cfg, settings_handle.clone(), table, route_registry.clone());
         lap(&mut startup_timings, &mut mark, "build_gateway_and_planner");
-        let prompt = create_shared_prompt(profiles.clone());
+        let prompt = create_shared_prompt(profiles.clone(), settings_handle.clone());
         lap(&mut startup_timings, &mut mark, "create_shared_prompt");
         install_live_memory_provider(memory.clone());
         lap(

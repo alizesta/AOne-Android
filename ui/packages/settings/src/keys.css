@@ -1,7 +1,7 @@
 /* Keys tab; sizes and colors follow FreeLLMAPI's dark theme (MIT). */
 .kkeys {
-  --kk-bg: light-dark(#fdfcfa,#20181a); --kk-card: light-dark(#fbf9f4,#1e1718); --kk-fg: light-dark(#312b1d,#e5dee0); --kk-muted: light-dark(#81724d,#a48c92);
-  --kk-line: light-dark(rgba(41,37,25,.10),rgba(231,224,226,0.1)); --kk-primary: light-dark(#443c29,#e1d9db); --kk-on-primary: light-dark(#fbf9f4,#1e1718);
+  --kk-bg: light-dark(#eeeef1,#0d0d0d); --kk-card: light-dark(#eaeaed,#0c0c0c); --kk-fg: light-dark(#312b1d,#e5dee0); --kk-muted: light-dark(#6e6756,#a48c92);
+  --kk-line: light-dark(rgba(41,37,25,.10),rgba(231,224,226,0.1)); --kk-primary: light-dark(#443c29,#e1d9db); --kk-on-primary: light-dark(#eaeaed,#0c0c0c);
   background: var(--kk-bg); color: var(--kk-fg); min-height: 100%; text-align: left;
   font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif; font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased; line-height: 1.5;
@@ -23,8 +23,8 @@
 .kk-segments { display: inline-flex; max-width: 100%; overflow-x: auto; gap: .25rem; padding: .25rem; border: 1px solid var(--kk-line); border-radius: .75rem; }
 .kkeys .kk-segments button { flex: none; padding: .375rem .75rem; border-radius: .5rem; font-size: .75rem; line-height: 1rem; color: var(--kk-muted); }
 .kkeys .kk-segments button[aria-selected="true"] { background: var(--kk-primary); color: var(--kk-on-primary); font-weight: 500; }
-.kk-banner { display: flex; align-items: flex-start; gap: .75rem; padding: 1rem 1.25rem; border-radius: 1rem; background: light-dark(rgba(255,186,0,.12),rgba(194,46,83,0.12)); margin-bottom: 2rem; }
-.kk-banner > span { display: grid; place-items: center; width: 2rem; height: 2rem; margin-top: .125rem; border-radius: .75rem; background: light-dark(rgba(255,186,0,.15),rgba(194,46,83,0.15)); color: light-dark(#ac8502,#e2839b); }
+.kk-banner { display: flex; align-items: flex-start; gap: .75rem; padding: 1rem 1.25rem; border-radius: 1rem; background: light-dark(rgba(182,149,61,0.12),rgba(194,46,83,0.12)); margin-bottom: 2rem; }
+.kk-banner > span { display: grid; place-items: center; width: 2rem; height: 2rem; margin-top: .125rem; border-radius: .75rem; background: light-dark(rgba(182,149,61,0.15),rgba(194,46,83,0.15)); color: light-dark(#7b682a,#e2839b); }
 .kkeys .kk-banner p { flex: 1; font-size: .875rem; font-weight: 500; }
 .kkeys .kk-configured { display: flex; align-items: center; gap: .25rem; margin-bottom: 2rem; font-size: .75rem; color: var(--kk-muted); }
 .kk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
@@ -39,16 +39,16 @@
 .kk-row { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; padding-bottom: .5rem; margin-bottom: 1rem; }
 .kk-name { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; cursor: pointer; }
 .kkeys .kk-name h3 { font-size: .875rem; line-height: 1.25rem; font-weight: 500; }
-.kk-badge { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 .5rem; border-radius: 1rem; background: light-dark(#f7f4eb,#1b1416); font-size: .75rem; font-weight: 500; }
-.kk-badge.is-search { background: transparent; border: 1px solid light-dark(rgba(202,154,33,.30),rgba(194,46,83,0.3)); color: light-dark(#765a13,#e2839b); font-size: 10px; }
+.kk-badge { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 .5rem; border-radius: 1rem; background: light-dark(#e4e4e7,#0b0b0b); font-size: .75rem; font-weight: 500; }
+.kk-badge.is-search { background: transparent; border: 1px solid light-dark(rgba(152,129,71,0.3),rgba(194,46,83,0.3)); color: light-dark(#594b2a,#e2839b); font-size: 10px; }
 .kk-state { display: inline-flex; align-items: center; gap: .25rem; font-size: .75rem; color: var(--kk-muted); }
 .kk-state::before, .kk-dot { content: ""; display: inline-block; flex: none; width: .375rem; height: .375rem; border-radius: 50%; background: var(--kk-muted); }
 .kk-state.is-healthy::before, .kk-dot.is-healthy { background: light-dark(#00be7d,#3dffbd); }
-.kk-state.is-paused { color: light-dark(#ac8502,#e2839b); }
-.kk-state.is-paused::before, .kk-dot.is-paused { background: light-dark(#ff9900,#c22e53); }
-.kk-state.is-issue::before, .kk-dot.is-issue { background: light-dark(#ca9a21,#c22e53); }
+.kk-state.is-paused { color: light-dark(#7b682a,#e2839b); }
+.kk-state.is-paused::before, .kk-dot.is-paused { background: light-dark(#b6853d,#c22e53); }
+.kk-state.is-issue::before, .kk-dot.is-issue { background: light-dark(#988147,#c22e53); }
 .kkeys .kk-icon { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: .375rem; }
-.kkeys .kk-icon:hover { background: light-dark(#f8f5ee,#1c1517); }
+.kkeys .kk-icon:hover { background: light-dark(#e6e6e9,#0b0b0b); }
 .kkeys .kk-switch { position: relative; flex: none; width: 32px; height: 18.4px; border-radius: 99px; background: light-dark(rgba(41,37,25,.12),rgba(231,224,226,0.12)); }
 .kkeys .kk-switch::after { content: ""; position: absolute; top: 1.2px; left: 1px; width: 16px; height: 16px; border-radius: 50%; background: var(--kk-fg); }
 .kkeys .kk-switch[aria-checked="true"] { background: var(--kk-primary); }
@@ -64,20 +64,20 @@
 .kkeys .kk-edit { font-size: .75rem; color: var(--kk-muted); }
 .kkeys .kk-edit:hover { color: var(--kk-fg); text-decoration: underline; text-underline-offset: 2px; }
 .kk-pill { display: inline-flex; align-items: center; padding: .125rem .5rem; border-radius: 1rem; font-size: 11px; font-weight: 500; }
-.kk-pill.is-paused { background: light-dark(rgba(255,186,0,.15),rgba(194,46,83,0.15)); color: light-dark(#ac8502,#e2839b); }
+.kk-pill.is-paused { background: light-dark(rgba(182,149,61,0.15),rgba(194,46,83,0.15)); color: light-dark(#7b682a,#e2839b); }
 .kk-tools { display: flex; align-items: center; gap: .125rem; opacity: 0; transition: opacity .15s; }
 .kk-key:hover .kk-tools, .kk-tools:focus-within { opacity: 1; }
 .kkeys .kk-tools button { position: relative; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: .375rem; color: var(--kk-muted); }
-.kkeys .kk-tools button:hover { background: light-dark(#f8f5ee,#1c1517); color: var(--kk-fg); }
+.kkeys .kk-tools button:hover { background: light-dark(#e6e6e9,#0b0b0b); color: var(--kk-fg); }
 .kkeys .kk-tools button[aria-disabled="true"] { opacity: .45; }
-.kkeys [data-tip]:hover::after { content: attr(data-tip); position: absolute; z-index: 5; bottom: calc(100% + 8px); right: 0; padding: .375rem .75rem; border-radius: .5rem; background: light-dark(#383222,#e3dcde); color: light-dark(#fbf9f4,#1e1718); font-size: .875rem; white-space: nowrap; }
+.kkeys [data-tip]:hover::after { content: attr(data-tip); position: absolute; z-index: 5; bottom: calc(100% + 8px); right: 0; padding: .375rem .75rem; border-radius: .5rem; background: light-dark(#383222,#e3dcde); color: light-dark(#eaeaed,#0c0c0c); font-size: .875rem; white-space: nowrap; }
 .kk-menu-wrap { position: relative; }
-.kk-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 13rem; padding: .25rem; border: 1px solid var(--kk-line); border-radius: .75rem; background: var(--kk-card); box-shadow: 0 8px 24px light-dark(rgba(90,70,20,.16),rgba(0,0,0,0.64)); }
+.kk-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 13rem; padding: .25rem; border: 1px solid var(--kk-line); border-radius: .75rem; background: var(--kk-card); box-shadow: 0 8px 24px light-dark(rgba(69,59,36,0.16),rgba(0,0,0,0.64)); }
 .kkeys .kk-menu button, .kkeys .kk-menu a { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; padding: .375rem .5rem; border-radius: .5rem; font-size: .875rem; color: var(--kk-fg); text-decoration: none; text-align: left; }
-.kkeys .kk-menu button:hover, .kkeys .kk-menu a:hover { background: light-dark(#f7f4eb,#1b1416); }
+.kkeys .kk-menu button:hover, .kkeys .kk-menu a:hover { background: light-dark(#e4e4e7,#0b0b0b); }
 .kkeys .kk-menu [aria-disabled="true"] { opacity: .5; cursor: default; }
 .kkeys .kk-error { display: flex; align-items: center; gap: .5rem; padding: 0 1rem .75rem 2rem; font-size: .75rem; color: light-dark(#ad0004,#ff3d42); }
-.kk-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: light-dark(rgba(254,254,253,.60),rgba(33,25,27,0.6)); }
+.kk-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: light-dark(rgba(240,240,243,0.6),rgba(13,13,14,0.6)); }
 .kk-dialog { display: grid; gap: 1rem; width: min(26rem, 100%); padding: 1.25rem; border: 1px solid var(--kk-line); border-radius: .75rem; background: var(--kk-card); }
 .kkeys .kk-dialog h3 { font-size: 1rem; font-weight: 500; }
 .kkeys .kk-dialog input { height: 2rem; padding: 0 .625rem; border: 1px solid light-dark(rgba(41,37,25,.14),rgba(231,224,226,0.14)); border-radius: .5rem; background: transparent; }

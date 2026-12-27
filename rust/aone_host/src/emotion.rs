@@ -36,7 +36,33 @@ fn signals(v: &[aone_emotional_engine::events::UserSignal]) -> Value {
     serde_json::to_value(v).unwrap_or(Value::Array(vec![]))
 }
 
+/// `mood.current`: the strongest emotion and its intensity (0..1); the UI never computes them.
+fn mood_payload(state: &Value) -> Value {
+    let emotions = state.get("emotions").and_then(Value::as_object);
+    let score = |name: &str| emotions.and_then(|map| map.get(name)).and_then(Value::as_f64);
+    let active = state.get("active_emotion").and_then(Value::as_str);
+    let (label, value) = match active.and_then(|name| score(name).map(|v| (name, v))) {
+        Some(found) => found,
+        None => emotions
+            .into_iter()
+            .flatten()
+            .filter_map(|(name, v)| v.as_f64().map(|v| (name.as_str(), v)))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap_or(("calm", 0.0)),
+    };
+    json!({"label": label, "intensity": (value / 100.0).clamp(0.0, 1.0)})
+}
+
 pub fn register(d: &mut Dispatcher, h: EmotionHandle) -> Result<(), String> {
+    let hh = h.clone();
+    d.register(
+        "mood.current",
+        Box::new(move |r| {
+            let view = hh.view(&who(r)?).map_err(fail)?;
+            let state = serde_json::from_str(&view.emotional_state_json).unwrap_or(Value::Null);
+            Ok(mood_payload(&state))
+        }),
+    )?;
     let hh = h.clone();
     d.register(
         "emotion.user_message",

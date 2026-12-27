@@ -31,6 +31,7 @@ import { installMobileShell } from "./mobile.js";
 import "./neon-lilac.css";
 import "./liquid.css";
 import { installThemePicker } from "./theme-picker.js";
+import { installPersonaEditor } from "./persona-editor.js";
 
 if (new URLSearchParams(window.location.search).get("window") === "companion") {
   document.documentElement.dataset.aoneCompanion = "true";
@@ -47,6 +48,7 @@ if (document.documentElement.dataset.aoneCompanion !== "true") {
   installMobileShell();
   keepFreeModelsEnabled((command, payload) => call(command, payload, "kira"));
   installEffortPicker((command, payload) => call(command, payload, "kira"));
+  installPersonaEditor((command, payload) => call(command, payload, "kira"));
   forwardLiveReplies((command, payload) => call(command, payload, "kira"));
   forwardVisionState((command, payload) => call(command, payload, "kira"));
 }

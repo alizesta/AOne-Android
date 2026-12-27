@@ -360,7 +360,7 @@ impl Service for MemoryService {
                             }
                             let _ = reply.send(result);
                         }
-                        MemoryWorkerJob::Item(MemoryWorkItem::Flush(reply)) => {
+                        MemoryWorkerJob::Item(MemoryWorkItem::Flush { reply, .. }) => {
                             let _ = reply.send(queue.take_diagnostics());
                         }
                         MemoryWorkerJob::Vector(character_id) => {

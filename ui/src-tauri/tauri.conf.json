@@ -17,7 +17,7 @@
         "title": "AOne",
         "width": 1440,
         "height": 900,
-        "minWidth": 960,
+        "minWidth": 1000,
         "minHeight": 600,
         "decorations": false,
         "resizable": true,

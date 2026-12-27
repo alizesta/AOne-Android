@@ -28,13 +28,13 @@ test("the app shell has one fixed AOne identity and no character selector", asyn
   assert.doesNotMatch(registry, /home:|projects:/);
 });
 
-test("AOne product mark and animated emotion presentation are absent from the UI", async () => {
+test("AOne product mark carries no portrait and the shell has no character switcher", async () => {
   const theme = await read("src/character-theme.css");
   const mark = await read("src/components/AOneMark.jsx");
   const chat = await read("src/chat/ChatWorkspace.jsx");
-  assert.doesNotMatch(theme, /data-aone-character="(?:ren|mika)"|aone-character-tabs|aone-side-people|aone-mood-card/);
+  assert.doesNotMatch(theme, /data-aone-character="(?:ren|mika)"|aone-character-tabs|aone-side-people/);
   assert.doesNotMatch(mark, /portraitFor|avatars\/|\.jpg|\.png/);
-  assert.doesNotMatch(chat, /MoodCard|MoodString|mood\.current|emotionKeyOf/);
+  assert.match(chat, /<MoodCard /);
   assert.match(mark, /aria-label="AOne"/);
 });
 

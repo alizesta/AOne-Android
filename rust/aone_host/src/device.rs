@@ -593,6 +593,7 @@ where
         "You are {} (character id: {}). {}\n\n{}\n\n         This is AOne's direct real-time voice conversation. Preserve the active character identity,          relationship, temperament and speaking style. Do not present yourself as a generic assistant.          Respond in natural conversational Persian when the user speaks Persian; otherwise match the          language the user is speaking. Never claim to see a screen or hear content that was not sent.",
         profile.name, profile.id, profile.description, profile.system_prompt
     );
+    instruction = crate::chat::with_owner_persona(&instruction, &setting_string(settings, "persona").unwrap_or_default());
     instruction = aone_chat::context::with_memory(&instruction, &live_memory_block(&profile.id));
     let web_search = setting_value(settings, "web_search").ok().and_then(|v| v.as_bool()).unwrap_or(true);
     if web_search {

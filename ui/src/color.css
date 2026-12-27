@@ -1,7 +1,7 @@
 /* Deep ink violet surfaces with one warm blue neon for where you are and
    what you press. No gradients. */
-.aone-app{--aone-neon-blue:light-dark(#ca9a21,#c22e53);--aone-neon-pink:light-dark(#765a13,#e2839b);--aone-neon-ink:light-dark(#292519,#e7e0e2);
-  --aone-glow-blue:0 0 16px light-dark(rgba(202,154,33,.60),rgba(194,46,83,0.6));--aone-glow-pink:0 0 16px light-dark(rgba(202,154,33,.55),rgba(194,46,83,0.55))}
+.aone-app{--aone-neon-blue:light-dark(#988147,#c22e53);--aone-neon-pink:light-dark(#594b2a,#e2839b);--aone-neon-ink:light-dark(#292519,#e7e0e2);
+  --aone-glow-blue:0 0 16px light-dark(rgba(152,129,71,0.6),rgba(194,46,83,0.6));--aone-glow-pink:0 0 16px light-dark(rgba(152,129,71,0.55),rgba(194,46,83,0.55))}
 
 /* Current choice: blue */
 :root:not([data-aone-contrast="high"]) .aone-app :is(
@@ -22,7 +22,7 @@
 
 /* Secondary buttons: dark, with a thin blue outline that brightens on hover */
 :root:not([data-aone-contrast="high"]) .aone-app .aone-glass-button:not(.aone-glass-button--accent,.aone-glass-button--quiet,.aone-button-danger){
-  background:light-dark(#f6f3e8,#1a1415);border-color:light-dark(rgba(202,154,33,.65),rgba(194,46,83,0.65))}
+  background:light-dark(#e2e2e5,#0a0a0b);border-color:light-dark(rgba(152,129,71,0.65),rgba(194,46,83,0.65))}
 :root:not([data-aone-contrast="high"]) .aone-app .aone-glass-button:not(.aone-glass-button--accent,.aone-glass-button--quiet,.aone-button-danger):not(:disabled):hover{
   border-color:var(--aone-neon-pink);box-shadow:var(--aone-glow-pink)}
 
@@ -32,5 +32,5 @@
 .aone-app :is(select,textarea,input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"])):focus{border-color:var(--aone-neon-blue);box-shadow:var(--aone-glow-blue)}
 
 /* Hover help */
-.aone-tooltip{position:fixed;z-index:2000;max-width:17rem;padding:.4rem .7rem;border:1px solid light-dark(#ca9a21,#c22e53);border-radius:.55rem;background:light-dark(#f8f5ed,#1c1517);color:light-dark(#342e1f,#e4dddf);font:500 .75rem/1.6 var(--aone-font-body);box-shadow:0 8px 22px light-dark(rgba(90,70,20,.18),rgba(0,0,0,0.65));pointer-events:none;animation:aone-tip .16s ease-out}
+.aone-tooltip{position:fixed;z-index:2000;max-width:17rem;padding:.4rem .7rem;border:1px solid light-dark(#988147,#c22e53);border-radius:.55rem;background:light-dark(#e5e6e8,#0b0b0b);color:light-dark(#342e1f,#e4dddf);font:500 .75rem/1.6 var(--aone-font-body);box-shadow:0 8px 22px light-dark(rgba(69,59,36,0.18),rgba(0,0,0,0.65));pointer-events:none;animation:aone-tip .16s ease-out}
 @keyframes aone-tip{from{opacity:0;translate:0 3px}}

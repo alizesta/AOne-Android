@@ -1,19 +1,19 @@
 /* Smoky lilac with a neon edge. Imported last, so it recolours everything above it. */
 .aone-app,.aone-app[data-aone-character]{
-  --th-bg:light-dark(#f9f7f0,#1d1617);--th-panel:light-dark(#f7f3ea,#1b1416);--th-raised:light-dark(#f4efe3,#191314);--th-line:light-dark(rgba(202,154,33,.42),rgba(194,46,83,0.42));
-  --th-text:light-dark(#3c3524,#e3dbdd);--th-muted:light-dark(#867750,#a1878e);--th-neon:light-dark(#ca9a21,#c22e53);--th-ink:light-dark(#f9f6ef,#1c1517);--th-glow:light-dark(rgba(202,154,33,.42),rgba(194,46,83,0.42));
-  --aone-accent:light-dark(#ca9a21,#c22e53)!important;--aone-accent-strong:light-dark(#ca9a21,#c22e53)!important;--aone-accent-soft:light-dark(#ca9a21,#c22e53)!important;
-  --aone-glow:light-dark(rgba(202,154,33,.30),rgba(194,46,83,0.3))!important;--violet:light-dark(#ca9a21,#c22e53);--cyan:light-dark(#ca9a21,#c22e53);
-  --aone-neon-blue:light-dark(#ca9a21,#c22e53);--aone-neon-pink:light-dark(#765a13,#e2839b);--aone-neon-ink:light-dark(#f9f6ef,#1c1517);--aone-glow-pink:0 0 14px var(--th-glow);
+  --th-bg:light-dark(#e7e8ea,#0b0b0c);--th-panel:light-dark(#e3e4e6,#0b0b0b);--th-raised:light-dark(#dfdfe2,#0a0a0a);--th-line:light-dark(rgba(152,129,71,0.42),rgba(194,46,83,0.42));
+  --th-text:light-dark(#3c3524,#e3dbdd);--th-muted:light-dark(#726b59,#a1878e);--th-neon:light-dark(#988147,#c22e53);--th-ink:light-dark(#e7e7ea,#0b0b0b);--th-glow:light-dark(rgba(152,129,71,0.42),rgba(194,46,83,0.42));
+  --aone-accent:light-dark(#988147,#c22e53)!important;--aone-accent-strong:light-dark(#988147,#c22e53)!important;--aone-accent-soft:light-dark(#988147,#c22e53)!important;
+  --aone-glow:light-dark(rgba(152,129,71,0.3),rgba(194,46,83,0.3))!important;--violet:light-dark(#988147,#c22e53);--cyan:light-dark(#988147,#c22e53);
+  --aone-neon-blue:light-dark(#988147,#c22e53);--aone-neon-pink:light-dark(#594b2a,#e2839b);--aone-neon-ink:light-dark(#e7e7ea,#0b0b0b);--aone-glow-pink:0 0 14px var(--th-glow);
   --aone-text:var(--th-text);--aone-border:var(--th-line);
   background:var(--th-bg)!important;color:var(--th-text);
 }
-html,body{background:light-dark(#f9f7f0,#1d1617)}
+html,body{background:light-dark(#e7e8ea,#0b0b0c)}
 .aone-app .backdrop .orb{opacity:.28}
 .aone-app .backdrop .grid{opacity:.25}
 
 /* Panels: one calm surface with a thin lit edge */
-.aone-app .layout .glass-surface{background:var(--th-panel)!important;border:1px solid var(--th-line)!important;box-shadow:0 0 22px light-dark(rgba(202,154,33,.28),rgba(194,46,83,0.28)),inset 0 1px 0 light-dark(rgba(41,37,25,.04),rgba(0,0,0,0.16))!important}
+.aone-app .layout .glass-surface{background:var(--th-panel)!important;border:1px solid var(--th-line)!important;box-shadow:0 0 22px light-dark(rgba(152,129,71,0.28),rgba(194,46,83,0.28)),inset 0 1px 0 light-dark(rgba(41,37,25,.04),rgba(0,0,0,0.16))!important}
 .aone-app .layout .glass-surface::before{display:none}
 
 /* Selected and primary controls carry the glow */
@@ -23,13 +23,13 @@ html,body{background:light-dark(#f9f7f0,#1d1617)}
 .aone-app .aone-send-button:not(:disabled){background:var(--th-neon)!important;border-color:var(--th-neon)!important;color:var(--th-ink)!important;box-shadow:0 0 16px var(--th-glow)!important;text-shadow:none}
 .aone-app .nav.aone-side>button.selected :is(span,.aone-icon,svg),
 .aone-app .aone-send-button:not(:disabled) :is(.aone-icon,svg){color:var(--th-ink)!important;filter:none!important}
-.aone-app :is(.aone-composer){background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 14px light-dark(rgba(202,154,33,.16),rgba(194,46,83,0.16))!important}
+.aone-app :is(.aone-composer){background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 14px light-dark(rgba(152,129,71,0.16),rgba(194,46,83,0.16))!important}
 .aone-app .aone-composer:focus-within{border-color:var(--th-neon)!important;box-shadow:0 0 18px var(--th-glow)!important}
 
 /* Chat frames */
-.aone-app .aone-chat-main .aone-message--user .aone-message__bubble{background:light-dark(#f2ebdb,#161112)!important;border-color:var(--th-neon)!important;box-shadow:0 0 12px var(--th-glow)!important;color:var(--th-text)}
+.aone-app .aone-chat-main .aone-message--user .aone-message__bubble{background:light-dark(#dadadd,#090909)!important;border-color:var(--th-neon)!important;box-shadow:0 0 12px var(--th-glow)!important;color:var(--th-text)}
 .aone-app .aone-chat-main .aone-message--assistant .aone-message__bubble:not(:has(.aone-message-screenshot,.aone-message-kind--error,.aone-message-kind--system,.aone-message-kind--local)),
-.aone-app .aone-chat-main .aone-message .aone-message__bubble:has(.aone-message-screenshot):not(:has(.aone-message-kind--error))>p{background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 10px light-dark(rgba(202,154,33,.14),rgba(194,46,83,0.14))!important}
+.aone-app .aone-chat-main .aone-message .aone-message__bubble:has(.aone-message-screenshot):not(:has(.aone-message-kind--error))>p{background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 10px light-dark(rgba(152,129,71,0.14),rgba(194,46,83,0.14))!important}
 .aone-app .aone-chat-main .aone-message__body p{color:var(--th-text)}
 
 /* Settings and buttons */
@@ -37,10 +37,10 @@ html,body{background:light-dark(#f9f7f0,#1d1617)}
 .aone-app .aone-settings .aone-settings__header h1{color:var(--th-text);text-shadow:0 0 14px var(--th-glow)}
 .aone-app .aone-settings .aone-settings__section-heading h2{color:var(--th-neon)}
 .aone-app .aone-settings .aone-settings__list,
-.aone-app .aone-settings>.aone-glass-tabs~:last-child{background:var(--th-panel)!important;border-color:var(--th-line)!important;box-shadow:0 0 18px light-dark(rgba(202,154,33,.12),rgba(194,46,83,0.12))!important}
+.aone-app .aone-settings>.aone-glass-tabs~:last-child{background:var(--th-panel)!important;border-color:var(--th-line)!important;box-shadow:0 0 18px light-dark(rgba(152,129,71,0.12),rgba(194,46,83,0.12))!important}
 .aone-app .aone-settings>.aone-glass-tabs button:not([aria-selected="true"]){color:var(--th-muted)}
 .aone-app .aone-settings :is(.aone-glass-field,.aone-glass-select select){background-color:var(--th-raised)!important;border-color:var(--th-line)!important;color:var(--th-text)!important}
-.aone-app .aone-settings .aone-glass-button:not(:disabled){background:transparent!important;border-color:var(--th-neon)!important;color:var(--th-text)!important;box-shadow:0 0 10px light-dark(rgba(202,154,33,.22),rgba(194,46,83,0.22))!important}
+.aone-app .aone-settings .aone-glass-button:not(:disabled){background:transparent!important;border-color:var(--th-neon)!important;color:var(--th-text)!important;box-shadow:0 0 10px light-dark(rgba(152,129,71,0.22),rgba(194,46,83,0.22))!important}
 
 /* Narrower seams between sidebar, chat and portrait */
 .aone-app .layout.aone-ref-layout,.aone-app .aone-chat-workspace{gap:5px!important}
@@ -80,10 +80,10 @@ html,body{background:light-dark(#f9f7f0,#1d1617)}
 /* White and gold: ink on gold buttons, deep gold for brand and icons. */
 :root:not([data-aone-contrast="high"]) .aone-app :is(.nav.aone-side>button.selected,.aone-glass-button--accent,.aone-glass-tabs button[aria-selected="true"],.aone-glass-segmented button[aria-pressed="true"],.aone-send-button:not(.is-stop)),
 :root:not([data-aone-contrast="high"]) .aone-app :is(.nav.aone-side>button.selected,.aone-glass-button--accent) *{color:light-dark(#1f1803,#ebe5e7) !important;text-shadow:none !important}
-:root:not([data-aone-contrast="high"]) .aone-app .nav.aone-side>button.selected{background:light-dark(#d4af37,#c22e53) !important;border-color:light-dark(#b8912f,#c22e53) !important}
+:root:not([data-aone-contrast="high"]) .aone-app .nav.aone-side>button.selected{background:light-dark(#a89456,#c22e53) !important;border-color:light-dark(#8e7c4d,#c22e53) !important}
 :root:not([data-aone-contrast="high"]) .aone-app .aone-side-brand strong,
 :root:not([data-aone-contrast="high"]) .aone-app .aone-side-brand strong *,
-:root:not([data-aone-contrast="high"]) .aone-app .nav.aone-side>button:not(.selected) .aone-icon{color:light-dark(#8a6508,#e2839b) !important;text-shadow:none !important;filter:none !important}
+:root:not([data-aone-contrast="high"]) .aone-app .nav.aone-side>button:not(.selected) .aone-icon{color:light-dark(#645326,#e2839b) !important;text-shadow:none !important;filter:none !important}
 
 /* Deeper gold for headings and notices so they stay readable on ivory. */
-:root:not([data-aone-contrast="high"]) .aone-app :is(.aone-settings,.aone-help) :is(h2,h3,h4,p[role="status"]){color:light-dark(#6e5206,#e2839b)}
+:root:not([data-aone-contrast="high"]) .aone-app :is(.aone-settings,.aone-help) :is(h2,h3,h4,p[role="status"]){color:light-dark(#50431e,#e2839b)}

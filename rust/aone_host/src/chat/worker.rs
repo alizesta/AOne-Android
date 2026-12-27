@@ -205,6 +205,7 @@ impl ChatService {
                 );
             }
         }
+        let history_started = std::time::Instant::now();
         let mut history =
             match self
                 .store
@@ -221,11 +222,18 @@ impl ChatService {
                     );
                 }
             };
+        let history_load_ms = history_started
+            .elapsed()
+            .as_millis()
+            .min(u128::from(u64::MAX)) as u64;
         if history.last().map(|m| m.role.as_str()) != Some("user") {
             history.push(Message::new("user", &user_text));
         }
         close_unanswered_requests(&mut history);
-        if estimate_history_tokens(&history) >= AUTO_COMPACT_THRESHOLD_TOKENS {
+        let auto_compaction_started = std::time::Instant::now();
+        let auto_compaction_triggered =
+            estimate_history_tokens(&history) >= AUTO_COMPACT_THRESHOLD_TOKENS;
+        if auto_compaction_triggered {
             let mut compaction_history = history.clone();
             if compaction_history
                 .last()
@@ -277,6 +285,10 @@ impl ChatService {
                 }
             }
         }
+        let auto_compaction_ms = auto_compaction_started
+            .elapsed()
+            .as_millis()
+            .min(u128::from(u64::MAX)) as u64;
         let brain_config = lock(&self.brain).clone();
         let brain_decision = brain_config.as_ref().and_then(|config| {
             let settings = (config.settings_for_character)(character);
@@ -293,6 +305,7 @@ impl ChatService {
                 )
                 .ok()
         });
+        let emotion_context_started = std::time::Instant::now();
         let mood = match self.current_emotion_context(&job.scope.character) {
             Ok(context) => context,
             Err(_) => {
@@ -307,12 +320,17 @@ impl ChatService {
                 String::new()
             }
         };
+        let emotion_context_ms = emotion_context_started
+            .elapsed()
+            .as_millis()
+            .min(u128::from(u64::MAX)) as u64;
         let memory_started = std::time::Instant::now();
         let memory_block = self.memory_block(character, &user_text, &rid);
         let memory_ms = memory_started
             .elapsed()
             .as_millis()
             .min(u128::from(u64::MAX)) as u64;
+        let context_build_started = std::time::Instant::now();
         let ctx = build(
             &*self.prompt,
             &ContextRequest {
@@ -332,6 +350,10 @@ impl ChatService {
                 ..Default::default()
             },
         );
+        let context_build_ms = context_build_started
+            .elapsed()
+            .as_millis()
+            .min(u128::from(u64::MAX)) as u64;
         let mut plan = (self.planner)(character);
         if let Some(route_id) = brain_decision
             .as_ref()
@@ -847,6 +869,20 @@ impl ChatService {
             details: vec![
                 ("pre_model_ms".to_owned(), pre_model_ms.to_string()),
                 ("memory_ms".to_owned(), memory_ms.to_string()),
+                ("history_load_ms".to_owned(), history_load_ms.to_string()),
+                (
+                    "auto_compaction_ms".to_owned(),
+                    auto_compaction_ms.to_string(),
+                ),
+                (
+                    "auto_compaction_triggered".to_owned(),
+                    auto_compaction_triggered.to_string(),
+                ),
+                (
+                    "emotion_context_ms".to_owned(),
+                    emotion_context_ms.to_string(),
+                ),
+                ("context_build_ms".to_owned(), context_build_ms.to_string()),
                 ("tools_offered".to_owned(), tools_offered.to_string()),
                 ("tool_exchanges".to_owned(), tool_exchanges.to_string()),
                 ("routes_planned".to_owned(), plan.len().to_string()),

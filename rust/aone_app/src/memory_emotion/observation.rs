@@ -27,7 +27,10 @@ pub(super) enum MemoryWorkItem {
         limit: usize,
         reply: SyncSender<Result<BackfillReport, MemoryEmotionError>>,
     },
-    Flush(SyncSender<Vec<String>>),
+    Flush {
+        id: u64,
+        reply: SyncSender<Vec<String>>,
+    },
 }
 
 impl MemoryWorkItem {
@@ -48,7 +51,7 @@ impl MemoryWorkItem {
                     .saturating_add(row.flags.local_date.len())
                     .saturating_add(96)
             }),
-            Self::Flush(_) => 0,
+            Self::Flush { .. } => 0,
         }
     }
 }
@@ -64,6 +67,7 @@ pub(super) struct MemoryWorkState {
     pub(super) pending_bytes: usize,
     pub(super) pending_vector_characters: HashSet<CharacterId>,
     pub(super) diagnostics: VecDeque<String>,
+    pub(super) next_flush_id: u64,
     pub(super) stopping: bool,
 }
 
@@ -151,15 +155,51 @@ impl MemoryWorkerQueue {
             .unwrap_or_else(|_| vec!["Memory worker diagnostic lock was poisoned".to_owned()])
     }
 
-    pub(super) fn flush(&self) -> Result<Vec<String>, MemoryEmotionError> {
+    /// Wait for the queue barrier only within the caller's latency budget.
+    pub(super) fn flush_with_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<Vec<String>, MemoryEmotionError> {
         let (reply, receiver) = mpsc::sync_channel(1);
-        self.push(MemoryWorkItem::Flush(reply))?;
-        receiver
-            .recv_timeout(Duration::from_secs(5))
-            .map_err(|error| match error {
-                mpsc::RecvTimeoutError::Timeout => MemoryEmotionError::WorkerTimedOut,
-                mpsc::RecvTimeoutError::Disconnected => MemoryEmotionError::NotReady,
-            })
+        let flush_id = {
+            let mut state = self
+                .state
+                .lock()
+                .map_err(|_| MemoryEmotionError::LockPoisoned)?;
+            if state.stopping {
+                return Err(MemoryEmotionError::NotReady);
+            }
+            if state.pending.len() >= MEMORY_WORK_QUEUE_CAPACITY {
+                return Err(MemoryEmotionError::WorkerQueueFull);
+            }
+            let id = state.next_flush_id;
+            state.next_flush_id = id
+                .checked_add(1)
+                .ok_or(MemoryEmotionError::WorkerQueueFull)?;
+            state.pending.push_back(MemoryWorkItem::Flush { id, reply });
+            self.wake.notify_one();
+            id
+        };
+
+        match receiver.recv_timeout(timeout) {
+            Ok(diagnostics) => Ok(diagnostics),
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                // If the worker has not reached this barrier yet, remove it so repeated
+                // latency-budget timeouts cannot fill the bounded queue with stale markers.
+                if let Ok(mut state) = self.state.lock() {
+                    if let Some(index) = state.pending.iter().position(
+                        |item| matches!(item, MemoryWorkItem::Flush { id, .. } if *id == flush_id),
+                    ) {
+                        if let Some(item) = state.pending.remove(index) {
+                            state.pending_bytes =
+                                state.pending_bytes.saturating_sub(item.estimated_bytes());
+                        }
+                    }
+                }
+                Err(MemoryEmotionError::WorkerTimedOut)
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(MemoryEmotionError::NotReady),
+        }
     }
 
     pub(super) fn stop(&self) {
@@ -251,7 +291,17 @@ impl MemoryHandle {
     }
 
     /// Wait for all previously enqueued Memory observations/backfill jobs and collect diagnostics.
+    /// This management-path barrier keeps the existing five-second upper bound.
     pub fn flush_observations(&self) -> Result<Vec<String>, MemoryEmotionError> {
+        self.flush_observations_with_timeout(Duration::from_secs(5))
+    }
+
+    /// Wait for pending observations only up to the caller's latency budget.
+    /// A timeout leaves queued work intact so the Runtime-owned worker can finish it later.
+    pub fn flush_observations_with_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<Vec<String>, MemoryEmotionError> {
         {
             let state = self
                 .state
@@ -261,7 +311,7 @@ impl MemoryHandle {
                 return Err(MemoryEmotionError::NotReady);
             }
         }
-        self.queue.flush()
+        self.queue.flush_with_timeout(timeout)
     }
 
     /// Observe only a committed message synchronously. The Memory engine's processed-message
@@ -313,5 +363,28 @@ impl MemoryHandle {
             self.schedule_vector_index_after_write(character_id)?;
         }
         Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod latency_budget_tests {
+    use super::MemoryWorkerQueue;
+    use crate::memory_emotion::MemoryEmotionError;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn flush_wait_respects_the_callers_latency_budget() {
+        // No worker is draining the queue, so the barrier must time out at the supplied
+        // deadline rather than inheriting the management path's five-second wait.
+        let queue = MemoryWorkerQueue::default();
+        let started = Instant::now();
+        let result = queue.flush_with_timeout(Duration::from_millis(20));
+
+        assert!(matches!(result, Err(MemoryEmotionError::WorkerTimedOut)));
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(
+            queue.state.lock().unwrap().pending.is_empty(),
+            "a timed-out Flush marker must not accumulate in the Memory queue"
+        );
     }
 }

@@ -1,6 +1,7 @@
 use super::*;
 
 const MEMORY_PROMPT_BUDGET: usize = 4_000;
+const CHAT_MEMORY_FLUSH_BUDGET: Duration = Duration::from_millis(25);
 const SHORTCUT_NOTE_PREFIX: &str = "desktop-shortcut:v1:";
 
 fn parse_shortcut_note(value: &str) -> Option<(&str, &str)> {
@@ -84,31 +85,53 @@ impl ChatService {
             return String::new();
         };
 
-        // Chat observations are committed asynchronously. Drain them before reading the
-        // character-scoped store so a new conversation cannot outrun a fact learned in another.
+        // The current conversation is already in Chat history. Waiting for the entire Memory
+        // backlog here adds no value to the reply path, so preserve a small cross-conversation
+        // freshness window and continue with the last durable snapshot when the queue is busy.
         let sync_started = std::time::Instant::now();
-        match memory.flush_observations() {
-            Ok(diagnostics) if !diagnostics.is_empty() => {
-                telemetry::record(RuntimeEvent {
-                    component: "memory".to_owned(),
-                    operation: "chat_memory_sync".to_owned(),
-                    status: "degraded".to_owned(),
-                    duration_ms: Some(sync_started.elapsed().as_secs_f64() * 1_000.0),
-                    trace_id: Some(request_id.to_owned()),
-                    details: vec![("diagnostic_count".to_owned(), diagnostics.len().to_string())],
-                });
+        match memory.flush_observations_with_timeout(CHAT_MEMORY_FLUSH_BUDGET) {
+            Ok(diagnostics) => {
+                let elapsed = sync_started.elapsed();
+                if !diagnostics.is_empty() || elapsed >= Duration::from_millis(10) {
+                    let status = if diagnostics.is_empty() {
+                        "completed"
+                    } else {
+                        "degraded"
+                    };
+                    let wait_ms = elapsed.as_millis().to_string();
+                    let budget_ms = CHAT_MEMORY_FLUSH_BUDGET.as_millis().to_string();
+                    telemetry::record(RuntimeEvent {
+                        component: "memory".to_owned(),
+                        operation: "chat_memory_sync".to_owned(),
+                        status: status.to_owned(),
+                        duration_ms: Some(elapsed.as_secs_f64() * 1_000.0),
+                        trace_id: Some(request_id.to_owned()),
+                        details: vec![
+                            ("wait_ms".to_owned(), wait_ms),
+                            ("budget_ms".to_owned(), budget_ms),
+                            ("diagnostic_count".to_owned(), diagnostics.len().to_string()),
+                        ],
+                    });
+                }
             }
-            Ok(_) => {}
             Err(_) => {
-                // Keep using the last durable snapshot, but never hide that queued observations
-                // could not be synchronized for this turn.
+                // Timed-out work stays queued; Chat proceeds using the last durable Memory view.
+                let elapsed = sync_started.elapsed();
+                let timed_out = elapsed >= CHAT_MEMORY_FLUSH_BUDGET;
+                let status = if timed_out { "deferred" } else { "unavailable" };
+                let wait_ms = elapsed.as_millis().to_string();
+                let budget_ms = CHAT_MEMORY_FLUSH_BUDGET.as_millis().to_string();
                 telemetry::record(RuntimeEvent {
                     component: "memory".to_owned(),
                     operation: "chat_memory_sync".to_owned(),
-                    status: "unavailable".to_owned(),
-                    duration_ms: Some(sync_started.elapsed().as_secs_f64() * 1_000.0),
+                    status: status.to_owned(),
+                    duration_ms: Some(elapsed.as_secs_f64() * 1_000.0),
                     trace_id: Some(request_id.to_owned()),
-                    details: vec![("stage".to_owned(), "flush".to_owned())],
+                    details: vec![
+                        ("stage".to_owned(), "flush".to_owned()),
+                        ("wait_ms".to_owned(), wait_ms),
+                        ("budget_ms".to_owned(), budget_ms),
+                    ],
                 });
             }
         }

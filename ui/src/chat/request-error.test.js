@@ -14,6 +14,17 @@ test("bad_request displays the provider HTTP status and safe API reason", () => 
   );
 });
 
+test("bad_request exposes sanitized field and request-shape diagnostics", () => {
+  assert.equal(
+    formatRequestFailure({
+      code: "bad_request",
+      detail: "provider refused the request (HTTP 400, INVALID_ARGUMENT, field=contents[2].parts[0].text) [model=gemini-3.8-flash turns=umu tools=14]",
+      known: { bad_request: "The provider rejected the request." },
+    }),
+    "The provider rejected the request. [HTTP 400, INVALID_ARGUMENT; field=contents[2].parts[0].text; model=gemini-3.8-flash turns=umu tools=14]",
+  );
+});
+
 test("known errors retain their friendly message and append safe HTTP diagnostics", () => {
   assert.equal(
     formatRequestFailure({
@@ -35,6 +46,17 @@ test("arbitrary provider text and credential-like values are not copied into dia
       known: { bad_request: "The provider rejected the request." },
     }),
     "The provider rejected the request. [HTTP 400]",
+  );
+});
+
+test("sensitive field names and malformed request shapes are omitted", () => {
+  assert.equal(
+    formatRequestFailure({
+      code: "bad_request",
+      detail: "HTTP 400, INVALID_ARGUMENT, field=contents[0].parts[0].api_key [model=gemini-3.8-flash turns=bad payload tools=14]",
+      known: { bad_request: "The provider rejected the request." },
+    }),
+    "The provider rejected the request. [HTTP 400, INVALID_ARGUMENT]",
   );
 });
 

@@ -3,6 +3,7 @@ import { AOneMark } from "../components/AOneMark.jsx";
 import { createPortal } from "react-dom";
 import { Icon } from "../components/Icon.jsx";
 import { GlassSurface } from "../glass/GlassSurface.jsx";
+import { MoodCard } from "./MoodCard.jsx";
 import { Dialog, Sheet } from "../components/Overlay.jsx";
 import { formatNativeFileError } from "../platform/native-file-errors.js";
 import { formatRequestFailure } from "./request-error.js";
@@ -1669,6 +1670,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
             onClick={() => void toggleEye()}><Icon name="eye" /><span>Eye Vision</span></button>
         </div>
       </GlassSurface>
+      <MoodCard fa={fa} call={call} characterId={activeCharacterId} busy={isBusy} />
     </aside>
     <Dialog open={Boolean(renameTarget)} title={text.renameTitle} dir={fa ? "rtl" : "ltr"}
       onClose={closeRenameDialog}

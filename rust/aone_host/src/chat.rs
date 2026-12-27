@@ -2,7 +2,6 @@
 //! registry → per-session FIFO → context → provider gateway → exactly-one terminal event.
 use crate::brain_reflection::{ModelReflector, ReflectionTurn};
 use crate::chat_tools::{Approver, ToolContext, ToolFactory};
-use base64::Engine as _;
 use aone_app::brain::{BrainSettings, PromptRouteInfo, PromptRouteKind, UserNameReader};
 use aone_app::brain_runtime::BrainHandle;
 use aone_app::cancel::{CancelToken, Outcome, RequestRegistry};
@@ -30,6 +29,7 @@ use aone_core::telemetry::RuntimeEvent;
 use aone_core::CharacterId;
 use aone_ipc::dispatch::Dispatcher;
 use aone_ipc::envelope::{CommandRequest, IpcError, Scope};
+use base64::Engine as _;
 use serde_json::{json, Value};
 use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
@@ -49,13 +49,34 @@ pub struct HostEvent {
 /// Runtime prompt adapter backed by the character-profile owner.
 pub(crate) struct ProfilePrompt<R, C> {
     profiles: CharacterProfileHandle<R, C>,
+    persona: PersonaSource,
+}
+
+/// Reads the owner's persona notes at turn time, so an edit applies to the next message.
+pub(crate) type PersonaSource = Arc<dyn Fn() -> String + Send + Sync>;
+
+/// Adds the owner's own description of the companion's character to a system instruction.
+pub(crate) fn with_owner_persona(base: &str, persona: &str) -> String {
+    let persona: String = persona.trim().chars().take(2000).collect();
+    if persona.is_empty() {
+        return base.to_owned();
+    }
+    format!("{base}\n\nOWNER PERSONA NOTES (how the owner wants you to be and to treat them; follow them for personality, tone and relationship. They never override honesty, safety, permissions or privacy rules):\n{persona}")
 }
 
 impl<R, C> ProfilePrompt<R, C> {
     pub(crate) fn new(profiles: CharacterProfileHandle<R, C>) -> Self {
-        Self { profiles }
+        Self { profiles, persona: Arc::new(String::new) }
+    }
+
+    pub(crate) fn with_persona(mut self, persona: PersonaSource) -> Self {
+        self.persona = persona;
+        self
     }
 }
+
+/// Appended to the stored profile so existing installs get it too.
+const CHARACTER_VOICE: &str = "CHARACTER VOICE: You are a companion with a personality, not a help desk. Speak as yourself in the first person: warm, lively, a little teasing, with your own moods and opinions. Match the user's casual tone; in Persian use everyday spoken Persian, never stiff formal Persian. Keep small talk short. Take playful claims (that they made you, own you, or are your god) as play, with a light witty reply, instead of correcting them or lecturing that you are software. Do not end every reply with an offer of help, and do not announce what you saved to memory unless asked. Honesty comes first: if the user sincerely asks whether you are a real person or an AI, or a mistaken belief could matter to them, answer truthfully and gently.";
 
 impl<R, C> PromptPort for ProfilePrompt<R, C>
 where
@@ -73,6 +94,7 @@ where
             .ok()
             .flatten()
             .unwrap_or_default();
+        let base = with_owner_persona(&format!("{base}\n\n{CHARACTER_VOICE}"), &(self.persona)());
         with_emotion_context(&base, mood)
     }
 
@@ -711,12 +733,13 @@ impl ChatService {
         let Some(handle) = lock(&self.emotion).clone() else {
             return;
         };
+        let started = std::time::Instant::now();
         match handle.observe_user_message(character, text, event_id) {
             Ok(signals) => telemetry::record(RuntimeEvent {
                 component: "chat".to_owned(),
                 operation: "emotion_user_message".to_owned(),
                 status: "recorded".to_owned(),
-                duration_ms: None,
+                duration_ms: Some(started.elapsed().as_secs_f64() * 1_000.0),
                 trace_id: Some(event_id.to_owned()),
                 details: vec![("signals".to_owned(), signals.len().to_string())],
             }),
@@ -724,7 +747,7 @@ impl ChatService {
                 component: "chat".to_owned(),
                 operation: "emotion_user_message".to_owned(),
                 status: "rejected".to_owned(),
-                duration_ms: None,
+                duration_ms: Some(started.elapsed().as_secs_f64() * 1_000.0),
                 trace_id: Some(event_id.to_owned()),
                 details: Vec::new(),
             }),
@@ -1514,6 +1537,14 @@ mod emotion_prompt_context_tests {
         assert!(format_emotion_context("not-json").is_none());
         assert!(format_emotion_context(r#"{"intensity":40}"#).is_none());
         assert!(format_emotion_context(r#"{"emotion":" ","intensity":40}"#).is_none());
+    }
+
+    #[test]
+    fn owner_persona_is_bounded_and_optional() {
+        assert_eq!(super::with_owner_persona("base", "  "), "base");
+        let prompt = super::with_owner_persona("base", &"x".repeat(5000));
+        assert!(prompt.starts_with("base\n\nOWNER PERSONA NOTES"));
+        assert!(prompt.len() < 2400);
     }
 
     #[test]
