@@ -1,4 +1,4 @@
-# Android APK build: failure (upstream 5a6fe70, source 0967faa)
+# Android APK build: failure (upstream cdc61ff, source 58d9c0e)
 
 ```
        Error Can't read and decode source image: No such file or directory (os error 2)
@@ -7,9 +7,9 @@ Generating 2,048 bit RSA key pair and self-signed certificate (SHA256withRSA) wi
 	for: CN=Android Debug, O=Android, C=US
 info: downloading component rust-std
 
-added 37 packages in 2s
+added 37 packages in 1s
 
-changed 3 packages in 958ms
+changed 3 packages in 755ms
         Info Installing Android Rust targets...
         Info Installing target armv7-linux-androideabi
 info: downloading component rust-std
