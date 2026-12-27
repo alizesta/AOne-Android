@@ -473,6 +473,87 @@ pub struct ToolEvidenceOutcome {
 }
 
 impl SelfModel {
+    /// Free evidence slots for `incoming` new records. Unreferenced records go first; when
+    /// capabilities and limits hold the whole ledger, their oldest references are retired so the
+    /// model can never fill up and reject every later observation.
+    fn make_room(&mut self, incoming: usize) {
+        let overflow = self
+            .evidence
+            .len()
+            .saturating_add(incoming)
+            .saturating_sub(MAX_SELF_MODEL_EVIDENCE);
+        if overflow == 0 {
+            return;
+        }
+        loop {
+            let referenced = self.referenced_evidence();
+            let free = self
+                .evidence
+                .iter()
+                .filter(|item| !referenced.contains(&item.id))
+                .count();
+            if free >= overflow {
+                let mut remaining = overflow;
+                self.evidence.retain(|item| {
+                    let evict = remaining > 0 && !referenced.contains(&item.id);
+                    remaining -= usize::from(evict);
+                    !evict
+                });
+                return;
+            }
+            if !self.retire_oldest_reference() {
+                return;
+            }
+        }
+    }
+
+    fn referenced_evidence(&self) -> HashSet<String> {
+        self.capabilities
+            .iter()
+            .flat_map(|item| &item.evidence_ids)
+            .chain(self.limits.iter().flat_map(|item| &item.evidence_ids))
+            .chain(self.active_hint.iter().flat_map(|hint| &hint.evidence_ids))
+            .chain(&self.last_reflection_evidence_ids)
+            .chain(self.reflection_evidence_history.iter().flatten())
+            .cloned()
+            .collect()
+    }
+
+    fn retire_oldest_reference(&mut self) -> bool {
+        let capability = self
+            .capabilities
+            .iter_mut()
+            .max_by_key(|item| item.evidence_ids.len())
+            .filter(|item| item.evidence_ids.len() > 1);
+        if let Some(item) = capability {
+            item.evidence_ids.remove(0);
+            item.evidence_count = item.evidence_ids.len() as u32;
+            return true;
+        }
+        if let Some(item) = self
+            .limits
+            .iter_mut()
+            .find(|item| item.evidence_ids.len() > 1)
+        {
+            item.evidence_ids.remove(0);
+            return true;
+        }
+        if self.reflection_window_count > 0 {
+            self.active_hint = None;
+            self.last_reflection_at = 0;
+            self.reflection_window_started_at = 0;
+            self.reflection_window_count = 0;
+            self.last_reflection_evidence_ids.clear();
+            self.reflection_evidence_history.clear();
+            return true;
+        }
+        if !self.capabilities.is_empty() {
+            self.capabilities.remove(0);
+            return true;
+        }
+        false
+    }
+
     /// Apply bounded tool evidence and optional reflection policy to this staged model.
     pub fn observe_tool_evidence(
         &mut self,
@@ -494,6 +575,8 @@ impl SelfModel {
             return Ok(ToolEvidenceOutcome::default());
         }
 
+        // Make room first so the updates below never carry an evicted evidence reference.
+        self.make_room(tools.len() + 1);
         let mut taken: HashSet<String> = self.evidence.iter().map(|item| item.id.clone()).collect();
         let mut added: Vec<CapabilityEvidence> = Vec::new();
         let mut failed_ids: Vec<String> = Vec::new();
@@ -658,40 +741,6 @@ impl SelfModel {
             reflection_ids.push(evidence_id);
         }
 
-        let overflow = self
-            .evidence
-            .len()
-            .saturating_add(added.len())
-            .saturating_sub(MAX_SELF_MODEL_EVIDENCE);
-        if overflow > 0 {
-            let mut referenced = HashSet::<String>::new();
-            for item in &self.capabilities {
-                referenced.extend(item.evidence_ids.iter().cloned());
-            }
-            for item in &self.limits {
-                referenced.extend(item.evidence_ids.iter().cloned());
-            }
-            if let Some(hint) = &self.active_hint {
-                referenced.extend(hint.evidence_ids.iter().cloned());
-            }
-            referenced.extend(self.last_reflection_evidence_ids.iter().cloned());
-            for group in &self.reflection_evidence_history {
-                referenced.extend(group.iter().cloned());
-            }
-            let mut remaining = overflow;
-            self.evidence.retain(|item| {
-                if remaining > 0 && !referenced.contains(&item.id) {
-                    remaining -= 1;
-                    false
-                } else {
-                    true
-                }
-            });
-            if remaining > 0 {
-                return Err(SelfModelError::CapacityExceeded);
-            }
-        }
-
         for evidence in added.iter().cloned() {
             self.record_evidence(evidence, now)?;
         }
@@ -740,6 +789,25 @@ impl SelfModel {
 #[cfg(test)]
 mod tool_evidence_tests {
     use super::*;
+
+    #[test]
+    fn repeated_tool_use_never_fills_the_evidence_ledger() {
+        let id = CharacterId::new("kira".to_owned()).expect("valid character id");
+        let mut model = SelfModel::for_character(id.clone());
+        for turn in 0..400 {
+            let tool = ToolEvidenceInput {
+                status: "ok".to_owned(),
+                tool: format!("tool{}", turn % 20),
+                capability: format!("tool{}", turn % 20),
+                ..ToolEvidenceInput::default()
+            };
+            model
+                .observe_tool_evidence(&id, &[tool], "", "", 100 + turn)
+                .expect("evidence stays accepted");
+        }
+        assert!(model.evidence.len() <= MAX_SELF_MODEL_EVIDENCE);
+        assert!(model.validate_at_time(1_000.0));
+    }
 
     #[test]
     fn tool_evidence_policy_records_inferred_capability() {
@@ -868,6 +936,7 @@ impl SelfModel {
         if self.evidence.iter().any(|item| item.id == key) {
             return Err(SelfModelError::DuplicateEvidence);
         }
+        self.make_room(1);
         self.record_evidence(
             CapabilityEvidence {
                 id: key.to_owned(),
