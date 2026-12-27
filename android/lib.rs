@@ -2,19 +2,19 @@
 //! computer control) live in the desktop shell and are deliberately not part of this one.
 mod keystore;
 
-use kira_host::bootstrap::{iso_now, Host, HostConfig};
-use kira_host::credential_vault::VaultHandle;
+use aone_host::bootstrap::{iso_now, Host, HostConfig};
+use aone_host::credential_vault::VaultHandle;
 use std::sync::{mpsc, Arc, OnceLock};
 use std::time::Duration;
 use tauri::{Emitter, Manager, State};
 
-const EVENT_CHANNEL: &str = "kira-ipc-event";
+const EVENT_CHANNEL: &str = "aone-ipc-event";
 
 /// The Host starts on its own thread once the Java VM is known, after `setup` has returned.
 type HostSlot = Arc<OnceLock<Result<Arc<Host>, String>>>;
 
 #[tauri::command]
-async fn kira_host_dispatch(slot: State<'_, HostSlot>, raw_json: String) -> Result<String, String> {
+async fn aone_host_dispatch(slot: State<'_, HostSlot>, raw_json: String) -> Result<String, String> {
     if raw_json.len() > 16 * 1024 * 1024 {
         return Err("The Host request exceeds the 16 MiB input limit.".to_owned());
     }
@@ -27,7 +27,7 @@ async fn kira_host_dispatch(slot: State<'_, HostSlot>, raw_json: String) -> Resu
                 None => std::thread::sleep(Duration::from_millis(50)),
             }
         }
-        Err("Kira Core did not start in time.".to_owned())
+        Err("The Core did not start in time.".to_owned())
     })
     .await
     .map_err(|error| error.to_string())?
@@ -40,7 +40,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![kira_host_dispatch])
+        .invoke_handler(tauri::generate_handler![aone_host_dispatch])
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -59,7 +59,7 @@ pub fn run() {
 
             let handle = app.handle().clone();
             // The Runtime is not Send: this thread owns it for the process lifetime.
-            std::thread::Builder::new().name("kira-host".to_owned()).spawn(move || {
+            std::thread::Builder::new().name("aone-host".to_owned()).spawn(move || {
                 let Ok(vm) = vm_receiver.recv_timeout(Duration::from_secs(20)) else {
                     let _ = slot.set(Err("Android did not provide the Java VM.".to_owned()));
                     return;
@@ -88,6 +88,6 @@ pub fn run() {
         })
         .run(tauri::generate_context!());
     if let Err(error) = app {
-        eprintln!("Kira failed to start: {error}");
+        eprintln!("The app failed to start: {error}");
     }
 }

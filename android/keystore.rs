@@ -1,9 +1,9 @@
 //! Android credential vault: AES-256-GCM with a non-exportable key held by Android Keystore.
 //! Only ciphertext is written, in the app-private data directory.
+use aone_app::credentials::{CredentialTarget, CredentialVault, CredentialVaultError as E};
+use aone_core::credentials::{SecretBytes, SecretLease};
 use jni::objects::{JByteArray, JObject, JValue};
 use jni::{JNIEnv, JavaVM};
-use kira_app::credentials::{CredentialTarget, CredentialVault, CredentialVaultError as E};
-use kira_core::credentials::{SecretBytes, SecretLease};
 use std::path::PathBuf;
 
 const ALIAS: &str = "kira.vault.v1";

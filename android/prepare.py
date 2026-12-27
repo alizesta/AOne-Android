@@ -12,15 +12,16 @@ cargo = (tauri / "Cargo.toml").read_text()
 cargo = cargo.replace('"tray-icon", ', "")
 cargo = re.sub(r"(?m)^tauri-plugin-global-shortcut.*\n", "", cargo)
 # Used by the Android Keystore vault.
-cargo, count = re.subn(r"(?m)^(kira-app = .*)$", r'\1\nkira-core = { path = "../../rust/kira-core" }\njni = "0.21"', cargo)
-assert count == 1, "kira-app dependency not found"
+cargo, count = re.subn(r"(?m)^(aone-app = .*)$", r'\1\naone-core = { path = "../../rust/aone-core" }\njni = "0.21"', cargo)
+assert count == 1, "aone-app dependency not found (was the project renamed again?)"
 cargo = cargo.replace("[[bin]]", '[lib]\nname = "kira_mobile"\ncrate-type = ["staticlib", "cdylib", "rlib"]\n\n[[bin]]', 1)
 (tauri / "Cargo.toml").write_text(cargo)
 (tauri / "src/main.rs").write_text("fn main() {\n    kira_mobile::run();\n}\n")
 
 config = json.loads((tauri / "tauri.conf.json").read_text())
+# Kept stable across the rename so installs and their data carry over.
 config["identifier"] = "com.kira.app"
-config["app"]["windows"] = [{"label": "main", "title": "Kira"}]
+config["app"]["windows"] = [{"label": "main", "title": config.get("productName", "AOne")}]
 config["bundle"].pop("resources", None)
 config["bundle"]["targets"] = "all"
 # AAudio (libaaudio), used for voice, exists from API 26.
@@ -31,13 +32,13 @@ capability = json.loads((tauri / "capabilities/main-window.json").read_text())
 capability.pop("$schema", None)
 capability["permissions"] = [
     p for p in capability["permissions"]
-    if p.startswith(("allow-kira-host", "core:event", "clipboard-manager", "dialog", "fs", "notification"))
+    if p.startswith(("allow-aone-host", "core:event", "clipboard-manager", "dialog", "fs", "notification"))
 ]
 (tauri / "capabilities/main-window.json").write_text(json.dumps(capability, indent=2))
 (tauri / "capabilities/companion-window.json").unlink()
 
 build = (tauri / "build.rs").read_text()
-build = re.sub(r"commands\(&\[[^\]]*\]\)", 'commands(&["kira_host_dispatch"])', build)
+build = re.sub(r"commands\(&\[[^\]]*\]\)", 'commands(&["aone_host_dispatch"])', build)
 (tauri / "build.rs").write_text(build)
 
 # Gradle calls `npm run tauri` while building the APK, so the script must exist.
