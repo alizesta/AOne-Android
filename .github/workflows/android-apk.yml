@@ -65,7 +65,7 @@ jobs:
             # The CLI must match the crate's Tauri 2.8: newer templates use AGP 9, which its plugins reject.
             npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.8.4
             npx tauri android init --ci
-            npx tauri icon ../assets/kira_icon.png
+            npx tauri icon "$(ls ../assets/*_icon.png | head -1)"
             npx tauri android build --apk --debug --target aarch64
           } 2>&1 | tee /tmp/build.log
       - name: Publish APK
