@@ -1,6 +1,6 @@
 # Android probe (kira-host, aarch64)
 
-Upstream 1e750ab59200e8df5b1a4428e0535a923def4e97, exit code 101.
+Upstream f5201c8b8b3928bdb9750520247db8b352e614bf, exit code 101.
 
 ```
 error: cargo-ndk panicked! Generating report...
@@ -13,29 +13,29 @@ env:
 --
 error: end of panic report. Please report the above to: <https://github.com/bbqsrc/cargo-ndk/issues>
 ---
-  PIPX_HOME="/opt/pipx"
   POWERSHELL_DISTRIBUTION_CHANNEL="GitHub-Actions-Linux"
   PSModulePath="/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1"
   PWD="/home/runner/work/Kira-Android/Kira-Android/rust"
   RUNNER_ARCH="X64"
   RUNNER_ENVIRONMENT="github-hosted"
-  RUNNER_NAME="GitHub Actions 1000017386"
+  RUNNER_NAME="GitHub Actions 1000017434"
   RUNNER_OS="Linux"
   RUNNER_TEMP="/home/runner/work/_temp"
   RUNNER_TOOL_CACHE="/opt/hostedtoolcache"
-  RUNNER_TRACKING_ID="github_9850746b-6486-475e-a324-2f6a3c376e67"
+  RUNNER_TRACKING_ID="github_329dec56-0a73-40ff-bf0f-6f5490a2a957"
   RUNNER_WORKSPACE="/home/runner/work/Kira-Android"
   RUSTUP_HOME="/home/runner/.rustup"
   RUSTUP_TOOLCHAIN="stable-x86_64-unknown-linux-gnu"
   RUSTUP_TOOLCHAIN_SOURCE="default"
   RUST_RECURSION_COUNT="1"
   SELENIUM_JAR_PATH="/usr/share/java/selenium-server.jar"
+  SGX_AESM_ADDR="1"
   SHELL="/bin/bash"
   SHLVL="0"
   SSL_CERT_DIR="/usr/lib/ssl/certs"
   SSL_CERT_FILE="/usr/lib/ssl/cert.pem"
   SWIFT_PATH="/usr/share/swift/usr/bin"
-  SYSTEMD_EXEC_PID="1833"
+  SYSTEMD_EXEC_PID="1860"
   USER="runner"
   USE_BAZEL_FALLBACK_VERSION="silent:"
   VCPKG_INSTALLATION_ROOT="/usr/local/share/vcpkg"
