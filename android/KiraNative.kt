@@ -593,6 +593,15 @@ class KiraService : Service() {
       statusSink?.invoke(type, message)
     }
 
+    private fun cleanReply(value: String): String {
+      val clean = value
+        .replace(Regex("\\x60{3}[\\s\\S]*?\\x60{3}"), " … ")
+        .replace(Regex("[*_#>]+"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+      return if (clean.length > 200) clean.take(199) + "…" else clean
+    }
+
     fun prepare(context: Context) {
       val active = current
       if (active != null) {
@@ -605,7 +614,7 @@ class KiraService : Service() {
     }
 
     fun reply(value: String, context: Context? = null) {
-      latest = value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), "").trim()
+      latest = cleanReply(value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), ""))
       val active = current
       if (active != null) {
         active.show(active.spot(value))
@@ -639,7 +648,7 @@ class KiraService : Service() {
   private var mark: View? = null
   private var liveMode = false
   private val main = Handler(Looper.getMainLooper())
-  private val clearText = Runnable { latest = ""; render() }
+  private val clearText = Runnable { latest = ""; removeMark(); render() }
   private val clearMark = Runnable { removeMark() }
   private val stopTransient = Runnable { if (!liveMode) stopSelf() }
 
@@ -658,7 +667,7 @@ class KiraService : Service() {
     if (intent?.action == ACTION_REPLY) {
       liveMode = false
       val value = intent.getStringExtra(EXTRA_REPLY).orEmpty()
-      latest = value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), "").trim()
+      latest = cleanReply(value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), ""))
       show(spot(value))
       return START_NOT_STICKY
     }
@@ -711,10 +720,10 @@ class KiraService : Service() {
 
   private fun show(spot: IntArray?) {
     main.removeCallbacks(clearText)
-    main.postDelayed(clearText, 12_000L)
+    main.postDelayed(clearText, (4_000L + latest.length * 50L).coerceAtMost(14_000L))
     keepTransientAlive()
+    if (spot != null) showMark(spot) else removeMark()
     render()
-    if (spot != null) showMark(spot)
   }
 
   private fun clearLatest() {
@@ -840,7 +849,7 @@ class KiraService : Service() {
       .isSuccess
     if (!added) return
     mark = view
-    main.postDelayed(clearMark, 6000)
+    main.postDelayed(clearMark, 10_000L)
   }
 
   private fun removeMark() {
