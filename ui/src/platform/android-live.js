@@ -36,7 +36,11 @@ export function installAndroidLive() {
   const receiveEvent = raw => {
     try {
       const event = JSON.parse(raw);
-      if (event?.kind === "stream" && Date.now() - lastPreparedAt >= 5000) {
+      const eventType = event?.event?.event_type ?? event?.event_type;
+      const requestStarting = typeof eventType === "string"
+        && eventType.startsWith("request_")
+        && !["request_completed", "request_failed", "request_cancelled"].includes(eventType);
+      if ((event?.kind === "stream" || requestStarting) && Date.now() - lastPreparedAt >= 5000) {
         lastPreparedAt = Date.now();
         native()?.prepareIsland?.();
       }
