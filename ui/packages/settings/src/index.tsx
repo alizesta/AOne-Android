@@ -11,7 +11,7 @@ import "./settings.css";
 import { ShortcutsPanel } from "./ShortcutsPanel";
 export type SettingGroup =
   | "appearance" | "assistant" | "connections"
-  | "eye" | "preferences" | "skills" | "voice";
+  | "eye" | "preferences" | "skills" | "voice" | "memories";
 
 export interface SettingSpec {
   key: string;
@@ -61,6 +61,8 @@ const GROUPS: Array<{ id: SettingGroup | "help"; en: string; fa: string }> = [
   { id: "assistant", en: "Assistant / AI", fa: "دستیار و هوش مصنوعی" },
   { id: "connections", en: "Keys", fa: "کلیدها" },
   { id: "eye", en: "Eye / Vision", fa: "چشم و بینایی" },
+  { id: "memories", en: "Memory", fa: "حافظه" },
+  { id: "voice", en: "Voice", fa: "صدا" },
   { id: "preferences", en: "Preferences", fa: "ترجیحات" },
   { id: "skills", en: "Skills", fa: "مهارت‌ها" },
   { id: "shortcuts" as SettingGroup, en: "Shortcuts", fa: "کلیدهای میانبر" },
@@ -757,7 +759,13 @@ export function SettingsWorkspace({
     </header>
 
     <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
-      onChange={next => setGroup(next as SettingGroup | "help")}
+      onChange={next => {
+        if (next === "memories" || next === "voice") {
+          window.dispatchEvent(new CustomEvent("aone-shell-navigate", { detail: { pageId: next } }));
+          return;
+        }
+        setGroup(next as SettingGroup | "help");
+      }}
       items={tabs} />
 
     {(group as string) === "shortcuts" ? <GlassPanel className="aone-settings__panel">
