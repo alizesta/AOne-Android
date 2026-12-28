@@ -115,8 +115,8 @@ export function installEffortPicker(call, doc = document) {
 
   const attach = () => {
     const composer = doc.querySelector(".aone-chat-main .aone-composer");
-    if (!composer || composer.nextElementSibling === row) return;
-    composer.after(row);
+    if (!composer || composer.contains(row)) return;
+    composer.append(row);
     paint();
     void load();
   };
