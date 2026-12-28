@@ -17,6 +17,12 @@ android = f"{{{ANDROID_NS}}}"
 
 tree = ET.parse(manifest)
 root = tree.getroot()
+queries = root.find("queries")
+if queries is None:
+    queries = ET.Element("queries")
+    root.insert(0, queries)
+intent = ET.SubElement(queries, "intent")
+ET.SubElement(intent, "action", {android + "name": "android.speech.RecognitionService"})
 application = root.find("application")
 if application is None:
     raise RuntimeError("AndroidManifest.xml has no application element")
@@ -64,19 +70,32 @@ if "KiraActivity()" not in source:
     activity.write_text(source, encoding="utf-8")
 shutil.copy(here / "KiraNative.kt", activity.parent / "KiraNative.kt")
 
-# Every CI build gets a strictly increasing versionCode so Android can upgrade
-# the installed app without uninstalling it.
-gradle = app_dir / "build.gradle.kts"
-gradle_source = gradle.read_text(encoding="utf-8")
-pattern = re.compile(r"(?m)^(\s*versionCode\s*=\s*)(\d+)\s*$")
-matches = list(pattern.finditer(gradle_source))
-if len(matches) != 1:
-    raise RuntimeError(f"Expected one versionCode in {gradle}, found {len(matches)}")
-current_code = int(matches[0].group(2))
+# The Tauri Android Gradle template reads version metadata from tauri.properties.
+# Keep the generated versionCode monotonic without relying on a checked-in generated directory.
+properties = app_dir / "tauri.properties"
+property_lines = properties.read_text(encoding="utf-8").splitlines() if properties.exists() else []
+version_key = "tauri.android.versionCode"
+current_code = 0
+for line in property_lines:
+    stripped = line.strip()
+    if stripped.startswith(version_key + "="):
+        raw = stripped.split("=", 1)[1].strip()
+        if raw.isdigit():
+            current_code = int(raw)
+        break
+
 build_number = int(os.environ.get("ANDROID_BUILD_NUMBER", "0") or 0)
 version_code = max(int(time.time()) + build_number, current_code + 1)
-if version_code > 2_100_000_000:
+if not 1 <= version_code <= 2_100_000_000:
     raise RuntimeError(f"Android versionCode is out of range: {version_code}")
-gradle_source = pattern.sub(lambda match: f"{match.group(1)}{version_code}", gradle_source, count=1)
-gradle.write_text(gradle_source, encoding="utf-8")
+
+updated = False
+for index, line in enumerate(property_lines):
+    if line.strip().startswith(version_key + "="):
+        property_lines[index] = f"{version_key}={version_code}"
+        updated = True
+        break
+if not updated:
+    property_lines.append(f"{version_key}={version_code}")
+properties.write_text("\\n".join(property_lines).rstrip() + "\\n", encoding="utf-8")
 print(f"[Android] Manifest patched; versionCode={version_code}")
