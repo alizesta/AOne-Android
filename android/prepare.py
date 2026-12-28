@@ -27,11 +27,11 @@ fixes_import = 'import { installAndroidFixes } from "./android-fixes.js";'
 if fixes_css_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + fixes_css_import, 1)
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + fixes_css_import, 1)
 if fixes_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + fixes_import, 1)
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + fixes_import, 1)
 if speech_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
@@ -42,7 +42,7 @@ fixes_call = "  installAndroidFixes();"
 if fixes_call not in entry_source:
     if mobile_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
-    entry_source = entry_source.replace(mobile_call, mobile_call + "\\n" + fixes_call, 1)
+    entry_source = entry_source.replace(mobile_call, mobile_call + "\n" + fixes_call, 1)
 if speech_call not in entry_source:
     if mobile_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
