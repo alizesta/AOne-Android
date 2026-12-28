@@ -568,7 +568,8 @@ mod tests {
     fn google_key_save_errors_explain_vault_and_capacity_failures_without_secret_data() {
         let vault = google_key_save_error(SettingsError::SecretVaultUnavailable);
         assert_eq!(vault.code, "credential_store_unavailable");
-        assert!(vault.message.contains("Windows Credential Manager"));
+        assert!(vault.message.contains("secure credential store on this device"));
+        assert!(!vault.message.contains("Windows Credential Manager"));
         assert!(!vault.message.contains("api_key"));
 
         let oversized = google_key_save_error(SettingsError::SecretTooLong);
