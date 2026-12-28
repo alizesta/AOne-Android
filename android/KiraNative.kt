@@ -22,8 +22,9 @@ import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.CaptureFailure
 import android.hardware.camera2.CameraMetadata
-import android.media.ImageFormat
+import android.graphics.ImageFormat
 import android.media.ImageReader
 import android.net.Uri
 import android.os.Build
@@ -401,7 +402,7 @@ abstract class KiraActivity : TauriActivity() {
           override fun onCaptureFailed(
             session: CameraCaptureSession,
             request: CaptureRequest,
-            failure: CameraCaptureSession.CaptureFailure
+            failure: CaptureFailure
           ) {
             scheduleCameraCapture(CAMERA_RETRY_INTERVAL_MS)
           }

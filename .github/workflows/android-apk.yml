@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
@@ -31,7 +31,14 @@ jobs:
           git -C /tmp/kira rev-parse HEAD > UPSTREAM
           git add -A -f . ':!.github'
           git diff --cached --quiet || { git commit -q -m "sync: Kira new-main $(cut -c1-7 UPSTREAM)"; git push -q; }
-          if [ "${{ github.event_name }}" = "workflow_run" ] && gh release view android-latest --json body -q .body 2>/dev/null | grep -q "$(cat UPSTREAM)"; then
+          source_sha=$(git rev-parse HEAD)
+          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/KiraNative.kt android/android-speech.js android/android-vision.js ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs .github/workflows/android-apk.yml | sha256sum | cut -d' ' -f1)
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "source_fingerprint=$source_fingerprint" >> "$GITHUB_OUTPUT"
+          previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ -n "$previous_body" ] \
+            && grep -Fq "$(cat UPSTREAM)" <<< "$previous_body" \
+            && grep -Fq "Source fingerprint: $source_fingerprint" <<< "$previous_body"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@v4
@@ -135,7 +142,7 @@ jobs:
         run: |
           apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
           cp "$apk" Kira-debug.apk
-          notes=$(printf 'Automatic Android debug build from %s.\nPackage: %s\nVersion code: %s\nCertificate SHA-256: %s' "$(cat UPSTREAM)" "${{ steps.verify.outputs.package }}" "${{ steps.verify.outputs.version_code }}" "${{ steps.verify.outputs.certificate }}")
+          notes=$(printf 'Automatic Android debug build from %s.\nSource HEAD: %s\nSource fingerprint: %s\nPackage: %s\nVersion code: %s\nCertificate SHA-256: %s' "$(cat UPSTREAM)" "${{ steps.sync.outputs.source_sha }}" "${{ steps.sync.outputs.source_fingerprint }}" "${{ steps.verify.outputs.package }}" "${{ steps.verify.outputs.version_code }}" "${{ steps.verify.outputs.certificate }}")
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest Kira-debug.apk --clobber
             gh release edit android-latest --title "Kira Android (debug)" --notes "$notes"
