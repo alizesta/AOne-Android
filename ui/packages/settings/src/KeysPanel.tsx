@@ -447,7 +447,8 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
 
   const save = async () => {
     const value = keysFromDraft(draft);
-    if (!value || !adding || busy) return;
+    if (!value || !adding) return;
+    setDraft("");
     setBusy(true);
     setStatus("");
     try {
@@ -458,19 +459,13 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
         // Edit key: replaces every stored key with exactly what is in the box.
         await client.call("providers.replace_google_keys", { value });
       }
+      setAdding(null);
+      await refresh();
     } catch (error) {
-      // Keep the secret in the controlled field so a failed write never looks like success.
       setStatus(failure(error));
+    } finally {
       setBusy(false);
-      return;
     }
-
-    // Only clear and close after Core confirms the vault write.
-    setDraft("");
-    setAdding(null);
-    setSeveral(false);
-    setBusy(false);
-    await refresh();
   };
 
   const checkAll = async () => {
@@ -718,9 +713,8 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
           : <input type="text" data-secret="true" value={draft} autoFocus aria-label="Google API key" autoComplete="off" spellCheck={false}
               placeholder="Paste API key…"
               onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value)} />}
-        {status && <p className="kk-error" role="alert"><Icon name="alert" />{status}</p>}
         <div>
-          <button type="button" className="kk-btn" onClick={() => { setDraft(""); setAdding(null); setStatus(""); }}>Cancel</button>
+          <button type="button" className="kk-btn" onClick={() => { setDraft(""); setAdding(null); }}>Cancel</button>
           <button type="button" className="kk-btn is-primary" disabled={busy || !keysFromDraft(draft)}
             onClick={() => void save()}>{saveLabel}</button>
         </div>

@@ -384,8 +384,8 @@ function SettingEditor({
         <strong>{fieldLabel(spec, fa)}</strong>
         <span>{spec.key === "google_api_key"
           ? (fa
-            ? "کلید Gemini به‌صورت رمزگذاری‌شده در فضای امن همین دستگاه ذخیره می‌شود و در خروجی تنظیمات قرار نمی‌گیرد."
-            : "The Gemini key is encrypted in this device's secure credential storage and excluded from settings exports.")
+            ? "کلید Gemini در Windows Credential Manager و برای کاربر فعلی ذخیره می‌شود؛ در خروجی تنظیمات قرار نمی‌گیرد."
+            : "The Gemini key is stored in Windows Credential Manager for the current user and is excluded from settings exports.")
           : (fa
             ? "مقدار فقط هنگام ذخیره ارسال می‌شود و در خروجی تنظیمات قرار نمی‌گیرد."
             : "The value is only sent when saved and is excluded from settings exports.")}</span>
@@ -396,13 +396,13 @@ function SettingEditor({
           disabled={disabled} onChange={event => setSecretDraft(event.target.value)} />
         <GlassButton disabled={disabled || !secretDraft} onClick={async () => {
           const value = secretDraft;
+          // Clear immediately: a failed vault/IPC request must not leave the
+          // credential resident in React state while the page remains open.
+          setSecretDraft("");
           try {
-            // Clear only after the secure store confirms the write. On failure,
-            // preserve the pasted value so the user can inspect the error and retry.
             await onSaveSecret(value);
-            setSecretDraft("");
           } catch {
-            // The parent reports the failure; keep the draft for an explicit retry.
+            // The parent already reports the failure; never retain the secret for implicit retry.
           }
         }}>{fa ? "ذخیره امن" : "Save securely"}</GlassButton>
         <GlassButton disabled={disabled || !secretDraft} onClick={() => setSecretDraft("")}>
