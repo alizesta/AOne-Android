@@ -89,7 +89,7 @@ export function installAndroidSpeech(doc = document) {
         api.speech("start", locale);
       }
     });
-    composer.insertBefore(button, field);
+    composer.append(button);
     paint();
   };
 
