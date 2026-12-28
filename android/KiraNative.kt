@@ -117,7 +117,14 @@ abstract class KiraActivity : TauriActivity() {
       fun live(on: Boolean) { runOnUiThread { setLive(on) } }
 
       @JavascriptInterface
-      fun reply(text: String) { runOnUiThread { KiraService.reply(text, this@KiraActivity) } }
+      fun reply(text: String) {
+        runOnUiThread {
+          if (KiraService.overlayPermissionMissing(this@KiraActivity)) {
+            Toast.makeText(this@KiraActivity, "برای نمایش آیلند، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.", Toast.LENGTH_LONG).show()
+          }
+          KiraService.reply(text, this@KiraActivity)
+        }
+      }
 
       @JavascriptInterface
       fun prepareIsland() { runOnUiThread { KiraService.prepare(this@KiraActivity) } }
@@ -635,6 +642,10 @@ class KiraService : Service() {
     fun overlayPermissionChanged(granted: Boolean) {
       current?.render()
       if (!granted) report("permission_denied", "Island overlay permission is not enabled.")
+    }
+
+    fun overlayPermissionMissing(context: Context): Boolean {
+      return away && Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(context)
     }
 
     fun appAway(value: Boolean) {
