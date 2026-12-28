@@ -637,7 +637,7 @@ class KiraService : Service() {
       if (!granted && !warned) report("permission_denied", "Island overlay permission is not enabled.")
     }
 
-remove missing helper    fun appAway(value: Boolean) {
+    fun appAway(value: Boolean) {
       away = value
       current?.render()
     }
