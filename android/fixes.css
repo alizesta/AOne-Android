@@ -21,3 +21,24 @@ html.aone-android.aone-drawer .aone-android-theme{display:grid!important;place-i
   html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="Search"]{order:2}
   html.aone-android .aone-app .aone-chat-toolbar{min-height:34px!important}
 }
+
+
+/* Composer tools: compact three-action plus menu, inline model/effort, right-aligned mic. */
+@media(max-width:760px),(max-height:520px){
+  html.aone-android .aone-app .aone-composer{overflow:visible!important}
+  html.aone-android .aone-app .aone-composer>.aone-composer-add{order:1;position:relative;z-index:4}
+  html.aone-android .aone-app .aone-composer>.aone-send-button{order:10;margin-left:auto!important}
+  html.aone-android .aone-app .aone-composer>.aone-android-mic{order:11;margin-left:0!important;color:light-dark(#a52d50,#e2839b);border:1px solid rgba(194,46,83,.28);border-radius:50%;background:rgba(194,46,83,.08)}
+  html.aone-android .aone-app .aone-composer>.aone-effort{order:20;display:grid!important;flex:1 0 100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%!important;min-width:0;box-sizing:border-box;margin:4px 0 0!important;padding:8px 2px 0!important;border-top:1px solid rgba(194,46,83,.18)}
+  html.aone-android .aone-app .aone-composer>.aone-effort label{display:flex!important;min-width:0;flex-direction:column;align-items:stretch;gap:4px;font-size:.75rem}
+  html.aone-android .aone-app .aone-composer>.aone-effort select{width:100%!important;min-width:0!important;min-height:38px;padding-inline:8px}
+  html.aone-android .aone-app .aone-composer-menu{position:absolute;z-index:25;left:8px;bottom:calc(100% + 8px);display:grid;gap:4px;width:min(220px,calc(100vw - 48px));padding:8px;border:1px solid rgba(194,46,83,.35);border-radius:16px;background:light-dark(rgba(250,244,247,.98),rgba(30,12,19,.98));box-shadow:0 12px 32px rgba(0,0,0,.28);backdrop-filter:blur(18px);direction:inherit}
+  html.aone-android .aone-app .aone-composer-menu>button{display:flex!important;flex:0 0 auto!important;align-items:center;justify-content:flex-start;gap:10px;width:100%!important;height:auto!important;min-height:42px!important;padding:8px 10px!important;border:0;border-radius:10px;color:light-dark(#543541,#f2dce4);background:transparent;text-align:start;font:inherit}
+  html.aone-android .aone-app .aone-composer-menu>button:active,html.aone-android .aone-app .aone-composer-menu>button[aria-pressed=true]{background:rgba(194,46,83,.14)}
+  html.aone-android .aone-app .aone-composer-menu>button .aone-icon{width:20px;height:20px;flex:none;color:#e2839b}
+  html.aone-android .aone-app .aone-composer-menu>button span{flex:1;min-width:0}
+  html.aone-android .aone-app .aone-composer-menu[hidden]{display:none!important}
+  html.aone-android .aone-app .aone-composer>.aone-file-input{display:none!important}
+  html.aone-android .aone-app .aone-android-mic svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8}
+  html.aone-android.aone-keyboard-open .aone-app .aone-composer>.aone-effort{gap:4px;margin-top:2px!important;padding-top:4px!important}
+}
