@@ -1,4 +1,4 @@
-# Android APK build: failure (upstream 1ca339c, source 89947a4)
+# Android APK build: failure (upstream 1ca339c, source 9fb5e22)
 
 ```
        Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
@@ -34,7 +34,7 @@ dist/assets/index-DpHiejrG.js                               92.08 kB │ gzip: 3
 dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
 dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
 
-[32m✓ built in 151ms[39m
+[32m✓ built in 163ms[39m
 [UI] Production output cached (33 files).
 Traceback (most recent call last):
   File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 48, in <module>
