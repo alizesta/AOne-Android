@@ -1,46 +1,45 @@
-# Android APK build: failure (upstream 1ca339c, source dbdd547)
+# Android APK build: success (upstream 1ca339c, source b6e43f3)
 
 ```
-       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ---
-    ^
+  [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/vision_runtime.rs:26:5
+   [1m[94m|[0m
+[1m[94m23[0m [1m[94m|[0m pub struct VisionRuntimeGuidance {
+   [1m[94m|[0m            [1m[94m---------------------[0m [1m[94mfield in this struct[0m
+[1m[94m...[0m
+[1m[94m26[0m [1m[94m|[0m     capture: CaptureHandle,
+   [1m[94m|[0m     [1m[33m^^^^^^^[0m
 
-[31mBuild failed with 3 errors:
+[1m[33mwarning[0m: `aone-host` (lib) generated 7 warnings
+[1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
+[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
+[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
+[1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
+[1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
+[1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
+w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
+[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 30.36s
+[1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libdl.so"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "liblog.so"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libm.so"
+[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libc.so"
+w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:62:7 'when' is exhaustive so 'else' is redundant here
+w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:98:9 'when' is exhaustive so 'else' is redundant here
+w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/src/main/java/NotificationSchedule.kt:99:7 'when' is exhaustive so 'else' is redundant here
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:330:20 'createCaptureSession((Mutable)List<Surface!>, CameraCaptureSession.StateCallback, Handler?): Unit' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/generated/RustWebView.kt:26:18 'setter for databaseEnabled: Boolean' is deprecated. Deprecated in Java
 
-[builtin:vite-transform] Invalid Unicode escape sequence
-   ╭─[ src/chat/message-list.jsx:7:57 ]
-   │
- 7 │ import { parseStoredTimestamp } from "./timestamps.js";\nimport { scrollTopForAnchor } from "./scroll-anchor.js";
-   │                                                         ┬  
-   │                                                         ╰── 
-───╯
+[Incubating] Problems report is available at: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/build/reports/problems/problems-report.html
 
-[builtin:vite-transform] Keywords cannot contain escape characters
-   ╭─[ src/chat/message-list.jsx:7:56 ]
-   │
- 7 │ import { parseStoredTimestamp } from "./timestamps.js";\nimport { scrollTopForAnchor } from "./scroll-anchor.js";
-   │                                                        ────┬───  
-   │                                                            ╰───── 
-───╯
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
-[builtin:vite-transform] Unexpected token
-   ╭─[ src/chat/message-list.jsx:9:26 ]
-   │
- 9 │ export const EMOJI_RUN = /((?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)+)/u;
-   │                          ──────────────────────────────────────────────────┬─────────────────────────────────────────────────  
-   │                                                                            ╰─────────────────────────────────────────────────── 
-───╯
-[39m
-    at aggregateBindingErrorsIntoJsError (file:///home/runner/work/Kira-Android/Kira-Android/ui/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:110:18)
-    at unwrapBindingResult (file:///home/runner/work/Kira-Android/Kira-Android/ui/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:78:128)
-    at #build (file:///home/runner/work/Kira-Android/Kira-Android/ui/node_modules/rolldown/dist/shared/rolldown-CiTwiklC.mjs:121:26)
-    at async buildEnvironment (file:///home/runner/work/Kira-Android/Kira-Android/ui/node_modules/vite/dist/node/chunks/node.js:35240:66)
-    at async Object.build (file:///home/runner/work/Kira-Android/Kira-Android/ui/node_modules/vite/dist/node/chunks/node.js:35680:19)
-    at async file:///home/runner/work/Kira-Android/Kira-Android/ui/scripts/build-if-changed.mjs:164:1 {
-  errors: [Getter/Setter]
-}
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
 
-Node.js v22.15.0
-beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
-       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+    Finished 1 APK at:
+        /home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+
 ```
