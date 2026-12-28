@@ -196,6 +196,7 @@ struct ToolSetup {
     diagnostics_files: Arc<crate::chat_tools::DiagnosticsFileAccess>,
     tool_factories: ToolFactories,
     desktop_kill: aone_desktop::controller::KillSwitch,
+    health: crate::health_check::Health,
 }
 
 /// Phase 1 (persistence): data directory and the Host-owned OS credential vault.
@@ -876,7 +877,7 @@ fn create_tool_setup(
         crate::desktop::StandingAccess::persisted(data_dir.join("desktop_standing_access"));
     let revoked = standing.clone();
     desktop_kill.on_trip(move || revoked.revoke());
-    {
+    let health = {
         let look_settings = settings_handle.clone();
         let look_capture = capture.clone();
         let screen: crate::computer_agent::ScreenSource = Arc::new(move || {
@@ -922,6 +923,18 @@ fn create_tool_setup(
         let backend_kill = desktop_kill.clone();
         let backend: crate::computer_agent::BackendSource =
             Arc::new(move || crate::desktop::screen_backend(&backend_kill));
+        let web_search: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
+            search_settings.get("web_search", None).ok().and_then(|value| value.as_bool()).unwrap_or(true)
+        });
+        let health = crate::health_check::Health::new(
+            keys.clone(),
+            screen.clone(),
+            backend.clone(),
+            crate::desktop::element_backend(&desktop_kill),
+            desktop_kill.clone(),
+            input_lease.clone(),
+            web_search.clone(),
+        );
         let mut agent = crate::computer_agent::ComputerAgentTools::new(
             screen,
             keys,
@@ -931,9 +944,7 @@ fn create_tool_setup(
         )
         .with_standing_access(standing.clone())
         .with_elements(crate::desktop::element_backend(&desktop_kill))
-        .with_web_search(Arc::new(move || {
-            search_settings.get("web_search", None).ok().and_then(|value| value.as_bool()).unwrap_or(true)
-        }));
+        .with_web_search(web_search);
         if let Some(pad) = crate::gamepad_tool::platform_backend() {
             agent = agent.with_gamepad(crate::gamepad_tool::GamepadTools::new(
                 pad,
@@ -942,7 +953,8 @@ fn create_tool_setup(
             ));
         }
         tool_factories.push(Arc::new(agent));
-    }
+        health
+    };
     let desktop_settings = settings_handle.clone();
     let desktop_pointer_tolerance: aone_desktop::backend::PointerToleranceProvider =
         Arc::new(move || {
@@ -976,6 +988,7 @@ fn create_tool_setup(
         diagnostics_files,
         tool_factories,
         desktop_kill,
+        health,
     }
 }
 
@@ -1395,6 +1408,7 @@ impl Host {
             diagnostics_files,
             mut tool_factories,
             desktop_kill,
+            health,
         } = create_tool_setup(
             diagnostics.clone(),
             emotion.clone(),
@@ -1416,6 +1430,8 @@ impl Host {
         )?;
         lap(&mut startup_timings, &mut mark, "attach_chat_runtime");
         let memory_tools = crate::memory_tool::MemoryTools::new(memory.clone());
+        let notes_memory = memory.clone();
+        vision_live.set_notes_source(Arc::new(move |window: &str| crate::memory_tool::game_notes(&notes_memory, window)));
         let sessions_for_live = sessions.clone();
         let (mut dispatcher, voice_tasks) = register_host_ipc(
             &cfg,
@@ -1438,6 +1454,7 @@ impl Host {
             store.clone(),
         )?;
         lap(&mut startup_timings, &mut mark, "register_host_ipc");
+        crate::health_check::register(&mut dispatcher, health)?;
         register_skills_and_mcp(&mut dispatcher, &cfg, &mut tool_factories)?;
         lap(&mut startup_timings, &mut mark, "register_skills_and_mcp");
         tool_factories.push(Arc::new(memory_tools));
@@ -1598,6 +1615,8 @@ impl Host {
                     }
                 }
                 Delivery::Lagged { missed_from } => {
+                    // The UI reloads on this marker; later events must keep flowing.
+                    self.events.resume();
                     // Explicit lag policy (BUG-031): the subscriber was cut off, the UI is told
                     // to resync, and the occurrence is counted and recorded.
                     self.event_lag_markers

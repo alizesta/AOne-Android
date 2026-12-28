@@ -271,12 +271,18 @@ pub struct Failure {
 }
 
 pub fn generate(key: &str, model: &str, body: &Value) -> Result<Value, Failure> {
+    generate_within(key, model, body, Duration::from_secs(60))
+}
+
+/// Same request with its own time limit, for callers that cannot wait a full minute.
+pub fn generate_within(key: &str, model: &str, body: &Value, limit: Duration) -> Result<Value, Failure> {
     // One agent for all steps, so each step reuses the connection instead of a new TLS handshake.
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     let agent = AGENT.get_or_init(|| {
         ureq::AgentBuilder::new().redirects(0).timeout(Duration::from_secs(60)).build()
     });
     let sent = agent.post(&format!("{BASE_URL}/models/{model}:generateContent"))
+        .timeout(limit)
         .set("x-goog-api-key", key)
         .send_json(body);
     match sent {

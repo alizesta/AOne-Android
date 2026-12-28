@@ -278,9 +278,9 @@ fn setup_payload_for_model(payload: &str, model: &str) -> Result<String, VoiceEr
     Ok(setup.to_string())
 }
 
-const PRIMARY_GEMINI_LIVE_MODEL: &str = "gemini-4-live";
+pub(crate) const PRIMARY_GEMINI_LIVE_MODEL: &str = "gemini-4-live";
 /// 4 Live leads: its free quota is far larger (Live 1 allows 20 sessions a day). After it: tried only when the one before it cannot connect.
-const LIVE_FALLBACK_MODELS: [&str; 2] = ["gemini-live-1", "gemini-3.8-live"];
+pub(crate) const LIVE_FALLBACK_MODELS: [&str; 2] = ["gemini-live-1", "gemini-3.8-live"];
 /// Total wall-clock budget for the entire startup chain, not per key/model attempt.
 const LIVE_STARTUP_BUDGET: Duration = Duration::from_secs(75);
 
@@ -562,8 +562,8 @@ impl LiveVoiceTransport for HostGeminiLiveTransport {
         self.transport.last_failure()
     }
 
-    fn set_window_title(&self, title: &str) {
-        self.transport.set_window_title(title);
+    fn set_window(&self, title: &str, notes: &str) {
+        self.transport.set_window(title, notes);
     }
     fn send_video_frame(&self, jpeg: &[u8]) -> bool {
         self.transport.send_video_frame(jpeg)

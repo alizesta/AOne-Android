@@ -57,6 +57,9 @@ pub struct VisionLiveController {
     inner: Arc<Inner>,
 }
 
+/// What earlier sessions noted about the window with this title; empty when nothing.
+pub type NotesSource = Arc<dyn Fn(&str) -> String + Send + Sync>;
+
 struct Inner {
     capture: CaptureHandle,
     voice: VoiceHandle,
@@ -68,6 +71,7 @@ struct Inner {
     expected_frame_interval_ms: AtomicU64,
     latest_frame: Mutex<Option<CachedLiveFrame>>,
     lifecycle: Mutex<Lifecycle>,
+    notes: std::sync::OnceLock<NotesSource>,
 }
 
 #[derive(Clone, Debug)]
@@ -168,8 +172,14 @@ impl VisionLiveController {
                 expected_frame_interval_ms: AtomicU64::new(0),
                 latest_frame: Mutex::new(None),
                 lifecycle: Mutex::new(Lifecycle::default()),
+                notes: Default::default(),
             }),
         }
+    }
+
+    /// Set once at startup, after memory exists.
+    pub fn set_notes_source(&self, source: NotesSource) {
+        let _ = self.inner.notes.set(source);
     }
 
     pub fn status(&self) -> VisionLiveStatus {
@@ -298,6 +308,7 @@ impl VisionLiveController {
                 let result = run_live_worker(
                     &worker_inner.capture,
                     &worker_inner.voice,
+                    worker_inner.notes.get(),
                     &config,
                     &worker_stop,
                     &worker_inner.frames_sent,
@@ -385,6 +396,7 @@ impl Drop for VisionLiveController {
 fn run_live_worker(
     capture: &CaptureHandle,
     voice: &VoiceHandle,
+    notes_source: Option<&NotesSource>,
     config: &VisionLiveConfig,
     stop: &AtomicBool,
     frames_sent: &AtomicU64,
@@ -417,6 +429,8 @@ fn run_live_worker(
     let cadence = aone_vision::gate::policy_for(&config.cadence)
         .interval
         .max(config.min_interval);
+    // Looked up only when the window title changes, not for every frame.
+    let (mut noted_title, mut notes) = (String::new(), String::new());
     while !stop.load(Ordering::Acquire) {
         if !(config.eye_enabled)() {
             break;
@@ -532,7 +546,11 @@ fn run_live_worker(
                     break;
                 }
                 // Only for frames that passed the privacy gate.
-                let _ = voice.set_live_window_title(&window_title);
+                if window_title != noted_title {
+                    notes = notes_source.map(|source| source(&window_title)).unwrap_or_default();
+                    noted_title.clone_from(&window_title);
+                }
+                let _ = voice.set_live_window(&window_title, &notes);
                 // Much smaller than the captured PNG, so Live sees the screen sooner.
                 let upload = crate::capture::jpeg_from_png(&job.payload);
                 let sent = match voice.send_live_video_frame(upload.as_deref().unwrap_or(&job.payload)) {

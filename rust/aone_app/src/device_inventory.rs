@@ -13,7 +13,9 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-const DEFAULT_POLL_INTERVAL: Duration = Duration::from_millis(500);
+// A full scan activates every endpoint (WASAPI), so it is not free. Only the settings
+// device pickers read the snapshot; five seconds is quick enough for hot-plug there.
+const DEFAULT_POLL_INTERVAL: Duration = Duration::from_secs(5);
 const STOP_TIMEOUT: Duration = Duration::from_millis(500);
 
 pub trait DeviceEnumerator: Send + Sync + 'static {

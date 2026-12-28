@@ -1,0 +1,52 @@
+/* Phone fixes for the chat screen and tab bar. Narrow screens only, so the Windows layout is unchanged. */
+@media (max-width: 760px) {
+  /* The date chip was centered on top of the empty-state greeting. */
+  html .aone-app .aone-chat-main .aone-chat-toolbar .aone-today { display: none !important; }
+
+  /* Message field on its own full-width row, tools below it, send at the far end. */
+  html .aone-app .aone-chat-main .aone-composer { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; padding: 8px !important; }
+  html .aone-app .aone-chat-main .aone-composer textarea { order: -1; flex: 1 0 100% !important; width: 100% !important; box-sizing: border-box; min-height: 40px; padding: 8px 10px; }
+  html .aone-app .aone-chat-main .aone-composer button { flex: none !important; width: 42px !important; height: 42px !important; margin: 0 !important; }
+  html .aone-app .aone-chat-main .aone-composer .aone-send-button { margin-left: auto !important; }
+  html .aone-app .aone-chat-main .aone-composer .aone-send-button ~ .aone-send-button { margin-left: 0 !important; }
+
+  /* Model and effort share the width instead of running off screen. */
+  html .aone-app .aone-chat-main .aone-effort:not([hidden]) { display: grid !important; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; width: auto !important; margin: 4px 6px 6px !important; padding: 0 6px !important; }
+  html .aone-app .aone-chat-main .aone-effort label:not([hidden]) { display: flex !important; min-width: 0; }
+  html .aone-app .aone-chat-main .aone-effort select { flex: 1; width: 100% !important; min-width: 0 !important; min-height: 40px; text-overflow: ellipsis; }
+
+  /* All five tabs must fit. */
+  html .aone-app .layout > .aone-side.nav > button { flex: 1 1 0 !important; min-width: 0 !important; margin: 0 !important; padding: 4px 2px !important; }
+  html .aone-app .layout > .aone-side.nav > button :is(small, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Touch screens have no hover: a tapped button kept its tooltip stuck on screen. */
+@media (hover: none) {
+  .aone-tooltip { display: none !important; }
+}
+
+/* The other screens: memories, voice, error banner, conversation drawer, settings tabs. */
+@media (max-width: 760px) {
+  html .aone-app .aone-memories-add { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; }
+  html .aone-app .aone-memories-add > :not(button) { flex: 1; min-width: 0; }
+  html .aone-app .aone-memories-toolbar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  html .aone-app .aone-memories-toolbar > :not(button) { grid-column: 1 / -1; }
+  html .aone-app :is(.aone-memories-add, .aone-memories-toolbar) > button { width: 100% !important; height: auto !important; min-height: 42px !important; margin: 0; padding: 6px 10px; font-size: .85rem; }
+  html .aone-app .aone-memories-add > button { flex: none; width: auto !important; }
+  html .aone-app :is(.aone-memories-add, .aone-memories-toolbar) > button, html .aone-app :is(.aone-memories-add, .aone-memories-toolbar) > button > * { display: inline-flex !important; flex-direction: row !important; align-items: center; justify-content: center; gap: 6px; }
+
+  html .aone-app .aone-voice-page .aone-voice-actions:not(.aone-voice-header *) { display: flex !important; flex-direction: row !important; gap: 8px; }
+  html .aone-app .aone-glass__content > .aone-voice-actions > button { flex: 1; min-width: 0; margin: 0; }
+  html .aone-app .aone-voice-field { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 4px; }
+  html .aone-app .aone-voice-field :is(.aone-glass-select, select, label, .aone-glass-field) { width: 100% !important; }
+
+  html .aone-app .aone-chat-error { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 6px 6px; }
+  html .aone-app .aone-chat-error > :is(span, small) { order: 2; flex: 1 1 100%; }
+  html .aone-app .aone-chat-error > button { margin-left: auto; }
+
+  html.aone-drawer .aone-app #aone-side-conversations :is(h2, h3, strong) { font-size: 1rem; }
+  html.aone-drawer .aone-app #aone-side-conversations :is(p, input) { font-size: .9rem; }
+  html.aone-drawer .aone-app #aone-side-conversations small { font-size: .8rem; }
+
+  html .aone-app .aone-settings > .aone-glass-tabs button { font-size: .85rem !important; padding-inline: 12px !important; }
+}

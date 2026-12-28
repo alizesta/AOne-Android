@@ -10,6 +10,17 @@ const VERSION = "0.1.0";
 /* Newest first. Add a line here when a change reaches the owner. */
 const UPDATES: Array<{ date: string; fa: string[]; en: string[] }> = [
   {
+    date: "2026-12-28",
+    fa: ["دکمه‌ی «تست سلامت»: کلیدها، لایو، دیدن صفحه و موس را خودش بررسی می‌کند",
+      "عکس‌های صفحه سبک‌تر فرستاده می‌شوند، پس دیدن صفحه سریع‌تر است",
+      "کلیک روی دکمه‌های ویندوز از روی خود اجزا، دقیق‌تر از مختصات",
+      "حافظه‌ی هر بازی: یادش می‌ماند کجا گیر کرده بودی"],
+    en: ["Health check button: tests keys, Live, screen capture and the mouse",
+      "Lighter screenshots, so AOne sees the screen sooner",
+      "Windows buttons are pressed as real controls, not by pixel guess",
+      "Per-game memory: it remembers where you were stuck"]
+  },
+  {
     date: "2026-12-22",
     fa: ["ظاهر تازه‌ی تنظیمات با تم بنفش و فونت وزیرمتن", "خلوت‌شدن تب‌ها و مرتب‌شدن بخش کلیدها",
       "صفحه‌ی جدید لاگ خطاها و به‌روزرسانی‌ها", "حذف بخش خبرها"],
@@ -25,6 +36,81 @@ const LEVELS = [
 ];
 
 interface Row { time: string; level: string; text: string }
+
+type Pair = [fa: string, en: string];
+interface Check { id: string; status: string; code: string; detail: string; ms: number }
+interface Step { name: string; count: number; median_ms: number; max_ms: number }
+interface Health { checks: Check[]; timings: Step[] }
+
+const CHECKS: Record<string, Pair> = {
+  keys: ["کلیدهای گوگل", "Google keys"],
+  chat: ["مدل چت", "Chat model"],
+  analyst: ["مشاور هلیوم", "Helium consult"],
+  live: ["اتصال لایو", "Live connection"],
+  screen: ["دیدن صفحه", "Screen capture"],
+  controls: ["خواندن دکمه‌های ویندوز", "Windows controls"],
+  pointer: ["کنترل موس", "Mouse control"],
+  web_search: ["جست‌وجوی وب", "Web search"]
+};
+
+const STATUSES: Record<string, Pair> = {
+  ok: ["سالم", "OK"], warn: ["هشدار", "Warning"], fail: ["مشکل دارد", "Failed"], skip: ["بررسی نشد", "Skipped"]
+};
+
+const ADVICE: Record<string, Pair> = {
+  no_key: ["در تنظیمات، تب کلیدها، یک کلید گوگل اضافه و روشن کن.", "Add and switch on a Google key on the Keys tab."],
+  keys_partial: ["بعضی از کلیدها کار نمی‌کنند.", "Some keys do not work."],
+  needs_key: ["اول مشکل کلیدها را رفع کن.", "Fix the key problem first."],
+  keys_rejected: ["گوگل کلید را رد کرد؛ روشن‌بودن وی‌پی‌ان و درستی کلید را بررسی کن.", "Google rejected the key; check your VPN and the key."],
+  rate_limited: ["سهمیه‌ی رایگان فعلاً تمام شده؛ کمی بعد دوباره تست کن.", "The free quota is used up for now; try again later."],
+  network: ["به گوگل وصل نشد؛ اینترنت یا وی‌پی‌ان را بررسی کن.", "Could not reach Google; check the internet or VPN."],
+  model_failed: ["مدل چت جواب نداد.", "The chat model did not answer."],
+  analyst_fallback: ["هلیوم جواب نداد؛ مدل پشتیبان کار می‌کند.", "Helium did not answer; the backup model works."],
+  analyst_failed: ["هیچ‌کدام از مدل‌های تحلیل جواب نداد.", "No analysis model answered."],
+  live_fallback: ["مدل اصلی لایو وصل نشد؛ مدل پشتیبان کار می‌کند.", "The main Live model did not connect; a backup does."],
+  live_failed: ["لایو وصل نشد؛ کلید، سهمیه یا وی‌پی‌ان را بررسی کن.", "Live did not connect; check the key, quota or VPN."],
+  screen_failed: ["از صفحه عکس گرفته نشد؛ تنظیمات دیدن صفحه را بررسی کن.", "The screen could not be captured; check the screen settings."],
+  controls_empty: ["در پنجره‌ی جلویی دکمه‌ای پیدا نشد.", "No controls were found in the front window."],
+  controls_failed: ["دکمه‌های ویندوز خوانده نشد.", "Windows controls could not be read."],
+  windows_only: ["فقط روی ویندوز.", "Windows only."],
+  kill_switch: ["توقف اضطراری روشن است؛ برنامه را ببند و دوباره باز کن.", "Emergency stop is on; restart the app."],
+  input_busy: ["الان کار دیگری از موس استفاده می‌کند.", "Another task is using the mouse right now."],
+  pointer_moved: ["اگر موس را تکان دادی، دوباره تست کن.", "If you moved the mouse, run the check again."],
+  pointer_failed: ["موس تکان نخورد. اگر موقع تست به موس دست زدی دوباره امتحان کن؛ روی پنجره‌های ادمین ویندوز اجازه نمی‌دهد.",
+    "The mouse did not move. Try again without touching it; Windows blocks it over admin windows."],
+  search_off: ["با دکمه‌ی کره‌ی زمین در چت روشنش کن.", "Turn it on with the globe button in chat."]
+};
+
+const pick = (pair: Pair | undefined, fa: boolean, other = "") => pair ? pair[fa ? 0 : 1] : other;
+
+function toHealth(result: Dict): Health {
+  return {
+    checks: (Array.isArray(result.checks) ? result.checks : []).map(item => {
+      const check = record(item);
+      return {
+        id: String(check.id ?? ""), status: String(check.status ?? ""), code: String(check.code ?? ""),
+        detail: String(check.detail ?? ""), ms: Number(check.ms ?? 0)
+      };
+    }),
+    timings: (Array.isArray(result.timings) ? result.timings : []) as Step[]
+  };
+}
+
+/* The same words on screen and in the copied report. */
+const checkTitle = (check: Check, fa: boolean) =>
+  `${pick(CHECKS[check.id], fa, check.id)}: ${pick(STATUSES[check.status], fa, check.status)}`;
+const stepLine = (step: Step, fa: boolean) => fa
+  ? `${step.name} — معمولاً ${step.median_ms}ms، بیشترین ${step.max_ms}ms (${step.count} بار)`
+  : `${step.name} — median ${step.median_ms}ms, max ${step.max_ms}ms (${step.count}x)`;
+
+function healthReport(health: Health, fa: boolean): string[] {
+  return [
+    fa ? "تست سلامت" : "Health check",
+    ...health.checks.map(check =>
+      [checkTitle(check, fa), pick(ADVICE[check.code], fa), check.detail, `${check.ms}ms`].filter(Boolean).join("  |  ")),
+    ...health.timings.map(step => stepLine(step, fa))
+  ];
+}
 
 function toRows(snapshot: Dict): Row[] {
   const source = Array.isArray(snapshot.entries) ? snapshot.entries
@@ -51,6 +137,8 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
   const [details, setDetails] = useState<Dict | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [health, setHealth] = useState<Health | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -78,6 +166,13 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
     setDetails({ diagnostics: record(diagnostics).snapshot ?? diagnostics, telemetry, mcp });
   });
 
+  const checkHealth = () => run(async () => {
+    setChecking(true);
+    setHealth(null);
+    try { setHealth(toHealth(record(await client.call("health.check")))); }
+    finally { setChecking(false); }
+  });
+
   // One copy with both boxes: the error list and the technical details.
   const copyAll = () => run(async () => {
     const [diagnostics, telemetry, mcp] = await Promise.all([
@@ -85,6 +180,7 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
     ]);
     const all = { diagnostics: record(diagnostics).snapshot ?? diagnostics, telemetry, mcp };
     await navigator.clipboard.writeText([
+      ...(health ? [...healthReport(health, fa), ""] : []),
       ...rows.map(row => [row.time, row.text].filter(Boolean).join("  ")),
       "", JSON.stringify(all, null, 2)
     ].join("\n"));
@@ -123,8 +219,30 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
         <GlassField value={query} dir="auto" placeholder={fa ? "جست‌وجو…" : "Search…"} onChange={event => setQuery(event.target.value)} />
         <GlassButton type="submit" disabled={busy}>{fa ? "بازخوانی" : "Refresh"}</GlassButton>
         <GlassButton type="button" disabled={busy || rows.length === 0} onClick={() => void clear()}>{fa ? "پاک‌کردن" : "Clear"}</GlassButton>
+        <GlassButton type="button" disabled={busy} onClick={() => void checkHealth()}>
+          {checking ? (fa ? "در حال تست…" : "Checking…") : (fa ? "تست سلامت" : "Health check")}
+        </GlassButton>
         <GlassButton type="button" disabled={busy} onClick={() => void copyAll()}>{fa ? "کپی همه" : "Copy all"}</GlassButton>
       </form>
+      {checking && <p className="aone-help__empty" role="status">
+        {fa ? "کلیدها، لایو، صفحه و موس بررسی می‌شوند؛ تا یک دقیقه طول می‌کشد. به موس دست نزن."
+          : "Checking keys, Live, screen and mouse; up to a minute. Leave the mouse alone."}
+      </p>}
+      {health && <ul className="aone-help__log aone-help__health" aria-label={fa ? "نتیجه‌ی تست سلامت" : "Health check result"}>
+        {health.checks.map(check => <li key={check.id} data-level={check.status}>
+          <span className="aone-help__dot" />
+          <div>
+            <strong>{checkTitle(check, fa)}</strong>
+            {ADVICE[check.code] && <span>{pick(ADVICE[check.code], fa)}</span>}
+            {check.detail && <code dir="auto">{check.detail}</code>}
+          </div>
+          <time dir="ltr">{check.ms}ms</time>
+        </li>)}
+        {health.timings.slice(0, 5).map(step => <li key={step.name} data-level="skip">
+          <span className="aone-help__dot" />
+          <code dir="auto">{stepLine(step, fa)}</code>
+        </li>)}
+      </ul>}
       <details className="aone-help__details" onToggle={event => { if (event.currentTarget.open && !details) void loadDetails(); }}>
         <summary>{fa ? "جزئیات فنی" : "Technical details"}</summary>
         {details && <pre dir="ltr">{JSON.stringify(details, null, 2)}</pre>}

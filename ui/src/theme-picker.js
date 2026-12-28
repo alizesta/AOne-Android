@@ -37,7 +37,7 @@ export function installThemePicker(doc = document) {
   toggle.append(icon, text);
   // The portrait follows the theme.
   const paintPortrait = () => {
-    const image = doc.querySelector(".aone-identity-portrait");
+    const image = /** @type {HTMLImageElement | null} */ (doc.querySelector(".aone-identity-portrait"));
     const wanted = `/avatars/aone-${isDark() ? "dark" : "light"}.jpg`;
     if (!image || image.dataset.wanted === wanted) return;
     image.dataset.wanted = wanted;

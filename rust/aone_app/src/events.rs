@@ -66,6 +66,10 @@ impl<E> Subscription<E> {
     }
 
     /// Wakes a blocked `drain_wait` without publishing (used for shutdown).
+    /// Accept events again after a `Lagged` marker was handled (the consumer resyncs state).
+    pub fn resume(&self) {
+        lock(&self.q.queue).lagged = false;
+    }
     pub fn wake(&self) {
         self.q.ready.notify_all();
     }
@@ -396,5 +400,22 @@ mod tests {
         assert_eq!(r.interrupt("b"), Ok(Frame::Interrupted { seq: 1 }));
         assert_eq!(r.chunk("nope", "x"), Err(StreamError::Unknown));
         assert!(!r.release("b-open-never"));
+    }
+}
+
+#[cfg(test)]
+mod lag_recovery_tests {
+    use super::*;
+
+    #[test]
+    fn delivery_continues_after_resume() {
+        let hub = EventHub::new(1);
+        let subscription = hub.subscribe();
+        hub.publish(1);
+        hub.publish(2);
+        assert_eq!(subscription.drain().len(), 2);
+        subscription.resume();
+        let seq = hub.publish(3);
+        assert_eq!(subscription.drain(), vec![Delivery::Event { seq, event: 3 }]);
     }
 }

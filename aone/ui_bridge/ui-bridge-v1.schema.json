@@ -1375,6 +1375,12 @@
       "required": [],
       "additionalProperties": false
     },
+    "health.check": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
     "mcp.list": {
       "type": "object",
       "properties": {},

@@ -103,7 +103,9 @@ impl CrashEvidenceQueue {
                     if worker_stop_requested.load(Ordering::Acquire) {
                         break;
                     }
-                    match receiver.recv_timeout(Duration::from_millis(25)) {
+                    // Records and Stop wake this at once; the timeout only lets a detached
+                    // worker notice `stop_requested`, so keep idle wakeups rare.
+                    match receiver.recv_timeout(Duration::from_millis(500)) {
                         Ok(CrashMessage::Evidence(evidence)) => {
                             let result = std::panic::catch_unwind(AssertUnwindSafe(|| sink.record(&evidence)));
                             if !matches!(result, Ok(Ok(()))) {

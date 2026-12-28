@@ -66,7 +66,10 @@ pub(crate) fn with_owner_persona(base: &str, persona: &str) -> String {
 
 impl<R, C> ProfilePrompt<R, C> {
     pub(crate) fn new(profiles: CharacterProfileHandle<R, C>) -> Self {
-        Self { profiles, persona: Arc::new(String::new) }
+        Self {
+            profiles,
+            persona: Arc::new(String::new),
+        }
     }
 
     pub(crate) fn with_persona(mut self, persona: PersonaSource) -> Self {

@@ -133,6 +133,13 @@
 .aone-app .aone-help__log li:is([data-level="error"],[data-level="critical"],[data-level="fatal"]) .aone-help__dot{background:light-dark(#988147,#c22e53);box-shadow:0 0 8px light-dark(#988147,#c22e53)}
 .aone-app .aone-help__log li:is([data-level="warning"],[data-level="warn"]) .aone-help__dot{background:light-dark(#cead6c,#d4496c)}
 .aone-app .aone-help__log code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.74rem}
+.aone-app .aone-help__health{max-height:none}
+.aone-app .aone-help__health li>div{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.aone-app .aone-help__health code{align-self:flex-start;max-width:100%}
+.aone-app .aone-help__health li[data-level="ok"] .aone-help__dot{background:#2f9e68;box-shadow:0 0 8px #2f9e68}
+.aone-app .aone-help__health li[data-level="warn"] .aone-help__dot{background:#d9952b;box-shadow:0 0 8px #d9952b}
+.aone-app .aone-help__health li[data-level="fail"] .aone-help__dot{background:#d8384c;box-shadow:0 0 8px #d8384c}
+.aone-app .aone-help__health li[data-level="skip"] .aone-help__dot{background:#8b8b8b;box-shadow:none}
 .aone-app .aone-help__log time,.aone-app .aone-help__version{color:light-dark(#7c6e4a,#a89096);font-size:.7rem}
 .aone-app .aone-help__empty,.aone-app .aone-help__details{padding:.8rem 1rem}
 .aone-app .aone-help__details pre{max-height:18rem;overflow:auto;font-size:.7rem}
