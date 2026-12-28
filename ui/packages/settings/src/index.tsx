@@ -524,6 +524,7 @@ export function SettingsWorkspace({
   const [catalog, setCatalog] = useState<SettingSpec[]>([]);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [group, setGroup] = useState<SettingGroup | "help">(initialGroup);
+  const [mobileSectionOpen, setMobileSectionOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -742,7 +743,7 @@ export function SettingsWorkspace({
   const tabs = availableGroups.map(item => ({ id: item.id, label: fa ? item.fa : item.en }));
   const style = { "--aone-settings-direction": direction } as CSSProperties;
 
-  return <section className="aone-settings" dir={direction} style={style}>
+  return <section className={`aone-settings${mobileSectionOpen ? " aone-settings--section-open" : ""}`} dir={direction} style={style}>
     <header className="aone-settings__header" hidden={group === "connections"}>
       <div>
         <span className="aone-settings__eyebrow">AONE · SETTINGS</span>
@@ -758,15 +759,21 @@ export function SettingsWorkspace({
       </div>
     </header>
 
-    <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
+    {!mobileSectionOpen && <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
       onChange={next => {
         if (next === "memories" || next === "voice") {
           window.dispatchEvent(new CustomEvent("aone-shell-navigate", { detail: { pageId: next } }));
           return;
         }
         setGroup(next as SettingGroup | "help");
+        setMobileSectionOpen(true);
       }}
-      items={tabs} />
+      items={tabs} />}
+    {mobileSectionOpen && <button type="button" className="aone-settings__back"
+      onClick={() => setMobileSectionOpen(false)}>
+      <span aria-hidden="true">{direction === "rtl" ? "→" : "←"}</span>
+      {fa ? "همهٔ تنظیمات" : "All settings"}
+    </button>}
 
     {(group as string) === "shortcuts" ? <GlassPanel className="aone-settings__panel">
       <h2>{fa ? "کلیدهای میانبر" : "Keyboard shortcuts"}</h2>
