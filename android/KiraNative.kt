@@ -948,7 +948,7 @@ class KiraService : Service() {
   }
 }
 
-/** The desktop island cat (24x24 artwork), blinking. */
+/** The animated 24x24 cat mark used by Avan's Android Island. */
 class CatView(context: Context) : View(context) {
   private var blinking = false
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
