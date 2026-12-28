@@ -33,5 +33,5 @@ warning: field `capture` is never read
    |     ^^^^^^^
 
 warning: `aone-host` (lib) generated 7 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.96s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.23s
 ```
