@@ -1,4 +1,4 @@
-# Android APK build: success (upstream eeff5ef, source 7abb5e4)
+# Android APK build: success (upstream 71c65cd, source 8d02514)
 
 ```
 ---
@@ -13,13 +13,13 @@
 
 [1m[33mwarning[0m: `aone-host` (lib) generated 6 warnings
 [1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
-[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
 [1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
+[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
 [1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
 [1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
 [1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
 w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 13.68s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 16.10s
 [1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
