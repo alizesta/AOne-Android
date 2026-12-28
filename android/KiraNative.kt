@@ -658,10 +658,11 @@ class KiraService : Service() {
   private var islandParams: WindowManager.LayoutParams? = null
   private var label: TextView? = null
   private var mark: View? = null
+  private var pendingMark: IntArray? = null
   private var liveMode = false
   private val main = Handler(Looper.getMainLooper())
-  private val clearText = Runnable { latest = ""; removeMark(); render() }
-  private val clearMark = Runnable { removeMark(); positionIsland(null) }
+  private val clearText = Runnable { latest = ""; pendingMark = null; removeMark(); render() }
+  private val clearMark = Runnable { removeMark(); pendingMark = null; positionIsland(null) }
   private val stopTransient = Runnable { if (!liveMode) stopSelf() }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -733,6 +734,7 @@ class KiraService : Service() {
   private fun prepareForReply() {
     main.removeCallbacks(clearText)
     latest = ""
+    pendingMark = null
     removeMark()
     render()
     keepTransientAlive()
@@ -742,7 +744,8 @@ class KiraService : Service() {
     main.removeCallbacks(clearText)
     main.postDelayed(clearText, (4_000L + latest.length * 50L).coerceAtMost(14_000L))
     keepTransientAlive()
-    if (spot != null) showMark(spot) else removeMark()
+    removeMark()
+    pendingMark = spot
     render()
   }
 
@@ -792,7 +795,9 @@ class KiraService : Service() {
     if (island == null) addIsland()
     label?.text = latest
     label?.visibility = if (latest.isEmpty()) View.GONE else View.VISIBLE
-    if (mark == null) positionIsland(null)
+    val target = pendingMark
+    if (target != null && mark == null) showMark(target)
+    else if (mark == null) positionIsland(null)
   }
 
   private fun addIsland() {
