@@ -32,7 +32,7 @@
 - `versionCode` هر نسخهٔ منتشرشده باید از نسخهٔ قبلی بیشتر باشد.
 - مسیر Legacy در `legacy-android/app/build.gradle.kts` از `applicationId = "ai.kira.mobile"` استفاده می‌کند؛ package نسخهٔ نصب‌شدهٔ کاربر باید با package خروجی جدید تطبیق داده شود.
 - Workflow فعلی از مسیر Tauri Android استفاده می‌کند؛ شناسهٔ تعریف‌شده در `ui/src-tauri/tauri.conf.json` باید در خروجی APK نیز بررسی شود.
-- آخرین CI build ثبت‌شده (source `c84d27a`) خود APK را با موفقیت ساخت: package برابر `com.kira.app` و versionCode برابر `1798499062` بود؛ اما SHA-256 گواهی APK جدید (`4A3B43FF…E2C304E3`) با گواهی release قبلی (`874226AA…E4C2027C`) متفاوت بود. انتشار برای جلوگیری از خراب‌شدن نصب روی نسخهٔ قبلی متوقف شد و APK به‌صورت artifact نگه‌داری شد.
+- آخرین build کامل‌شده (run `52406442071`, source `70bdeeb`) تست‌های JS و ساخت APK را با موفقیت گذراند: package برابر `com.kira.app` و versionCode برابر `1798499838` بود. گواهی APK جدید (`18B61065E01788D911B9339C2DE6FD63C34A7307D471F509624EBA66C261AC93`) با گواهی release قبلی (`874226AA093C298555ED915D4A48B4CD048A6D8864D0C4E63B4DBCA6E4C2027C`) متفاوت است؛ انتشار in-place متوقف شد و APK در artifact `18095194698` نگه‌داری شد. Build نهایی‌تر `a613c3d` هنوز در حال اجراست.
 
 **باقی‌مانده:**
 - package واقعی APK قبلی و APK جدید با ابزارهای APK استخراج و یکسان‌بودن آن‌ها برای همان خط انتشار اثبات شود.
