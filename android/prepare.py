@@ -16,13 +16,13 @@ mobile_import = 'import { installMobileShell } from "./mobile.js";'
 if speech_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + speech_import, 1)
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + speech_import, 1)
 speech_call = "  installAndroidSpeech();"
 mobile_call = "  installMobileShell();"
 if speech_call not in entry_source:
     if mobile_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
-    entry_source = entry_source.replace(mobile_call, mobile_call + "\\n" + speech_call, 1)
+    entry_source = entry_source.replace(mobile_call, mobile_call + "\n" + speech_call, 1)
 entry.write_text(entry_source)
 
 shutil.copy("android/lib.rs", tauri / "src/lib.rs")

@@ -120,7 +120,7 @@ jobs:
         run: |
           apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
           cp "$apk" Kira-debug.apk
-          notes=$(printf 'Automatic Android debug build from %s.\\nPackage: %s\\nVersion code: %s\\nCertificate SHA-256: %s' "$(cat UPSTREAM)" "${{ steps.verify.outputs.package }}" "${{ steps.verify.outputs.version_code }}" "${{ steps.verify.outputs.certificate }}")
+          notes=$(printf 'Automatic Android debug build from %s.\nPackage: %s\nVersion code: %s\nCertificate SHA-256: %s' "$(cat UPSTREAM)" "${{ steps.verify.outputs.package }}" "${{ steps.verify.outputs.version_code }}" "${{ steps.verify.outputs.certificate }}")
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest Kira-debug.apk --clobber
             gh release edit android-latest --title "Kira Android (debug)" --notes "$notes"
