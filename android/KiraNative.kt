@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Canvas
@@ -55,6 +56,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** MainActivity extends this: permissions and the bridge used by the Android UI. */
 abstract class KiraActivity : TauriActivity() {
@@ -68,6 +70,8 @@ abstract class KiraActivity : TauriActivity() {
   private var cameraActive = false
   private var lastCameraFrameAt = 0L
   private var speechLanguage = ""
+  private var pendingLiveStart = false
+  private var overlaySettingsOpen = false
 
   private val speechListener = object : RecognitionListener {
     override fun onReadyForSpeech(params: Bundle?) { dispatchSpeech("listening") }
@@ -107,12 +111,13 @@ abstract class KiraActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     speechWebView = webView
+    KiraService.setStatusListener { type, message -> dispatchLive(type, message) }
     webView.addJavascriptInterface(object {
       @JavascriptInterface
       fun live(on: Boolean) { runOnUiThread { setLive(on) } }
 
       @JavascriptInterface
-      fun reply(text: String) { runOnUiThread { KiraService.reply(text) } }
+      fun reply(text: String) { runOnUiThread { KiraService.reply(text, this@KiraActivity) } }
 
       @JavascriptInterface
       fun speech(action: String, languageTag: String) {
@@ -131,6 +136,17 @@ abstract class KiraActivity : TauriActivity() {
     KiraService.appAway(false)
   }
 
+  override fun onResume() {
+    super.onResume()
+    if (overlaySettingsOpen) {
+      overlaySettingsOpen = false
+      val granted = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)
+      KiraService.overlayPermissionChanged(granted)
+      dispatchLive(if (granted) "permission_granted" else "permission_denied",
+        if (granted) "Island overlay permission is enabled." else "Allow Avan to display over other apps to use Island Mode.")
+    }
+  }
+
   override fun onStop() {
     stopSpeechWithoutEvent()
     stopCamera("paused")
@@ -142,11 +158,24 @@ abstract class KiraActivity : TauriActivity() {
     stopSpeechWithoutEvent()
     stopCamera(null)
     speechWebView = null
+    KiraService.setStatusListener(null)
     super.onDestroy()
   }
 
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == LIVE_PERMISSION_REQUEST) {
+      pendingLiveStart = false
+      if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startLiveService()
+      else dispatchLive("permission_denied", "Microphone permission is required for Live Island Mode.")
+      return
+    }
+    if (requestCode == 71) {
+      val index = permissions.indexOf(Manifest.permission.RECORD_AUDIO)
+      if (index >= 0 && grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED)
+        dispatchLive("permission_denied", "Microphone permission was denied.")
+      return
+    }
     if (requestCode == CAMERA_PERMISSION_REQUEST) {
       if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
         dispatchCamera("permission", "granted")
