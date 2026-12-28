@@ -759,7 +759,7 @@ export function SettingsWorkspace({
       </div>
     </header>
 
-    {!mobileSectionOpen && <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
+    <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
       onChange={next => {
         if (next === "memories" || next === "voice") {
           window.dispatchEvent(new CustomEvent("aone-shell-navigate", { detail: { pageId: next } }));
@@ -768,12 +768,12 @@ export function SettingsWorkspace({
         setGroup(next as SettingGroup | "help");
         setMobileSectionOpen(true);
       }}
-      items={tabs} />}
-    {mobileSectionOpen && <button type="button" className="aone-settings__back"
+      items={tabs} />
+    <button type="button" className="aone-settings__back"
       onClick={() => setMobileSectionOpen(false)}>
       <span aria-hidden="true">{direction === "rtl" ? "→" : "←"}</span>
       {fa ? "همهٔ تنظیمات" : "All settings"}
-    </button>}
+    </button>
 
     {(group as string) === "shortcuts" ? <GlassPanel className="aone-settings__panel">
       <h2>{fa ? "کلیدهای میانبر" : "Keyboard shortcuts"}</h2>
