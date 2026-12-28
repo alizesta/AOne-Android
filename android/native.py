@@ -58,7 +58,7 @@ tree.write(manifest, encoding="utf-8", xml_declaration=True)
 activity = next(main.rglob("MainActivity.kt"))
 source = activity.read_text(encoding="utf-8")
 if "KiraActivity()" not in source:
-    source, count = re.subn(r"\\bTauriActivity\\(\\)", "KiraActivity()", source, count=1)
+    source, count = re.subn(r"\bTauriActivity\(\)", "KiraActivity()", source, count=1)
     if count != 1:
         raise RuntimeError("MainActivity no longer extends TauriActivity")
     activity.write_text(source, encoding="utf-8")
@@ -68,7 +68,7 @@ shutil.copy(here / "KiraNative.kt", activity.parent / "KiraNative.kt")
 # the installed app without uninstalling it.
 gradle = app_dir / "build.gradle.kts"
 gradle_source = gradle.read_text(encoding="utf-8")
-pattern = re.compile(r"(?m)^(\\s*versionCode\\s*=\\s*)(\\d+)\\s*$")
+pattern = re.compile(r"(?m)^(\s*versionCode\s*=\s*)(\d+)\s*$")
 matches = list(pattern.finditer(gradle_source))
 if len(matches) != 1:
     raise RuntimeError(f"Expected one versionCode in {gradle}, found {len(matches)}")
