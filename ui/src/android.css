@@ -1,0 +1,32 @@
+/* Android only (html.aone-android); Windows is unchanged. */
+.aone-android-menu, .aone-android-theme { display: none; }
+
+@media (max-width: 760px) {
+  /* Bottom bar: Library, Chat, Settings. */
+  html.aone-android .aone-app .layout > .aone-side.nav > button:nth-of-type(1) { order: 2; }
+  html.aone-android .aone-app .layout > .aone-side.nav > button:nth-of-type(2) { order: 1; }
+  html.aone-android .aone-app .layout > .aone-side.nav > button:nth-of-type(3) { order: 3; }
+  html.aone-android .aone-app .aone-side.nav > button:is(.aone-theme-toggle, .aone-mobile-chats) { display: none !important; }
+  html.aone-android .aone-app .layout > .aone-side.nav { margin-bottom: 0 !important; }
+
+  /* Chat list: button top left, drawer from the left. */
+  html.aone-android .aone-android-menu:not([hidden]) { display: block; position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 16px; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(194,46,83,.4); background: light-dark(#f2eef0,#210d12); color: light-dark(#594b2a,#e2839b); font-size: 20px; }
+  html.aone-android.aone-drawer .aone-app .aone-side #aone-side-conversations { left: 0; right: auto; box-shadow: 12px 0 40px rgba(0,0,0,.45); }
+  html.aone-android.aone-drawer .aone-mobile-scrim { left: min(86vw, 340px); right: 0; }
+  html.aone-android .aone-android-theme { display: block; flex: none; min-height: 40px; margin: 0 0 10px; border-radius: 999px; border: 1px solid rgba(194,46,83,.5); background: transparent; color: inherit; }
+
+  /* Ready, search and filter top right; greeting under them; composer at the bottom. */
+  html.aone-android .aone-app .aone-chat-main .aone-chat-card { position: relative; padding-top: 0 !important; padding-bottom: 0 !important; }
+  html.aone-android .aone-app .aone-chat-main .aone-chat-toolbar { position: absolute !important; top: 10px !important; right: 8px !important; left: 62px !important; z-index: 5; direction: ltr; justify-content: flex-end !important; margin: 0 !important; padding: 0 !important; }
+  html.aone-android .aone-app .aone-chat-main .aone-chat-toolbar input { flex: 1; min-width: 0; }
+  html.aone-android .aone-app .aone-chat-main .aone-chat-header { justify-content: flex-start !important; text-align: start !important; margin: 0 !important; padding: 56px 14px 4px !important; }
+  html.aone-android .aone-app .aone-chat-main .aone-composer { margin-bottom: 0 !important; }
+  html.aone-android .aone-app .aone-chat-main .aone-effort:not([hidden]) { margin: 2px 6px 0 !important; }
+
+  /* Settings start at the top; language and text size bar is gone. */
+  html.aone-android .aone-app .aone-ui-prefs { display: none !important; }
+  html.aone-android .aone-app .aone-settings-wrap { align-self: stretch !important; justify-content: flex-start !important; gap: 0; padding-top: 0 !important; }
+  html.aone-android .aone-app .aone-settings-wrap > .settings-page, html.aone-android .aone-app .aone-settings { flex: 0 0 auto !important; justify-content: flex-start !important; margin: 0 !important; }
+  html.aone-android .aone-app .aone-settings > * { flex: none !important; margin-top: 0 !important; }
+  html.aone-android .aone-app .aone-settings .aone-settings__header { align-self: stretch !important; text-align: start; }
+}

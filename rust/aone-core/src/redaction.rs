@@ -245,14 +245,16 @@ fn pem_block_end(text: &str, start: usize) -> Option<usize> {
             .find('\n')
             .map(|offset| line_start + offset)
             .unwrap_or(text.len());
-        let trimmed = text[line_start..next_end].trim();
+        let line = &text[line_start..next_end];
+        let trimmed = line.trim();
         if starts_with_ci(trimmed, 0, "-----end") {
             let upper = trimmed.to_ascii_uppercase();
             let end_offset = upper
                 .rfind("-----")
                 .map(|position| position + 5)
                 .unwrap_or(trimmed.len());
-            return Some(line_start + end_offset);
+            let indent = line.len() - line.trim_start().len();
+            return Some(line_start + indent + end_offset);
         }
         if next_end >= bytes.len() {
             break;
@@ -451,7 +453,19 @@ fn match_auth_scheme(text: &str, start: usize) -> Option<(usize, usize)> {
         }
         end
     };
-    (token_end > token_start).then_some((scheme_end, token_end))
+    let token = text[token_start..token_end].trim_matches(['"', '\'', '.']);
+    let basic = starts_with_ci(text, start, "basic");
+    credential_shaped(token, basic).then_some((scheme_end, token_end))
+}
+
+/// Outside a header, "bearer"/"basic" are also ordinary words ("basic settings"), so only a
+/// token that looks like a credential counts.
+fn credential_shaped(token: &str, basic: bool) -> bool {
+    token.len() >= 8
+        && (!basic
+            || token.bytes().any(|b| b.is_ascii_digit() || matches!(b, b'=' | b'+' | b'/'))
+            || (token.bytes().skip(1).any(|b| b.is_ascii_uppercase())
+                && token.bytes().any(|b| b.is_ascii_lowercase())))
 }
 
 fn match_url_with_userinfo(text: &str, start: usize) -> Option<usize> {
@@ -514,6 +528,10 @@ fn is_provider_token(candidate: &str) -> bool {
         return true;
     }
     for prefix in TOKEN_PREFIXES {
+        // AWS key ids are upper case; "asia-pacific-region" is only a place.
+        if matches!(prefix, "akia" | "asia") && !candidate.starts_with(&prefix.to_ascii_uppercase()) {
+            continue;
+        }
         if lower.starts_with(prefix) {
             let minimum = if prefix == "sk-" { 12 } else { 16 };
             if candidate.len() >= minimum {
@@ -695,6 +713,21 @@ mod tests {
         assert!(output.contains("OpenAI"));
         assert!(output.contains("پایان"));
         assert!(output.contains("https://") == false, "whole credential URL should be masked: {output}");
+    }
+
+    #[test]
+    fn ordinary_words_after_basic_or_bearer_stay_readable() {
+        for text in [
+            "basic settings loaded",
+            "Basic Information panel",
+            "the bearer of bad news",
+            "region asia-pacific-southeast",
+        ] {
+            assert_eq!(redact_text(text), text);
+        }
+        assert_eq!(redact_text("use Basic dXNlcjpwYXNz now"), "use Basic [REDACTED] now");
+        let pem = "-----BEGIN PRIVATE KEY-----\n  abc\n  -----END PRIVATE KEY----- tail";
+        assert_eq!(redact_text(pem), "[REDACTED] tail");
     }
 
     #[test]

@@ -293,7 +293,8 @@ pub fn element_backend(kill: &KillSwitch) -> Option<Arc<dyn DesktopBackend>> {
 
 /// Controls whose press can lose or spend something.
 pub(crate) fn risky_control(name: &str) -> bool {
-    let name = name.to_lowercase();
+    // "information" contains "format" but presses nothing risky.
+    let name = name.to_lowercase().replace("inform", " ");
     ["delete", "remove", "send", "pay", "buy", "format", "حذف", "ارسال", "پرداخت", "خرید"]
         .iter()
         .any(|word| name.contains(word))
@@ -874,5 +875,12 @@ mod risk_tests {
             "Untitled - Notepad"
         ));
         assert!(!risky("desktop_open_app", json!({"app": "Notepad"}), ""));
+    }
+
+    #[test]
+    fn information_controls_are_not_risky() {
+        assert!(!super::risky_control("System Information"));
+        assert!(super::risky_control("Reformat drive"));
+        assert!(super::risky_control("حذف بازی"));
     }
 }

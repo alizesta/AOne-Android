@@ -53,6 +53,11 @@ use rusqlite::{backup::Backup, params, Connection, OpenFlags, OptionalExtension}
 use std::{fs::OpenOptions, path::Path, time::Duration};
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+/// Pages copied per online-backup step. The source connection is the caller's own, so
+/// tiny steps with long pauses only stretched backups made during a chat turn.
+const BACKUP_PAGES_PER_STEP: std::ffi::c_int = 1024;
+/// Pause between steps and before retrying a busy source.
+const BACKUP_STEP_PAUSE: Duration = Duration::from_millis(2);
 
 /// Flush a completed database file using a handle with write access.
 /// Windows requires GENERIC_WRITE for FlushFileBuffers, which backs sync_all.
@@ -107,7 +112,7 @@ pub fn create_online_backup(source: &Connection, destination: &Path) -> Result<(
     target.busy_timeout(BUSY_TIMEOUT)?;
     {
         let backup = Backup::new(source, &mut target)?;
-        backup.run_to_completion(16, Duration::from_millis(10), None)?;
+        backup.run_to_completion(BACKUP_PAGES_PER_STEP, BACKUP_STEP_PAUSE, None)?;
     }
     target.execute_batch("PRAGMA journal_mode=DELETE;")?;
     let journal_mode: String = target.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
@@ -173,7 +178,7 @@ pub fn restore_online_backup(
 ) -> Result<(), SqliteError> {
     {
         let backup = Backup::new(source, destination)?;
-        backup.run_to_completion(16, Duration::from_millis(10), None)?;
+        backup.run_to_completion(BACKUP_PAGES_PER_STEP, BACKUP_STEP_PAUSE, None)?;
     }
     verify_integrity(destination)?;
     Ok(())
