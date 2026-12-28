@@ -1,4 +1,4 @@
-# Android APK build: success (upstream 8f56a7c, source 57be924)
+# Android APK build: success (upstream 8f56a7c, source 70bdeeb)
 
 ```
 ---
@@ -13,7 +13,7 @@
 [1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
 [1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
 w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 24.27s
+[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 24.72s
 [1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
@@ -25,11 +25,11 @@ w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/taur
 w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:98:9 'when' is exhaustive so 'else' is redundant here
 w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/src/main/java/NotificationSchedule.kt:99:7 'when' is exhaustive so 'else' is redundant here
 w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:378:20 'createCaptureSession((Mutable)List<Surface!>, CameraCaptureSession.StateCallback, Handler?): Unit' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:695:20 'constructor Builder(Context!)' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:695:34 'setPriority(Int): Notification.Builder!' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:695:59 'PRIORITY_LOW: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:812:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:879:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:696:20 'constructor Builder(Context!)' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:696:34 'setPriority(Int): Notification.Builder!' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:696:59 'PRIORITY_LOW: Int' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:827:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:894:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
 w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/generated/RustWebView.kt:26:18 'setter for databaseEnabled: Boolean' is deprecated. Deprecated in Java
 
 [Incubating] Problems report is available at: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/build/reports/problems/problems-report.html
