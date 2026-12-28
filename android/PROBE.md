@@ -33,5 +33,5 @@ warning: function `map_secret_buffer_error` is never used
    |    ^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `aone-host` (lib) generated 6 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.47s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.84s
 ```
