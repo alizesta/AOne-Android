@@ -1,8 +1,7 @@
 import { listenLiveReplies } from "../components/live-island.js";
 import { createReplyCollector } from "../components/island-reply.js";
-import { subscribeEvents } from "../bridge/call.js";
+import { subscribeEvents, call } from "../bridge/call.js";
 import { isGeminiLiveReady } from "../chat/live-status.js";
-import { call } from "../bridge/call.js";
 import { installAndroidShell } from "./android-shell.js";
 import { installAndroidFixes } from "../../../android/fixes.js";
 
