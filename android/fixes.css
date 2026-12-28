@@ -42,3 +42,12 @@ html.aone-android.aone-drawer .aone-android-theme{display:grid!important;place-i
   html.aone-android .aone-app .aone-android-mic svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8}
   html.aone-android.aone-keyboard-open .aone-app .aone-composer>.aone-effort{gap:4px;margin-top:2px!important;padding-top:4px!important}
 }
+
+
+/* Android Settings: section tabs occupy the first row; navigation lives in the tab strip. */
+html.aone-android .aone-app .aone-settings>.aone-settings__header{display:none!important}
+html.aone-android .aone-app .aone-settings>.aone-glass-tabs{grid-row:1/span 20!important;align-self:start}
+html.aone-android .aone-app .aone-settings-wrap{display:flex;flex-direction:column;min-height:0}
+html.aone-android .aone-app .aone-settings-wrap>.settings-page{flex:1;min-height:0}
+html.aone-android .aone-app .aone-settings>.aone-glass-tabs button{scroll-margin-inline:8px}
+html.aone-android .aone-app .aone-ui-prefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
