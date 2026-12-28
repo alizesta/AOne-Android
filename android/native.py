@@ -105,4 +105,25 @@ for index, line in enumerate(property_lines):
 if not updated:
     property_lines.append(f"{version_key}={version_code}")
 properties.write_text("\n".join(property_lines).rstrip() + "\n", encoding="utf-8")
-print(f"[Android] Manifest patched; versionCode={version_code}")
+
+# Tauri's generated Gradle template hard-codes versionCode; patch the app module
+# directly so Android's package manager sees the monotonic value.
+gradle_path = app_dir / "build.gradle.kts"
+if not gradle_path.is_file():
+    raise RuntimeError(f"Android Gradle app module is missing: {gradle_path}")
+gradle_source = gradle_path.read_text(encoding="utf-8")
+version_pattern = re.compile(r"(?m)^(\s*versionCode\s*=\s*).+$")
+version_matches = list(version_pattern.finditer(gradle_source))
+if len(version_matches) != 1:
+    candidates = [line.strip() for line in gradle_source.splitlines() if "versionCode" in line]
+    raise RuntimeError(
+        f"Expected one generated Gradle versionCode assignment; found {len(version_matches)}. "
+        f"Candidates: {candidates}"
+    )
+gradle_source = version_pattern.sub(
+    lambda match: f"{match.group(1)}{version_code}",
+    gradle_source,
+    count=1,
+)
+gradle_path.write_text(gradle_source, encoding="utf-8")
+print(f"[Android] Generated Gradle versionCode={version_code}")
