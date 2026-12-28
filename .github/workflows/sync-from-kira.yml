@@ -21,7 +21,7 @@ jobs:
             mkdir legacy-android
             find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name legacy-android -exec mv {} legacy-android/ \;
           fi
-          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md /tmp/kira/ ./
+          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md --exclude /ui/src/android.css --exclude /ui/src/platform/android-shell.js --exclude /ui/src/platform/android-live.js /tmp/kira/ ./
           git -C /tmp/kira rev-parse HEAD > UPSTREAM
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

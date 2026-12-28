@@ -6,7 +6,8 @@ import { installAndroidShell } from "./android-shell.js";
 // Android only: tells the native shell when Live is on and what was answered, for the background
 // service and the floating island. Does nothing where window.KiraAndroid is absent.
 export function installAndroidLive() {
-  if (!/Android/i.test(navigator.userAgent)) return;
+  const hasNativeBridge = Boolean(window?.KiraAndroid?.live);
+  if (!/Android/i.test(navigator.userAgent) && !hasNativeBridge) return;
   installAndroidShell();
   const native = () => /** @type {any} */ (window).KiraAndroid;
   let live = false;
