@@ -1525,10 +1525,6 @@ export default function ChatWorkspace({ locale = "fa" }) {
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const characterName = "AOne";
-  const hour = new Date().getHours();
-  const greetingTitle = fa
-    ? (hour < 12 ? "صبح بخیر، عزیزم" : hour < 18 ? "ظهر بخیر، عزیزم" : "عصر بخیر، عزیزم")
-    : (hour < 12 ? "Good morning, darling" : hour < 18 ? "Good afternoon, darling" : "Good evening, darling");
 
 
   return <section className={"aone-chat-workspace" + (historyOpen ? " is-history-open" : "")} dir="ltr">
@@ -1577,27 +1573,15 @@ export default function ChatWorkspace({ locale = "fa" }) {
           if (event.target.scrollTop < 60 && hasMoreMessages && !loadingOlderMessages) void loadOlderMessages();
         }}>
           <header className="aone-chat-header">
-            <div><h1>{greetingTitle} <Icon name="heart" /></h1><p>{text.greeting}</p></div>
-            <div className="aone-chat-header-actions">
-              <button className="aone-chat-companion-button" type="button"
-                disabled={typeof window.aoneShell?.toggleCompanion !== "function"}
-                title={fa ? "نمایش همراه شناور" : "Show floating companion"}
-                aria-label={fa ? "نمایش همراه شناور" : "Show floating companion"}
-                onClick={async () => {
-                  try { await window.aoneShell?.toggleCompanion?.(); }
-                  catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
-                }}>
-                <Icon name="user-round" /><span>{fa ? "همراه شناور" : "Companion"}</span>
-              </button>
-            </div>
+      
           </header>
           <div className="aone-chat-toolbar">
             <span className="aone-today">{fa ? "امروز" : "Today"}</span>
             {findOpen && <input autoFocus value={find} onChange={event => setFind(event.target.value)} onKeyDown={event => { if (event.key === "Escape") { setFindOpen(false); setFind(""); } }} placeholder={fa ? "جستجو در پیام‌ها" : "Search messages"} />}
             <button type="button" title={text.companion} aria-label={text.companion} onClick={() => void callShell("toggleCompanion").catch(() => setError(text.companionFailed))}><Icon name="person" /></button>
             <span className="aone-ready"><Icon name="sparkle" /> {isBusy && viewingRun ? text.responding : (bridgeReady ? text.statusReady : text.disconnected)}</span>
-            <button type="button" title={(fa ? "جستجو" : "Search") + " (Ctrl+F)"} aria-label={fa ? "جستجو" : "Search"} onClick={() => { setFindOpen(open => !open); setFind(""); }}><Icon name="search" /></button>
             <button type="button" title={fa ? "فیلتر فرستنده" : "Filter by sender"} aria-label={fa ? "فیلتر فرستنده" : "Filter by sender"} onClick={() => setRoleFilter(value => value === "" ? "assistant" : value === "assistant" ? "user" : "")}><Icon name="filter" />{roleFilter && <small> {roleFilter === "user" ? (fa ? "من" : "You") : "AOne"}</small>}</button>
+            <button type="button" title={(fa ? "جستجو" : "Search") + " (Ctrl+F)"} aria-label={fa ? "جستجو" : "Search"} onClick={() => { setFindOpen(open => !open); setFind(""); }}><Icon name="search" /></button>
           </div>
           {messages.length === 0 && supplementalMessages.length === 0 && !shownStreamingText ? <div className="aone-chat-empty"><AOneMark size="large" /><h2>{text.greeting}</h2><p>{text.noConversation}</p></div> :
             <VirtualMessageList messages={visibleMessages} supplementalMessages={supplementalMessages} streamingText={shownStreamingText} locale={locale} text={text} onMessageAction={performMessageAction} conversationId={activeConversationId} />}
