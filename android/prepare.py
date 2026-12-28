@@ -10,7 +10,7 @@ fixes_source = pathlib.Path("android/fixes.js")
 fixes_target = pathlib.Path("ui/src/android-fixes.js")
 shutil.copy(fixes_source, fixes_target)
 fixes_text = fixes_target.read_text()
-fixes_text = fixes_text.replace('import "./fixes.css";', 'import "./android-fixes.css";', 1)
+fixes_text = fixes_text.replace('import "./fixes.css";', "", 1)
 fixes_target.write_text(fixes_text)
 shutil.copy("android/fixes.css", "ui/src/android-fixes.css")
 
@@ -22,7 +22,13 @@ entry = pathlib.Path("ui/src/main.jsx")
 entry_source = entry.read_text()
 speech_import = 'import { installAndroidSpeech } from "./android-speech.js";'
 mobile_import = 'import { installMobileShell } from "./mobile.js";'
+mobile_css_import = 'import "./liquid.css";'
+fixes_css_import = 'import "./android-fixes.css";'
 fixes_import = 'import { installAndroidFixes } from "./android-fixes.js";'
+if fixes_css_import not in entry_source:
+    if mobile_css_import not in entry_source:
+        raise RuntimeError("The Android UI entry no longer imports the mobile styles")
+    entry_source = entry_source.replace(mobile_css_import, mobile_css_import + "\n" + fixes_css_import, 1)
 if fixes_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
