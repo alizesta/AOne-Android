@@ -569,24 +569,48 @@ abstract class KiraActivity : TauriActivity() {
 /** Keeps Live running in the background and shows the island over other apps. */
 class KiraService : Service() {
   companion object {
+    const val ACTION_LIVE = "com.kira.app.action.LIVE"
+    private const val ACTION_REPLY = "com.kira.app.action.ISLAND_REPLY"
+    private const val EXTRA_REPLY = "island_reply"
+    private const val REPLY_LIFETIME_MS = 15_000L
+
     private var current: KiraService? = null
     private var away = false
     private var latest = ""
+    private var statusSink: ((String, String) -> Unit)? = null
 
-    private val tag = Regex("\\[\\[(at|box):\\s*([\\d\\s,]+)\\]\\]")
+    private val tag = Regex("\\[\\[(at|box|px):\\s*([-\\d\\s,]+)\\]\\]")
 
-    fun reply(value: String) {
-      latest = value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), "").trim()
-      current?.show(spot(value))
+    fun setStatusListener(listener: ((String, String) -> Unit)?) {
+      statusSink = listener
     }
 
-    /** [[at:x,y]] or [[box:x1,y1,x2,y2]] in thousandths of the screen, as on desktop. */
-    private fun spot(value: String): IntArray? {
-      val match = tag.find(value) ?: return null
-      val n = match.groupValues[2].split(",").mapNotNull { it.trim().toIntOrNull() }
-      if (n.any { it !in 0..1000 }) return null
-      if (match.groupValues[1] == "at") return if (n.size == 2) intArrayOf(n[0], n[1], n[0], n[1]) else null
-      return if (n.size == 4 && n[2] > n[0] && n[3] > n[1]) n.toIntArray() else null
+    private fun report(type: String, message: String = "") {
+      statusSink?.invoke(type, message)
+    }
+
+    fun reply(value: String, context: Context? = null) {
+      latest = value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), "").trim()
+      val active = current
+      if (active != null) {
+        active.show(active.spot(value))
+      } else if (context != null) {
+        val intent = Intent(context, KiraService::class.java)
+          .setAction(ACTION_REPLY)
+          .putExtra(EXTRA_REPLY, value)
+        runCatching { context.startService(intent) }
+          .onFailure { report("error", "Android could not start the reply island: " + (it.message ?: "background service start was rejected.")) }
+      }
+    }
+
+    fun clearReply() {
+      latest = ""
+      current?.clearLatest()
+    }
+
+    fun overlayPermissionChanged(granted: Boolean) {
+      current?.render()
+      if (!granted) report("permission_denied", "Island overlay permission is not enabled.")
     }
 
     fun appAway(value: Boolean) {
@@ -598,9 +622,11 @@ class KiraService : Service() {
   private var island: LinearLayout? = null
   private var label: TextView? = null
   private var mark: View? = null
+  private var liveMode = false
   private val main = Handler(Looper.getMainLooper())
   private val clearText = Runnable { latest = ""; render() }
   private val clearMark = Runnable { removeMark() }
+  private val stopTransient = Runnable { if (!liveMode) stopSelf() }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -608,11 +634,22 @@ class KiraService : Service() {
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    getSystemService(NotificationManager::class.java)
-      .createNotificationChannel(NotificationChannel("kira_live", "Kira Live", NotificationManager.IMPORTANCE_LOW))
+    current = this
+    if (intent?.action == ACTION_REPLY) {
+      liveMode = false
+      val value = intent.getStringExtra(EXTRA_REPLY).orEmpty()
+      latest = value.replace(Regex("\\[\\[[^\\]]*\\]\\]"), "").trim()
+      show(spot(value))
+      return START_NOT_STICKY
+    }
+
+    val notificationManager = getSystemService(NotificationManager::class.java)
+    notificationManager.createNotificationChannel(
+      NotificationChannel("kira_live", "Kira Live", NotificationManager.IMPORTANCE_LOW)
+    )
     val note = Notification.Builder(this, "kira_live")
       .setSmallIcon(applicationInfo.icon)
-      .setContentTitle("Kira Live")
+      .setContentTitle("Avan Live")
       .setContentText("گفتگوی زنده روشن است")
       .setContentIntent(PendingIntent.getActivity(this, 0, appIntent(), PendingIntent.FLAG_IMMUTABLE))
       .setOngoing(true)
@@ -623,21 +660,68 @@ class KiraService : Service() {
       } else {
         startForeground(1, note)
       }
-    }.isSuccess
-    if (started) {
-      current = this
+    }
+    started.onFailure {
+      report("error", "Android refused the Live foreground service: " + (it.message ?: "unknown service error."))
+      stopSelf(startId)
+    }
+    if (started.isSuccess) {
+      liveMode = true
+      report("started", "Live Island service is running.")
+      if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+        report("permission_required", "Allow Avan to display over other apps to show Island Mode.")
+      }
       render()
-    } else {
-      stopSelf()
     }
     return START_NOT_STICKY
   }
 
   private fun show(spot: IntArray?) {
     main.removeCallbacks(clearText)
-    main.postDelayed(clearText, 12000)
+    main.postDelayed(clearText, 12_000L)
+    if (!liveMode) {
+      main.removeCallbacks(stopTransient)
+      main.postDelayed(stopTransient, REPLY_LIFETIME_MS)
+    }
     render()
     if (spot != null) showMark(spot)
+  }
+
+  private fun clearLatest() {
+    main.removeCallbacks(clearText)
+    latest = ""
+    render()
+  }
+
+  private fun spot(value: String): IntArray? {
+    val match = tag.find(value) ?: return null
+    val values = match.groupValues[2].split(",").map { it.trim().toIntOrNull() ?: return null }
+    when (match.groupValues[1]) {
+      "at" -> {
+        if (values.size != 2 || values.any { it !in 0..1000 }) return null
+        return intArrayOf(values[0], values[1], values[0], values[1])
+      }
+      "box" -> {
+        if (values.size != 4 || values.any { it !in 0..1000 }) return null
+        if (values[2] <= values[0] || values[3] <= values[1]) return null
+        return values.toIntArray()
+      }
+      "px" -> {
+        if (values.size != 4 || values[2] < 0 || values[3] < 0) return null
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(metrics)
+        if (metrics.widthPixels <= 0 || metrics.heightPixels <= 0) return null
+        val (cx, cy, width, height) = values
+        if (cx !in 0..metrics.widthPixels || cy !in 0..metrics.heightPixels) return null
+        val x1 = ((cx - width / 2.0) * 1000 / metrics.widthPixels).roundToInt().coerceIn(0, 1000)
+        val y1 = ((cy - height / 2.0) * 1000 / metrics.heightPixels).roundToInt().coerceIn(0, 1000)
+        val x2 = ((cx + width / 2.0) * 1000 / metrics.widthPixels).roundToInt().coerceIn(0, 1000)
+        val y2 = ((cy + height / 2.0) * 1000 / metrics.heightPixels).roundToInt().coerceIn(0, 1000)
+        return intArrayOf(x1, y1, x2, y2)
+      }
+    }
+    return null
   }
 
   private fun render() {
