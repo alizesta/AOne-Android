@@ -22,20 +22,15 @@ entry = pathlib.Path("ui/src/main.jsx")
 entry_source = entry.read_text()
 speech_import = 'import { installAndroidSpeech } from "./android-speech.js";'
 mobile_import = 'import { installMobileShell } from "./mobile.js";'
-fixes_css_import = 'import "./android-fixes.css";'
 fixes_import = 'import { installAndroidFixes } from "./android-fixes.js";'
-if fixes_css_import not in entry_source:
-    if mobile_import not in entry_source:
-        raise RuntimeError("The Android UI entry no longer imports installMobileShell")
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + fixes_css_import, 1)
 if fixes_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
     entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + fixes_import, 1)
 if speech_import not in entry_source:
-    if mobile_import not in entry_source:
-        raise RuntimeError("The Android UI entry no longer imports installMobileShell")
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + speech_import, 1)
+    if fixes_import not in entry_source:
+        raise RuntimeError("The Android UI entry no longer imports installAndroidFixes")
+    entry_source = entry_source.replace(fixes_import, fixes_import + "\n" + speech_import, 1)
 speech_call = "  installAndroidSpeech();"
 mobile_call = "  installMobileShell();"
 fixes_call = "  installAndroidFixes();"
@@ -44,16 +39,16 @@ if fixes_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
     entry_source = entry_source.replace(mobile_call, mobile_call + "\n" + fixes_call, 1)
 if speech_call not in entry_source:
-    if mobile_call not in entry_source:
-        raise RuntimeError("The Android UI entry no longer installs the mobile shell")
-    entry_source = entry_source.replace(mobile_call, mobile_call + "\n" + speech_call, 1)
+    if fixes_call not in entry_source:
+        raise RuntimeError("The Android UI entry no longer installs Android UI fixes")
+    entry_source = entry_source.replace(fixes_call, fixes_call + "\n" + speech_call, 1)
 # Add the Android-only camera bridge to the mirrored UI build, not upstream desktop source.
 vision_source = pathlib.Path("android/android-vision.js")
 vision_target = pathlib.Path("ui/src/android-vision.js")
 shutil.copy(vision_source, vision_target)
 vision_import = 'import { installAndroidVision } from "./android-vision.js";'
 if vision_import not in entry_source:
-    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + vision_import, 1)
+    entry_source = entry_source.replace(speech_import, speech_import + "\n" + vision_import, 1)
 vision_call = "  installAndroidVision();"
 if vision_call not in entry_source:
     entry_source = entry_source.replace(speech_call, speech_call + "\n" + vision_call, 1)
