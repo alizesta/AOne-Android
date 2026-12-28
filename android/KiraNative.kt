@@ -643,11 +643,17 @@ class KiraService : Service() {
       return START_NOT_STICKY
     }
 
-    val notificationManager = getSystemService(NotificationManager::class.java)
-    notificationManager.createNotificationChannel(
-      NotificationChannel("kira_live", "Kira Live", NotificationManager.IMPORTANCE_LOW)
-    )
-    val note = Notification.Builder(this, "kira_live")
+    if (Build.VERSION.SDK_INT >= 26) {
+      getSystemService(NotificationManager::class.java).createNotificationChannel(
+        NotificationChannel("kira_live", "Kira Live", NotificationManager.IMPORTANCE_LOW)
+      )
+    }
+    val notificationBuilder = if (Build.VERSION.SDK_INT >= 26) {
+      Notification.Builder(this, "kira_live")
+    } else {
+      Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
+    }
+    val note = notificationBuilder
       .setSmallIcon(applicationInfo.icon)
       .setContentTitle("Avan Live")
       .setContentText("گفتگوی زنده روشن است")
