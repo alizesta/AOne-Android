@@ -731,7 +731,6 @@ class KiraService : Service() {
   }
 
   private fun prepareForReply() {
-    if (liveMode) return
     main.removeCallbacks(clearText)
     latest = ""
     removeMark()
