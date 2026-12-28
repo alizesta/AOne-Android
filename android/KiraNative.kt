@@ -844,14 +844,14 @@ class KiraService : Service() {
       val height = view.height.takeIf { it > 0 } ?: (42 * resources.displayMetrics.density).toInt()
       val centerX = if (spot == null) metrics.widthPixels / 2 else
         (spot[0] + spot[2]) * metrics.widthPixels / 2000
-      val centerY = if (spot == null) 0 else
-        (spot[1] + spot[3]) * metrics.heightPixels / 2000
+      val top = if (spot == null) 0 else spot[1] * metrics.heightPixels / 1000
+      val bottom = if (spot == null) 0 else spot[3] * metrics.heightPixels / 1000
       val gap = (24 * resources.displayMetrics.density).toInt()
       params.gravity = Gravity.TOP or Gravity.LEFT
       params.x = (centerX - width / 2).coerceIn(0, (metrics.widthPixels - width).coerceAtLeast(0))
       params.y = if (spot == null) (32 * resources.displayMetrics.density).toInt()
-        else if (centerY + gap + height <= metrics.heightPixels) centerY + gap
-        else (centerY - gap - height).coerceAtLeast(0)
+        else if (bottom + gap + height <= metrics.heightPixels) bottom + gap
+        else (top - gap - height).coerceAtLeast(0)
       runCatching { getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
         .onFailure { report("overlay_error", "Android could not reposition the Island overlay.") }
     }
