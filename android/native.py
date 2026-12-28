@@ -97,5 +97,5 @@ for index, line in enumerate(property_lines):
         break
 if not updated:
     property_lines.append(f"{version_key}={version_code}")
-properties.write_text("\\n".join(property_lines).rstrip() + "\\n", encoding="utf-8")
+properties.write_text("\n".join(property_lines).rstrip() + "\n", encoding="utf-8")
 print(f"[Android] Manifest patched; versionCode={version_code}")
