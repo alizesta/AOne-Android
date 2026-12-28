@@ -1,6 +1,6 @@
 # Android probe (kira-host, aarch64)
 
-Upstream a780cf68268e29fd6b3baab35e1eda2b45ecf7e3, exit code 101.
+Upstream 85a3a15869d170674e0c2dd51050c4bfdea90e17, exit code 101.
 
 ```
 error: cargo-ndk panicked! Generating report...
@@ -18,11 +18,11 @@ error: end of panic report. Please report the above to: <https://github.com/bbqs
   PWD="/home/runner/work/Kira-Android/Kira-Android/rust"
   RUNNER_ARCH="X64"
   RUNNER_ENVIRONMENT="github-hosted"
-  RUNNER_NAME="GitHub Actions 1000017502"
+  RUNNER_NAME="GitHub Actions 1000017529"
   RUNNER_OS="Linux"
   RUNNER_TEMP="/home/runner/work/_temp"
   RUNNER_TOOL_CACHE="/opt/hostedtoolcache"
-  RUNNER_TRACKING_ID="github_c7c9a66b-72fe-469a-8f8e-79532a6a48ef"
+  RUNNER_TRACKING_ID="github_a5e76898-b0cd-4b62-9341-5edc5fa6031f"
   RUNNER_WORKSPACE="/home/runner/work/Kira-Android"
   RUSTUP_HOME="/home/runner/.rustup"
   RUSTUP_TOOLCHAIN="stable-x86_64-unknown-linux-gnu"
@@ -35,7 +35,7 @@ error: end of panic report. Please report the above to: <https://github.com/bbqs
   SSL_CERT_DIR="/usr/lib/ssl/certs"
   SSL_CERT_FILE="/usr/lib/ssl/cert.pem"
   SWIFT_PATH="/usr/share/swift/usr/bin"
-  SYSTEMD_EXEC_PID="2572"
+  SYSTEMD_EXEC_PID="2092"
   USER="runner"
   USE_BAZEL_FALLBACK_VERSION="silent:"
   VCPKG_INSTALLATION_ROOT="/usr/local/share/vcpkg"
