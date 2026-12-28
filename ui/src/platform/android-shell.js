@@ -36,11 +36,27 @@ export function installAndroidShell(doc = document) {
   observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
   sync();
 
+  // Android may resize either the layout viewport or only the visual viewport for IME.
+  // Pin the app grid to the actually visible area so the composer and bottom tabs remain reachable.
+  const view = doc.defaultView;
+  const visual = view?.visualViewport;
+  const updateVisibleViewport = () => {
+    const fallback = Number(view?.innerHeight || 0);
+    const measured = Number(visual?.height || fallback);
+    const height = Math.round(Math.max(240, Math.min(fallback || measured, measured)));
+    if (height > 0) root.style.setProperty("--aone-android-visible-height", height + "px");
+    root.classList.toggle("aone-keyboard-open", fallback > 0 && measured < fallback - 80);
+  };
+  updateVisibleViewport();
+  view?.addEventListener("resize", updateVisibleViewport, { passive: true });
+  visual?.addEventListener("resize", updateVisibleViewport, { passive: true });
+  visual?.addEventListener("scroll", updateVisibleViewport, { passive: true });
+
   let start = null;
   const blocked = [
     "input", "textarea", "select", "button", "a", "pre", "table",
     "[role=tablist]", "[role=dialog]", "[role=button]", ".aone-glass-slider",
-    ".aone-message-viewport", ".aone-composer", ".aone-conversation-list",
+    ".aone-composer", ".aone-conversation-list",
     ".aone-settings__panel", ".aone-domain-panel", ".aone-emoji"
   ].join(",");
   doc.addEventListener("touchstart", event => {
