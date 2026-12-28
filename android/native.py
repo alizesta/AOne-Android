@@ -3,6 +3,7 @@ import pathlib
 import re
 import shutil
 
+# Editing this file also rebuilds the APK from the latest Kira new-main.
 here = pathlib.Path(__file__).resolve().parent
 main = here.parent / "ui/src-tauri/gen/android/app/src/main"
 
