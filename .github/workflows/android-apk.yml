@@ -32,7 +32,7 @@ jobs:
           git add -A -f . ':!.github'
           git diff --cached --quiet || { git commit -q -m "sync: Kira new-main $(cut -c1-7 UPSTREAM)"; git push -q; }
           source_sha=$(git rev-parse HEAD)
-          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/KiraNative.kt android/android-speech.js android/android-vision.js ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs .github/workflows/android-apk.yml | sha256sum | cut -d' ' -f1)
+          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/KiraNative.kt android/android-speech.js android/android-vision.js android/scroll-anchor.js android/scroll-anchor.test.js ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs .github/workflows/android-apk.yml | sha256sum | cut -d' ' -f1)
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "source_fingerprint=$source_fingerprint" >> "$GITHUB_OUTPUT"
           previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)

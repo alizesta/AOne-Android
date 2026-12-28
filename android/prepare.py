@@ -118,7 +118,7 @@ anchor_import = 'import { scrollTopForAnchor } from "./scroll-anchor.js";'
 if anchor_import not in list_source:
     if time_import not in list_source:
         raise RuntimeError("The Android message-list timestamp import anchor has changed")
-    list_source = list_source.replace(time_import, time_import + "\\n" + anchor_import, 1)
+    list_source = list_source.replace(time_import, time_import + "\n" + anchor_import, 1)
 
 item_count_marker = '  const itemCount = rendered.length + (hasStreaming ? 1 : 0);'
 anchor_refs = """  const renderedRef = useRef(rendered);
@@ -130,7 +130,7 @@ anchor_refs = """  const renderedRef = useRef(rendered);
 if "const anchorRef = useRef(null);" not in list_source:
     if item_count_marker not in list_source:
         raise RuntimeError("The Android message-list item count anchor has changed")
-    list_source = list_source.replace(item_count_marker, item_count_marker + "\\n" + anchor_refs.rstrip(), 1)
+    list_source = list_source.replace(item_count_marker, item_count_marker + "\n" + anchor_refs.rstrip(), 1)
 
 conversation_reset = """    stickToBottom.current = true;
     const element = viewportRef.current;"""
