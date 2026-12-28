@@ -1,0 +1,49 @@
+name: tmp claude3 edits
+on:
+  push:
+    paths: ['.github/workflows/tmp-claude3.yml']
+permissions:
+  contents: write
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib, re
+          def edit(path, old, new, count=1):
+              p = pathlib.Path(path)
+              s = p.read_text()
+              assert old in s, (path, old)
+              p.write_text(s.replace(old, new, count))
+          kt = "android/KiraNative.kt"
+          edit(kt, "import android.widget.Toast\n", "import android.widget.Toast\nimport androidx.core.graphics.Insets\nimport androidx.core.view.ViewCompat\nimport androidx.core.view.WindowInsetsCompat\n")
+          edit(kt, "    super.onCreate(savedInstanceState)\n    val wanted",
+              "    super.onCreate(savedInstanceState)\n"
+              "    // Keep the page above the keyboard so the composer and bottom tabs stay reachable.\n"
+              "    ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { view, insets ->\n"
+              "      view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)\n"
+              "      WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()\n"
+              "    }\n"
+              "    val wanted")
+          edit(kt, "  private var lastCameraFrameAt = 0L\n", "  private var lastCameraFrameAt = 0L\n  private var speechLanguage = \"\"\n")
+          edit(kt, "\"start\" -> beginSpeech(languageTag)", "\"start\" -> { speechLanguage = languageTag; beginSpeech(languageTag) }")
+          edit(kt, "beginSpeech(Locale.getDefault().toLanguageTag())", "beginSpeech(speechLanguage)")
+          css = "ui/src/android.css"
+          edit(css, "@media(max-width:760px){", "@media(max-width:760px),(max-height:520px){", -1)
+          edit(css, "@media (max-width:760px) {", "@media (max-width:760px),(max-height:520px) {", -1)
+          bug = pathlib.Path("Bugsbunny.md")
+          s = re.sub(r"(\| BUG-00[23489] \| \w+ \| )\[ \]", r"\1[~]", bug.read_text())
+          s += ("\n## گزارش 2026-12-29 — Claude 3 (منتظر تست روی گوشی)\n\n"
+                "- BUG-002: Chat وسط نوار، دکمهٔ گفتگوها بالا چپ، دارک مد بالای لیست گفتگو. Ready/Search/Filter طبق پیام خود مالک بالا راست ماند.\n"
+                "- BUG-003: ارتفاع کیبورد در KiraActivity از پایین صفحه کم می‌شود.\n"
+                "- BUG-004: با باز شدن کیبورد انتهای گفتگو دنبال می‌شود و دکمهٔ برگشت به انتها اضافه شد.\n"
+                "- BUG-008 / BUG-009: علت کار نکردن: رویدادهای native روی window بودند و کد روی document گوش می‌داد (رله در android/fixes.js). نگه داشتن دکمهٔ میکروفن = لغو.\n"
+                "- APK کم‌حجم: release با تگ android-small.\n")
+          bug.write_text(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "fix(android): BUG-003 keyboard insets, BUG-008 speech language, landscape layout (Claude 3)"
+          git pull -q --rebase && git push -q
