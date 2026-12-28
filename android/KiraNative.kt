@@ -655,12 +655,13 @@ class KiraService : Service() {
   }
 
   private var island: LinearLayout? = null
+  private var islandParams: WindowManager.LayoutParams? = null
   private var label: TextView? = null
   private var mark: View? = null
   private var liveMode = false
   private val main = Handler(Looper.getMainLooper())
   private val clearText = Runnable { latest = ""; removeMark(); render() }
-  private val clearMark = Runnable { removeMark() }
+  private val clearMark = Runnable { removeMark(); positionIsland(null) }
   private val stopTransient = Runnable { if (!liveMode) stopSelf() }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -783,6 +784,7 @@ class KiraService : Service() {
     if (island == null) addIsland()
     label?.text = latest
     label?.visibility = if (latest.isEmpty()) View.GONE else View.VISIBLE
+    if (mark == null) positionIsland(null)
   }
 
   private fun addIsland() {
@@ -811,7 +813,11 @@ class KiraService : Service() {
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
       PixelFormat.TRANSLUCENT,
     )
-    params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+    params.gravity = Gravity.TOP or Gravity.LEFT
+    val screen = DisplayMetrics()
+    @Suppress("DEPRECATION")
+    getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(screen)
+    params.x = (screen.widthPixels - (58 * dp).toInt()).coerceAtLeast(0) / 2
     params.y = (32 * dp).toInt()
     val attached = runCatching {
       getSystemService(WindowManager::class.java).addView(row, params)
@@ -820,7 +826,35 @@ class KiraService : Service() {
     }.isSuccess
     if (!attached) return
     island = row
+    islandParams = params
     label = text
+    positionIsland(null)
+  }
+
+  private fun positionIsland(spot: IntArray?) {
+    val view = island ?: return
+    val params = islandParams ?: return
+    view.post {
+      if (island !== view) return@post
+      val metrics = DisplayMetrics()
+      @Suppress("DEPRECATION")
+      getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(metrics)
+      if (metrics.widthPixels <= 0 || metrics.heightPixels <= 0) return@post
+      val width = view.width.takeIf { it > 0 } ?: (58 * resources.displayMetrics.density).toInt()
+      val height = view.height.takeIf { it > 0 } ?: (42 * resources.displayMetrics.density).toInt()
+      val centerX = if (spot == null) metrics.widthPixels / 2 else
+        (spot[0] + spot[2]) * metrics.widthPixels / 2000
+      val centerY = if (spot == null) 0 else
+        (spot[1] + spot[3]) * metrics.heightPixels / 2000
+      val gap = (24 * resources.displayMetrics.density).toInt()
+      params.gravity = Gravity.TOP or Gravity.LEFT
+      params.x = (centerX - width / 2).coerceIn(0, (metrics.widthPixels - width).coerceAtLeast(0))
+      params.y = if (spot == null) (32 * resources.displayMetrics.density).toInt()
+        else if (centerY + gap + height <= metrics.heightPixels) centerY + gap
+        else (centerY - gap - height).coerceAtLeast(0)
+      runCatching { getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
+        .onFailure { report("overlay_error", "Android could not reposition the Island overlay.") }
+    }
   }
 
   private fun showMark(spot: IntArray) {
@@ -861,6 +895,7 @@ class KiraService : Service() {
     if (!added) return
     mark = view
     main.postDelayed(clearMark, 10_000L)
+    positionIsland(spot)
   }
 
   private fun removeMark() {
@@ -872,6 +907,7 @@ class KiraService : Service() {
   private fun removeIsland() {
     island?.let { view -> runCatching { getSystemService(WindowManager::class.java).removeView(view) } }
     island = null
+    islandParams = null
     label = null
   }
 
