@@ -28,7 +28,7 @@ if application is None:
     raise RuntimeError("AndroidManifest.xml has no application element")
 
 permissions = {
-    "RECORD_AUDIO",
+    "RECORD_AUDIO", "CAMERA",
     "MODIFY_AUDIO_SETTINGS",
     "FOREGROUND_SERVICE",
     "FOREGROUND_SERVICE_MICROPHONE",
@@ -40,6 +40,13 @@ existing_permissions = {
     item.get(android + "name", "")
     for item in root.findall("uses-permission")
 }
+camera_feature = root.find("uses-feature[@android:name='android.hardware.camera.any']", {"android": ANDROID_NS})
+if camera_feature is None:
+    ET.SubElement(root, "uses-feature", {
+        android + "name": "android.hardware.camera.any",
+        android + "required": "false",
+    })
+
 for permission in sorted(permissions - existing_permissions):
     ET.SubElement(root, "uses-permission", {android + "name": f"android.permission.{permission}"})
 

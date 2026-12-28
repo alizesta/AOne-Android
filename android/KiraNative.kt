@@ -16,18 +16,30 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraDevice
+import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.CameraMetadata
+import android.media.ImageFormat
+import android.media.ImageReader
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.text.TextUtils
 import android.util.DisplayMetrics
+import android.util.Base64
+import android.util.Size
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -43,6 +55,13 @@ import java.util.Locale
 abstract class KiraActivity : TauriActivity() {
   private var speechRecognizer: SpeechRecognizer? = null
   private var speechWebView: WebView? = null
+  private var cameraThread: HandlerThread? = null
+  private var cameraHandler: Handler? = null
+  private var cameraReader: ImageReader? = null
+  private var cameraDevice: CameraDevice? = null
+  private var cameraSession: CameraCaptureSession? = null
+  private var cameraActive = false
+  private var lastCameraFrameAt = 0L
 
   private val speechListener = object : RecognitionListener {
     override fun onReadyForSpeech(params: Bundle?) { dispatchSpeech("listening") }
@@ -88,6 +107,11 @@ abstract class KiraActivity : TauriActivity() {
       fun speech(action: String, languageTag: String) {
         runOnUiThread { handleSpeech(action, languageTag) }
       }
+      
+      @JavascriptInterface
+      fun camera(action: String) {
+        runOnUiThread { handleCamera(action) }
+      }
     }, "KiraAndroid")
   }
 
@@ -98,18 +122,28 @@ abstract class KiraActivity : TauriActivity() {
 
   override fun onStop() {
     stopSpeechWithoutEvent()
+    stopCamera("paused")
     super.onStop()
     KiraService.appAway(true)
   }
 
   override fun onDestroy() {
     stopSpeechWithoutEvent()
+    stopCamera(null)
     speechWebView = null
     super.onDestroy()
   }
 
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == CAMERA_PERMISSION_REQUEST) {
+      if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+        dispatchCamera("permission", "granted")
+      } else {
+        dispatchCamera("permission", "denied", "Camera permission was denied.")
+      }
+      return
+    }
     if (requestCode != SPEECH_PERMISSION_REQUEST) return
     if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
       beginSpeech(Locale.getDefault().toLanguageTag())
@@ -199,6 +233,227 @@ abstract class KiraActivity : TauriActivity() {
     }
   }
 
+  private fun handleCamera(action: String) {
+    when (action) {
+      "permission" -> requestCameraPermission()
+      "start" -> startCamera()
+      "stop" -> stopCamera("stopped")
+    }
+  }
+
+  private fun requestCameraPermission() {
+    if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+      dispatchCamera("error", "This device does not have a camera.")
+      return
+    }
+    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+      dispatchCamera("permission", "granted")
+      return
+    }
+    requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_PERMISSION_REQUEST)
+  }
+
+  private fun startCamera() {
+    if (cameraActive) {
+      dispatchCamera("started")
+      return
+    }
+    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+      dispatchCamera("error", "Camera permission is required.")
+      return
+    }
+    val manager = getSystemService(CameraManager::class.java)
+    val cameraId = runCatching {
+      val ids = manager.cameraIdList
+      ids.firstOrNull { id ->
+        manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) ==
+          CameraCharacteristics.LENS_FACING_BACK
+      } ?: ids.firstOrNull()
+    }.getOrNull()
+    if (cameraId == null) {
+      dispatchCamera("error", "No usable camera was found.")
+      return
+    }
+    val characteristics = runCatching { manager.getCameraCharacteristics(cameraId) }.getOrNull()
+    val map = characteristics?.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+    val size = map?.getOutputSizes(ImageFormat.JPEG)
+      ?.filter { it.width <= 640 && it.height <= 480 }
+      ?.maxByOrNull { it.width.toLong() * it.height.toLong() }
+      ?: map?.getOutputSizes(ImageFormat.JPEG)?.minByOrNull { it.width.toLong() * it.height.toLong() }
+    if (size == null) {
+      dispatchCamera("error", "The camera does not support JPEG capture.")
+      return
+    }
+
+    stopCamera(null)
+    val thread = HandlerThread("aone-android-camera").apply { start() }
+    val handler = Handler(thread.looper)
+    val reader = runCatching { ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 2) }
+      .getOrElse {
+        thread.quitSafely()
+        dispatchCamera("error", "The camera image reader could not be created.")
+        return
+      }
+    cameraThread = thread
+    cameraHandler = handler
+    cameraReader = reader
+    lastCameraFrameAt = 0L
+    reader.setOnImageAvailableListener({ source ->
+      val image = runCatching { source.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
+      try {
+        val buffer = image.planes.firstOrNull()?.buffer ?: return@setOnImageAvailableListener
+        if (buffer.remaining() > MAX_CAMERA_FRAME_BYTES) return@setOnImageAvailableListener
+        val bytes = ByteArray(buffer.remaining())
+        buffer.get(bytes)
+        val now = SystemClock.elapsedRealtime()
+        if (bytes.size >= 4 && now - lastCameraFrameAt >= CAMERA_FRAME_INTERVAL_MS) {
+          lastCameraFrameAt = now
+          dispatchCameraFrame(bytes)
+        }
+      } finally {
+        image.close()
+      }
+    }, handler)
+
+    runCatching {
+      manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
+        override fun onOpened(camera: CameraDevice) {
+          if (cameraThread !== thread || isFinishing || isDestroyed) {
+            camera.close()
+            return
+          }
+          cameraDevice = camera
+          val surface = reader.surface
+          runCatching {
+            camera.createCaptureSession(listOf(surface), object : CameraCaptureSession.StateCallback() {
+              override fun onConfigured(session: CameraCaptureSession) {
+                if (cameraDevice !== camera || cameraThread !== thread) {
+                  session.close()
+                  return
+                }
+                cameraSession = session
+                cameraActive = true
+                dispatchCamera("started")
+                scheduleCameraCapture(0L)
+              }
+
+              override fun onConfigureFailed(session: CameraCaptureSession) {
+                session.close()
+                dispatchCamera("error", "The camera capture session could not be configured.")
+                stopCamera(null)
+              }
+            }, handler)
+          }.onFailure {
+            dispatchCamera("error", "The camera capture session could not be created.")
+            stopCamera(null)
+          }
+        }
+
+        override fun onDisconnected(camera: CameraDevice) {
+          camera.close()
+          if (cameraDevice === camera) cameraDevice = null
+          dispatchCamera("error", "The camera was disconnected.")
+          stopCamera(null)
+        }
+
+        override fun onError(camera: CameraDevice, error: Int) {
+          camera.close()
+          if (cameraDevice === camera) cameraDevice = null
+          dispatchCamera("error", "The camera failed (code $error).")
+          stopCamera(null)
+        }
+      }, handler)
+    }.onFailure {
+      dispatchCamera("error", "The camera could not be opened.")
+      stopCamera(null)
+    }
+  }
+
+  private val cameraCaptureTask = object : Runnable {
+    override fun run() {
+      val session = cameraSession ?: return
+      val camera = cameraDevice ?: return
+      val handler = cameraHandler ?: return
+      val request = runCatching {
+        camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
+          addTarget(cameraReader?.surface ?: return)
+          set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+          set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+          set(CaptureRequest.JPEG_QUALITY, 78.toByte())
+        }.build()
+      }.getOrNull()
+      if (request == null) {
+        dispatchCamera("error", "A camera frame could not be prepared.")
+        stopCamera(null)
+        return
+      }
+      runCatching {
+        session.capture(request, object : CameraCaptureSession.CaptureCallback() {
+          override fun onCaptureCompleted(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            result: TotalCaptureResult
+          ) {
+            scheduleCameraCapture(CAMERA_FRAME_INTERVAL_MS)
+          }
+
+          override fun onCaptureFailed(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            failure: CameraCaptureSession.CaptureFailure
+          ) {
+            scheduleCameraCapture(CAMERA_RETRY_INTERVAL_MS)
+          }
+        }, handler)
+      }.onFailure {
+        dispatchCamera("error", "The camera frame request failed.")
+        stopCamera(null)
+      }
+    }
+  }
+
+  private fun scheduleCameraCapture(delayMs: Long) {
+    val handler = cameraHandler ?: return
+    if (!cameraActive) return
+    handler.removeCallbacks(cameraCaptureTask)
+    handler.postDelayed(cameraCaptureTask, delayMs)
+  }
+
+  private fun stopCamera(event: String?) {
+    val wasActive = cameraActive || cameraDevice != null || cameraSession != null || cameraReader != null
+    cameraActive = false
+    cameraHandler?.removeCallbacks(cameraCaptureTask)
+    cameraSession?.let { session ->
+      runCatching { session.stopRepeating() }
+      runCatching { session.close() }
+    }
+    cameraSession = null
+    cameraDevice?.let { camera -> runCatching { camera.close() } }
+    cameraDevice = null
+    cameraReader?.let { reader -> runCatching { reader.close() } }
+    cameraReader = null
+    cameraHandler = null
+    cameraThread?.let { thread -> runCatching { thread.quitSafely() } }
+    cameraThread = null
+    if (wasActive && event != null) dispatchCamera(event)
+  }
+
+  private fun dispatchCameraFrame(bytes: ByteArray) {
+    if (!cameraActive || bytes.size > MAX_CAMERA_FRAME_BYTES) return
+    val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+    dispatchCamera("frame", b64 = encoded)
+  }
+
+  private fun dispatchCamera(type: String, text: String = "", b64: String = "") {
+    val payload = "{type:${JSONObject.quote(type)},text:${JSONObject.quote(text)},b64:${JSONObject.quote(b64)}}"
+    runOnUiThread {
+      speechWebView?.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('aone-android-camera',{detail:$payload}))",
+        null
+      )
+    }
+  }
+
   private fun setLive(on: Boolean) {
     val service = Intent(this, KiraService::class.java)
     if (!on) {
@@ -220,6 +475,10 @@ abstract class KiraActivity : TauriActivity() {
 
   private companion object {
     const val SPEECH_PERMISSION_REQUEST = 72
+    const val CAMERA_PERMISSION_REQUEST = 73
+    const val MAX_CAMERA_FRAME_BYTES = 4 * 1024 * 1024
+    const val CAMERA_FRAME_INTERVAL_MS = 2_000L
+    const val CAMERA_RETRY_INTERVAL_MS = 4_000L
   }
 }
 
