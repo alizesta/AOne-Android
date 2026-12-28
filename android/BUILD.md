@@ -1,45 +1,45 @@
-# Android APK build: cancelled (upstream 1ca339c, source c7aa879)
+# Android APK build: cancelled (upstream 1ca339c, source b7c07d3)
 
 ```
 ---
-[1m[92m  Downloaded[0m rustls v0.23.49
-[1m[92m  Downloaded[0m syn v3.0.10
-[1m[92m  Downloaded[0m jiff-core v0.1.8
-[1m[92m  Downloaded[0m idna v1.1.0
-[1m[92m  Downloaded[0m jiff-core v1.1.1
-[1m[92m  Downloaded[0m tauri-plugin-notification v2.2.3
-[1m[92m  Downloaded[0m gio v0.18.4
-[1m[92m  Downloaded[0m icu_properties v2.4.0
-[1m[92m  Downloaded[0m icu_properties_data v2.4.0
-[1m[92m  Downloaded[0m petgraph v0.8.3
-[1m[92m  Downloaded[0m rustix v1.1.6
-[1m[92m  Downloaded[0m tao v0.34.8
-[1m[92m  Downloaded[0m webpki-roots v1.0.12
-[1m[92m  Downloaded[0m brotli v8.0.4
-[1m[92m  Downloaded[0m glib v0.18.5
-[1m[92m  Downloaded[0m zerocopy v0.8.66
-[1m[92m  Downloaded[0m syn v1.0.109
-[1m[92m  Downloaded[0m jiff v0.2.46
-[1m[92m  Downloaded[0m image v0.25.10
-[1m[92m  Downloaded[0m tauri v2.8.0
-[1m[92m  Downloaded[0m syn v2.0.119
-[1m[92m  Downloaded[0m jiff v1.1.1
-[1m[92m  Downloaded[0m tracing v0.1.44
-[1m[92m  Downloaded[0m linux-raw-sys v0.12.1
-[1m[92m  Downloaded[0m zbus v6.6.0
-[1m[92m  Downloaded[0m icu_normalizer v2.4.0
-[1m[92m  Downloaded[0m regex-automata v0.4.19
-[1m[92m  Downloaded[0m zruntime v0.2.5
-[1m[92m  Downloaded[0m libc v0.2.191
-[1m[92m  Downloaded[0m pxfm v0.2.1
-[1m[92m  Downloaded[0m tokio v1.54.2
-[1m[92m  Downloaded[0m ring v0.17.14
-[1m[92m  Downloaded[0m libsqlite3-sys v0.30.1
-[1m[92m  Downloaded[0m tauri-utils v2.7.0
-[1m[92m  Downloaded[0m tauri-plugin v2.4.0
-[1m[92m   Compiling[0m proc-macro2 v1.0.107
-[1m[92m   Compiling[0m unicode-ident v1.0.27
-[1m[92m   Compiling[0m quote v1.0.47
-[1m[92m   Compiling[0m libc v0.2.191
-[1m[92m   Compiling[0m zerocopy v0.8.66
+[1m[94m800[0m [1m[94m|[0m fn append_png_chunk(
+    [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: function `encode_png_bgra` is never used[0m
+   [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/capture.rs:858:4
+    [1m[94m|[0m
+[1m[94m858[0m [1m[94m|[0m fn encode_png_bgra(
+    [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: function `capture_approved_foreground_window` is never used[0m
+    [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/capture.rs:1028:4
+     [1m[94m|[0m
+[1m[94m1028[0m [1m[94m|[0m fn capture_approved_foreground_window(
+     [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: function `wipe_credential_blob` is never used[0m
+  [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/credential_vault.rs:17:4
+   [1m[94m|[0m
+[1m[94m17[0m [1m[94m|[0m fn wipe_credential_blob(bytes: &mut [u8]) {
+   [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: function `map_secret_buffer_error` is never used[0m
+  [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/credential_vault.rs:21:4
+   [1m[94m|[0m
+[1m[94m21[0m [1m[94m|[0m fn map_secret_buffer_error(error: SecretBufferError) -> CredentialVaultError {
+   [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m: `aone-host` (lib) generated 6 warnings
+[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 2m 38s
+        Info symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libdl.so"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "liblog.so"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libm.so"
+        Info "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libc.so"
+        Info symlink at "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a/libkira_mobile.so" points to "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so"
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/buildSrc/src/main/java/com/kira/app/kotlin/BuildTask.kt:37:17 'exec(Action<in ExecSpec!>): ExecResult' is deprecated. Deprecated in Java
 ```
