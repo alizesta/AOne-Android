@@ -63,6 +63,7 @@ jobs:
             rustup target add aarch64-linux-android
             export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
             python3 -m py_compile android/prepare.py android/native.py
+            node --input-type=module --check < android/android-speech.js
             python3 android/prepare.py
             cd ui
             npm ci --no-audit --no-fund

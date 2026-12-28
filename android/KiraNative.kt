@@ -23,6 +23,9 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.text.TextUtils
 import android.util.DisplayMetrics
 import android.view.Gravity
@@ -33,9 +36,37 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
+import java.util.Locale
 
-/** MainActivity extends this: mic permission, and the bridge the UI reports Live through. */
+/** MainActivity extends this: permissions and the bridge used by the Android UI. */
 abstract class KiraActivity : TauriActivity() {
+  private var speechRecognizer: SpeechRecognizer? = null
+  private var speechWebView: WebView? = null
+
+  private val speechListener = object : RecognitionListener {
+    override fun onReadyForSpeech(params: Bundle?) { dispatchSpeech("listening") }
+    override fun onBeginningOfSpeech() { dispatchSpeech("listening") }
+    override fun onRmsChanged(rmsdB: Float) {}
+    override fun onBufferReceived(buffer: ByteArray?) {}
+    override fun onEndOfSpeech() { dispatchSpeech("processing") }
+    override fun onError(error: Int) {
+      releaseSpeechRecognizer()
+      dispatchSpeech("error", speechError(error))
+    }
+    override fun onResults(results: Bundle?) {
+      val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+      releaseSpeechRecognizer()
+      if (text.isBlank()) dispatchSpeech("error", "No speech was recognized.")
+      else dispatchSpeech("result", text)
+    }
+    override fun onPartialResults(partialResults: Bundle?) {
+      val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+      if (text.isNotBlank()) dispatchSpeech("partial", text)
+    }
+    override fun onEvent(eventType: Int, params: Bundle?) {}
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -45,12 +76,18 @@ abstract class KiraActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    speechWebView = webView
     webView.addJavascriptInterface(object {
       @JavascriptInterface
       fun live(on: Boolean) { runOnUiThread { setLive(on) } }
 
       @JavascriptInterface
       fun reply(text: String) { runOnUiThread { KiraService.reply(text) } }
+
+      @JavascriptInterface
+      fun speech(action: String, languageTag: String) {
+        runOnUiThread { handleSpeech(action, languageTag) }
+      }
     }, "KiraAndroid")
   }
 
@@ -60,8 +97,106 @@ abstract class KiraActivity : TauriActivity() {
   }
 
   override fun onStop() {
+    stopSpeechWithoutEvent()
     super.onStop()
     KiraService.appAway(true)
+  }
+
+  override fun onDestroy() {
+    stopSpeechWithoutEvent()
+    speechWebView = null
+    super.onDestroy()
+  }
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != SPEECH_PERMISSION_REQUEST) return
+    if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+      beginSpeech(Locale.getDefault().toLanguageTag())
+    } else {
+      dispatchSpeech("error", "Microphone permission was denied.")
+    }
+  }
+
+  private fun handleSpeech(action: String, languageTag: String) {
+    when (action) {
+      "start" -> beginSpeech(languageTag)
+      "stop" -> {
+        val recognizer = speechRecognizer
+        if (recognizer == null) dispatchSpeech("error", "Speech recognition is not active.")
+        else runCatching { recognizer.stopListening() }
+          .onFailure { dispatchSpeech("error", "Speech recognition could not be stopped.") }
+      }
+      "cancel" -> {
+        stopSpeechWithoutEvent()
+        dispatchSpeech("cancelled")
+      }
+    }
+  }
+
+  private fun beginSpeech(languageTag: String) {
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+      requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), SPEECH_PERMISSION_REQUEST)
+      return
+    }
+    if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+      dispatchSpeech("error", "Speech recognition is not available on this device.")
+      return
+    }
+    releaseSpeechRecognizer()
+    val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(this) }.getOrElse {
+      dispatchSpeech("error", "Speech recognition could not be started.")
+      return
+    }
+    speechRecognizer = recognizer
+    recognizer.setRecognitionListener(speechListener)
+    val locale = languageTag.takeIf { it.isNotBlank() } ?: Locale.getDefault().toLanguageTag()
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+      putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+      putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+    }
+    runCatching { recognizer.startListening(intent) }.onFailure {
+      releaseSpeechRecognizer()
+      dispatchSpeech("error", "Speech recognition could not be started.")
+    }
+  }
+
+  private fun releaseSpeechRecognizer() {
+    val recognizer = speechRecognizer ?: return
+    speechRecognizer = null
+    runCatching { recognizer.destroy() }
+  }
+
+  private fun stopSpeechWithoutEvent() {
+    val recognizer = speechRecognizer ?: return
+    speechRecognizer = null
+    runCatching { recognizer.cancel() }
+    runCatching { recognizer.destroy() }
+  }
+
+  private fun speechError(error: Int): String = when (error) {
+    SpeechRecognizer.ERROR_AUDIO -> "The microphone input failed."
+    SpeechRecognizer.ERROR_CLIENT -> "Speech recognition was cancelled."
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "The speech service could not reach the network."
+    SpeechRecognizer.ERROR_NO_MATCH -> "No speech was recognized."
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The speech service is busy."
+    SpeechRecognizer.ERROR_SERVER -> "The speech service failed."
+    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech was detected."
+    else -> "Speech recognition failed (code $error)."
+  }
+
+  private fun dispatchSpeech(type: String, text: String = "") {
+    val payload = "{type:${JSONObject.quote(type)},text:${JSONObject.quote(text)}}"
+    runOnUiThread {
+      speechWebView?.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('aone-android-speech',{detail:$payload}))",
+        null
+      )
+    }
   }
 
   private fun setLive(on: Boolean) {
@@ -72,15 +207,19 @@ abstract class KiraActivity : TauriActivity() {
     }
     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
     runCatching { startForegroundService(service) }
-    askForOverlayOnce()
+    askForOverlayPermission()
   }
 
-  private fun askForOverlayOnce() {
-    val prefs = getSharedPreferences("kira_native", MODE_PRIVATE)
-    if (Settings.canDrawOverlays(this) || prefs.getBoolean("overlayAsked", false)) return
-    prefs.edit().putBoolean("overlayAsked", true).apply()
+  private fun askForOverlayPermission() {
+    if (Settings.canDrawOverlays(this)) return
     Toast.makeText(this, "برای آیلند، «نمایش روی برنامه‌های دیگر» را روشن کنید", Toast.LENGTH_LONG).show()
-    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+    runCatching {
+      startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+    }
+  }
+
+  private companion object {
+    const val SPEECH_PERMISSION_REQUEST = 72
   }
 }
 
@@ -234,19 +373,20 @@ class KiraService : Service() {
     }
     // Android 12+ blocks touches under a more opaque overlay.
     params.alpha = 0.8f
-    windows.addView(view, params)
+    val added = runCatching { windows.addView(view, params) }.isSuccess
+    if (!added) return
     mark = view
     main.postDelayed(clearMark, 6000)
   }
 
   private fun removeMark() {
     main.removeCallbacks(clearMark)
-    mark?.let { getSystemService(WindowManager::class.java).removeView(it) }
+    mark?.let { view -> runCatching { getSystemService(WindowManager::class.java).removeView(view) } }
     mark = null
   }
 
   private fun removeIsland() {
-    island?.let { getSystemService(WindowManager::class.java).removeView(it) }
+    island?.let { view -> runCatching { getSystemService(WindowManager::class.java).removeView(view) } }
     island = null
     label = null
   }

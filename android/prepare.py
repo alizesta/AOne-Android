@@ -5,6 +5,26 @@ import re
 import shutil
 
 tauri = pathlib.Path("ui/src-tauri")
+# Install the Android-only speech bridge into the mirrored UI build, not the desktop source.
+speech_source = pathlib.Path("android/android-speech.js")
+speech_target = pathlib.Path("ui/src/android-speech.js")
+shutil.copy(speech_source, speech_target)
+entry = pathlib.Path("ui/src/main.jsx")
+entry_source = entry.read_text()
+speech_import = 'import { installAndroidSpeech } from "./android-speech.js";'
+mobile_import = 'import { installMobileShell } from "./mobile.js";'
+if speech_import not in entry_source:
+    if mobile_import not in entry_source:
+        raise RuntimeError("The Android UI entry no longer imports installMobileShell")
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + speech_import, 1)
+speech_call = "  installAndroidSpeech();"
+mobile_call = "  installMobileShell();"
+if speech_call not in entry_source:
+    if mobile_call not in entry_source:
+        raise RuntimeError("The Android UI entry no longer installs the mobile shell")
+    entry_source = entry_source.replace(mobile_call, mobile_call + "\\n" + speech_call, 1)
+entry.write_text(entry_source)
+
 shutil.copy("android/lib.rs", tauri / "src/lib.rs")
 shutil.copy("android/keystore.rs", tauri / "src/keystore.rs")
 
