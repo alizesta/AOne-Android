@@ -129,6 +129,11 @@ export function installAndroidFixes(doc = document) {
           event.preventDefault();
           event.stopPropagation();
           target.click();
+          for (const tab of Array.from(tabBar.querySelectorAll("[data-android-tab-id]"))) {
+            const selected = tab.dataset.androidTabId === id;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+          }
         }
       }, true);
       tabBar.addEventListener("keydown", event => {
@@ -137,7 +142,7 @@ export function installAndroidFixes(doc = document) {
         if (!tabs.length) return;
         const current = tabs.indexOf(event.target?.closest?.("[data-android-tab-id]"));
         if (current < 0) return;
-        const rtl = root.dir === "rtl";
+        const rtl = tabBar.closest("[dir]")?.getAttribute("dir") === "rtl";
         const forward = (event.key === "ArrowRight") !== rtl;
         const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
           : (current + (forward ? 1 : -1) + tabs.length) % tabs.length;
