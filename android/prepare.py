@@ -5,6 +5,15 @@ import re
 import shutil
 
 tauri = pathlib.Path("ui/src-tauri")
+# Install Android-only UI overlays into the generated build, never into desktop source.
+fixes_source = pathlib.Path("android/fixes.js")
+fixes_target = pathlib.Path("ui/src/android-fixes.js")
+shutil.copy(fixes_source, fixes_target)
+fixes_text = fixes_target.read_text()
+fixes_text = fixes_text.replace('import "./fixes.css";', 'import "./android-fixes.css";', 1)
+fixes_target.write_text(fixes_text)
+shutil.copy("android/fixes.css", "ui/src/android-fixes.css")
+
 # Install the Android-only speech bridge into the mirrored UI build, not the desktop source.
 speech_source = pathlib.Path("android/android-speech.js")
 speech_target = pathlib.Path("ui/src/android-speech.js")
@@ -13,12 +22,27 @@ entry = pathlib.Path("ui/src/main.jsx")
 entry_source = entry.read_text()
 speech_import = 'import { installAndroidSpeech } from "./android-speech.js";'
 mobile_import = 'import { installMobileShell } from "./mobile.js";'
+fixes_css_import = 'import "./android-fixes.css";'
+fixes_import = 'import { installAndroidFixes } from "./android-fixes.js";'
+if fixes_css_import not in entry_source:
+    if mobile_import not in entry_source:
+        raise RuntimeError("The Android UI entry no longer imports installMobileShell")
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + fixes_css_import, 1)
+if fixes_import not in entry_source:
+    if mobile_import not in entry_source:
+        raise RuntimeError("The Android UI entry no longer imports installMobileShell")
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\\n" + fixes_import, 1)
 if speech_import not in entry_source:
     if mobile_import not in entry_source:
         raise RuntimeError("The Android UI entry no longer imports installMobileShell")
     entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + speech_import, 1)
 speech_call = "  installAndroidSpeech();"
 mobile_call = "  installMobileShell();"
+fixes_call = "  installAndroidFixes();"
+if fixes_call not in entry_source:
+    if mobile_call not in entry_source:
+        raise RuntimeError("The Android UI entry no longer installs the mobile shell")
+    entry_source = entry_source.replace(mobile_call, mobile_call + "\\n" + fixes_call, 1)
 if speech_call not in entry_source:
     if mobile_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
