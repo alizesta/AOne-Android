@@ -117,14 +117,7 @@ abstract class KiraActivity : TauriActivity() {
       fun live(on: Boolean) { runOnUiThread { setLive(on) } }
 
       @JavascriptInterface
-      fun reply(text: String) {
-        runOnUiThread {
-          if (KiraService.overlayPermissionMissing(this@KiraActivity)) {
-            Toast.makeText(this@KiraActivity, "برای نمایش آیلند، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.", Toast.LENGTH_LONG).show()
-          }
-          KiraService.reply(text, this@KiraActivity)
-        }
-      }
+      fun reply(text: String) { runOnUiThread { KiraService.reply(text, this@KiraActivity) } }
 
       @JavascriptInterface
       fun prepareIsland() { runOnUiThread { KiraService.prepare(this@KiraActivity) } }
@@ -544,7 +537,6 @@ abstract class KiraActivity : TauriActivity() {
     if (overlaySettingsOpen) return
     overlaySettingsOpen = true
     dispatchLive("permission_required", "Allow Avan to display over other apps to show Island Mode.")
-    Toast.makeText(this, "برای آیلند، «نمایش روی برنامه‌های دیگر» را روشن کنید", Toast.LENGTH_LONG).show()
     runCatching {
       startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
     }.onFailure {
@@ -560,8 +552,8 @@ abstract class KiraActivity : TauriActivity() {
         "window.dispatchEvent(new CustomEvent('aone-android-live',{detail:" + payload + "}))",
         null
       )
-      if (type == "error" || type == "overlay_error") {
-        Toast.makeText(this, text.ifBlank { "Island Mode failed." }, Toast.LENGTH_LONG).show()
+      if (type == "error" || type == "overlay_error" || type == "permission_required" || type == "permission_denied") {
+        Toast.makeText(this, text.ifBlank { "Island Mode needs an Android permission." }, Toast.LENGTH_LONG).show()
       }
     }
   }
@@ -640,15 +632,12 @@ class KiraService : Service() {
     }
 
     fun overlayPermissionChanged(granted: Boolean) {
+      current?.overlayPermissionWarningShown = !granted
       current?.render()
       if (!granted) report("permission_denied", "Island overlay permission is not enabled.")
     }
 
-    fun overlayPermissionMissing(context: Context): Boolean {
-      return away && Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(context)
-    }
-
-    fun appAway(value: Boolean) {
+remove missing helper    fun appAway(value: Boolean) {
       away = value
       current?.render()
     }
@@ -659,6 +648,7 @@ class KiraService : Service() {
   private var label: TextView? = null
   private var mark: View? = null
   private var pendingMark: IntArray? = null
+  private var overlayPermissionWarningShown = false
   private var liveMode = false
   private val main = Handler(Looper.getMainLooper())
   private val clearText = Runnable { latest = ""; pendingMark = null; removeMark(); render() }
@@ -789,11 +779,21 @@ class KiraService : Service() {
   }
 
   private fun render() {
-    if (!away || (!liveMode && latest.isBlank()) || (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) {
+    if (!away || (!liveMode && latest.isBlank())) {
       removeIsland()
       removeMark()
       return
     }
+    if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+      removeIsland()
+      removeMark()
+      if (!overlayPermissionWarningShown) {
+        overlayPermissionWarningShown = true
+        report("permission_required", "برای نمایش آیلند، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.")
+      }
+      return
+    }
+    overlayPermissionWarningShown = false
     if (island == null) addIsland()
     label?.text = latest
     label?.visibility = if (latest.isEmpty()) View.GONE else View.VISIBLE
