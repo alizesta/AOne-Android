@@ -269,10 +269,6 @@ function AppContent() {
             <GlassSegmented label={fa ? "زبان" : "Language"} value={locale} options={[{ value: "fa", label: "فارسی" }, { value: "en", label: "English" }]} onChange={changeLocale} />
             <GlassSegmented label={fa ? "اندازه متن" : "Text size"} value={String(fontScale)} options={fontScaleOptions} onChange={value => changeFontScale(Number(value))} />
           </div>}
-          <div className="aone-settings-memory">
-            <button type="button" onClick={() => navigate("memories")}><Icon name="memories" /><span>{fa ? "حافظه" : "Memories"}</span></button>
-            <button type="button" onClick={() => navigate("voice")}><Icon name="voice" /><span>{fa ? "صدا" : "Voice"}</span></button>
-          </div>
           <SettingsPage lang={locale} /></div></Suspense> :
         activePage === "voice" ? <Suspense fallback={<PageLoading fa={fa} />}><VoicePage /></Suspense> :
         <main className="preview-page" role="alert">{fa ? "این مسیر در پوسته ثبت نشده است." : "This route is not registered in the desktop shell."}</main>}
