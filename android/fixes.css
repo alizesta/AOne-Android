@@ -6,3 +6,18 @@ html.aone-android .aone-app .aone-side.nav>button:is(.aone-theme-toggle,.aone-mo
 html.aone-android .aone-android-menu:not([hidden]){display:grid!important;place-items:center;position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 10px);left:16px;width:40px;height:40px;padding:0;border:1px solid rgba(194,46,83,.4);border-radius:50%;font-size:20px;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
 html.aone-android.aone-drawer .aone-android-theme{display:grid!important;place-items:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;max-height:40px;padding:0;margin:0 0 10px auto;border:1px solid rgba(194,46,83,.5);border-radius:50%;font-size:20px;line-height:1;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
 }
+
+/* Chat header: Avan's live mood replaces the greeting; status and tools stay top-left. */
+@media(max-width:760px),(max-height:520px){
+  html.aone-android .aone-app .aone-chat-header{display:block!important;flex:0 0 auto!important;padding:8px 10px 2px!important;margin:0!important}
+  html.aone-android .aone-app .aone-chat-header .aone-mood-card{display:block;width:100%;box-sizing:border-box;margin:0;padding:4px 10px!important;border-radius:18px}
+  html.aone-android .aone-app .aone-chat-header .aone-mood-card header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  html.aone-android .aone-app .aone-chat-header .aone-mood-card .aone-mood-string{display:block;width:100%;height:34px}
+  html.aone-android .aone-app .aone-chat-toolbar{justify-content:flex-start!important;align-self:flex-start;width:auto!important;margin:0 8px 6px!important;gap:2px!important}
+  html.aone-android .aone-app .aone-chat-toolbar .aone-ready{order:0}
+  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="فیلتر فرستنده"],
+  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="Filter by sender"]{order:1}
+  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="جستجو"],
+  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="Search"]{order:2}
+  html.aone-android .aone-app .aone-chat-toolbar{min-height:34px!important}
+}
