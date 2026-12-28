@@ -1573,7 +1573,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
           if (event.target.scrollTop < 60 && hasMoreMessages && !loadingOlderMessages) void loadOlderMessages();
         }}>
           <header className="aone-chat-header">
-      
+            <MoodCard fa={fa} call={call} characterId={activeCharacterId} busy={isBusy} />
           </header>
           <div className="aone-chat-toolbar">
             <span className="aone-today">{fa ? "امروز" : "Today"}</span>
@@ -1685,7 +1685,6 @@ export default function ChatWorkspace({ locale = "fa" }) {
             onClick={() => void toggleEye()}><Icon name="eye" /><span>Eye Vision</span></button>
         </div>
       </GlassSurface>
-      <MoodCard fa={fa} call={call} characterId={activeCharacterId} busy={isBusy} />
     </aside>
     <Dialog open={Boolean(renameTarget)} title={text.renameTitle} dir={fa ? "rtl" : "ltr"}
       onClose={closeRenameDialog}
