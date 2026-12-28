@@ -34,11 +34,11 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           mkdir -p android
           set +e
-          (cd rust && cargo ndk -t arm64-v8a check --locked -p kira-host --lib --keep-going) > /tmp/probe.log 2>&1
+          (cd rust && cargo ndk -t arm64-v8a check --locked -p aone-host --lib --keep-going) > /tmp/probe.log 2>&1
           code=$?
           set -e
           {
-            echo "# Android probe (kira-host, aarch64)"
+            echo "# Android probe (aone-host, aarch64)"
             echo
             echo "Upstream $(cat UPSTREAM), exit code $code."
             echo

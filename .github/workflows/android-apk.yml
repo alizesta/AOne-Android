@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +53,8 @@ jobs:
       - name: Build
         id: build
         if: steps.sync.outputs.skip != 'true'
+        env:
+          ANDROID_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -o pipefail
           {
@@ -59,6 +62,7 @@ jobs:
             [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             rustup target add aarch64-linux-android
             export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+            python3 -m py_compile android/prepare.py android/native.py
             python3 android/prepare.py
             cd ui
             npm ci --no-audit --no-fund
@@ -68,15 +72,60 @@ jobs:
             npx tauri icon "$(ls ../assets/*_icon.png | head -1)"
             npx tauri android build --apk --debug --target aarch64
           } 2>&1 | tee /tmp/build.log
+      - name: Persist signing key
+        if: always() && steps.sync.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+      - name: Verify upgrade-safe APK metadata
+        id: verify
+        if: success() && steps.sync.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
+          test -n "$apk"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          metadata=$("$tools/aapt" dump badging "$apk" | head -n 1)
+          package=$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
+          version_code=$(sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
+          test "$package" = "com.kira.app"
+          test -n "$version_code"
+          cert_output=$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)
+          cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
+          test -n "$cert"
+          previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
+          previous_code=$(sed -n 's/^Version code: //p' <<< "$previous_body" | head -n 1)
+          previous_cert=$(sed -n 's/^Certificate SHA-256: //p' <<< "$previous_body" | head -n 1 | tr '[:lower:]' '[:upper:]')
+          if [ -n "$previous_code" ] && [ "$version_code" -le "$previous_code" ]; then
+            echo "versionCode did not increase: $version_code <= $previous_code" >&2
+            exit 1
+          fi
+          if [ -n "$previous_cert" ] && [ "$cert" != "$previous_cert" ]; then
+            echo "APK signing certificate changed; refusing to publish an in-place upgrade." >&2
+            exit 1
+          fi
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "certificate=$cert" >> "$GITHUB_OUTPUT"
+          echo "APK package=$package versionCode=$version_code certificate=$cert"
       - name: Publish APK
         if: success() && steps.sync.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk=$(find ui/src-tauri/gen/android -name '*.apk' | head -1)
+          apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
           cp "$apk" Kira-debug.apk
-          gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest Kira-debug.apk --title "Kira Android (debug)" --notes "Automatic debug build from $(cat UPSTREAM)."
+          notes=$(printf 'Automatic Android debug build from %s.\\nPackage: %s\\nVersion code: %s\\nCertificate SHA-256: %s' "$(cat UPSTREAM)" "${{ steps.verify.outputs.package }}" "${{ steps.verify.outputs.version_code }}" "${{ steps.verify.outputs.certificate }}")
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest Kira-debug.apk --clobber
+            gh release edit android-latest --title "Kira Android (debug)" --notes "$notes"
+          else
+            gh release create android-latest Kira-debug.apk --title "Kira Android (debug)" --notes "$notes"
+          fi
       - name: Report
         if: always() && steps.sync.outputs.skip != 'true'
         run: |

@@ -1,52 +1,82 @@
-"""Add the phone-only parts (mic, background Live, floating island) to the generated Gradle project."""
+"""Patch the generated Tauri Android project with Kira's native runtime pieces."""
+import os
 import pathlib
 import re
 import shutil
+import time
+import xml.etree.ElementTree as ET
 
 here = pathlib.Path(__file__).resolve().parent
-main = here.parent / "ui/src-tauri/gen/android/app/src/main"
-
+app_dir = here.parent / "ui/src-tauri/gen/android/app"
+main = app_dir / "src/main"
 manifest = main / "AndroidManifest.xml"
-xml = manifest.read_text()
-if "KiraService" not in xml:
-    names = ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE",
-             "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "SYSTEM_ALERT_WINDOW", "POST_NOTIFICATIONS"]
-    perms = "".join(f'<uses-permission android:name="android.permission.{n}" />\n    ' for n in names)
-    service = ('    <service android:name=".KiraService" android:exported="false" '
-               'android:foregroundServiceType="microphone|mediaPlayback" />\n    </application>')
-    xml, count = re.subn(r"<application\b", lambda m: perms + m.group(0), xml, count=1)
-    assert count == 1 and "</application>" in xml, "unexpected AndroidManifest.xml"
-    manifest.write_text(xml.replace("</application>", service))
+
+ANDROID_NS = "http://schemas.android.com/apk/res/android"
+ET.register_namespace("android", ANDROID_NS)
+android = f"{{{ANDROID_NS}}}"
+
+tree = ET.parse(manifest)
+root = tree.getroot()
+application = root.find("application")
+if application is None:
+    raise RuntimeError("AndroidManifest.xml has no application element")
+
+permissions = {
+    "RECORD_AUDIO",
+    "MODIFY_AUDIO_SETTINGS",
+    "FOREGROUND_SERVICE",
+    "FOREGROUND_SERVICE_MICROPHONE",
+    "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "SYSTEM_ALERT_WINDOW",
+    "POST_NOTIFICATIONS",
+}
+existing_permissions = {
+    item.get(android + "name", "")
+    for item in root.findall("uses-permission")
+}
+for permission in sorted(permissions - existing_permissions):
+    ET.SubElement(root, "uses-permission", {android + "name": f"android.permission.{permission}"})
+
+service_name = ".KiraService"
+services = application.findall("service")
+if not any(item.get(android + "name") == service_name for item in services):
+    ET.SubElement(application, "service", {
+        android + "name": service_name,
+        android + "exported": "false",
+        android + "foregroundServiceType": "microphone|mediaPlayback",
+    })
+
+activities = [
+    item for item in application.findall("activity")
+    if item.get(android + "name", "").rsplit(".", 1)[-1] == "MainActivity"
+]
+if len(activities) != 1:
+    raise RuntimeError(f"Expected one MainActivity in AndroidManifest.xml, found {len(activities)}")
+activities[0].set(android + "windowSoftInputMode", "adjustResize")
+tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
 activity = next(main.rglob("MainActivity.kt"))
-source = activity.read_text()
+source = activity.read_text(encoding="utf-8")
 if "KiraActivity()" not in source:
-    source, count = re.subn(r"\bTauriActivity\(\)", "KiraActivity()", source)
-    assert count == 1, "MainActivity no longer extends TauriActivity"
-    activity.write_text(source)
-shutil.copy(here / "KiraNative.kt", activity.parent)
+    source, count = re.subn(r"\\bTauriActivity\\(\\)", "KiraActivity()", source, count=1)
+    if count != 1:
+        raise RuntimeError("MainActivity no longer extends TauriActivity")
+    activity.write_text(source, encoding="utf-8")
+shutil.copy(here / "KiraNative.kt", activity.parent / "KiraNative.kt")
 
-# The island's cat, same outline as the desktop one (CompanionWindow.jsx).
-STROKE = 'android:strokeColor="#e2839b" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"'
-FILL = 'android:fillColor="#e2839b"'
-paths = [
-    ("M3,11V3.6c0,-0.8 0.9,-1.1 1.4,-0.6L8.6,6.3c2.1,-0.6 4.7,-0.6 6.8,0L19.6,3c0.5,-0.5 1.4,-0.2 1.4,0.6V11c0,5.5 -3.8,9.6 -9,9.6S3,16.5 3,11z", STROKE),
-    ("M7.1,11.6a1.2,1.5 0,1 0,2.4 0a1.2,1.5 0,1 0,-2.4 0zM14.5,11.6a1.2,1.5 0,1 0,2.4 0a1.2,1.5 0,1 0,-2.4 0z", FILL),
-    ("M11.2,15.6h1.6l-0.8,0.9z", FILL),
-    ("M10.2,17.8c0.7,0.5 1.3,0.4 1.8,-0.2c0.5,0.6 1.1,0.7 1.8,0.2", STROKE),
-]
-drawable = main / "res/drawable"
-drawable.mkdir(parents=True, exist_ok=True)
-(drawable / "kira_cat.xml").write_text(
-    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="28dp" '
-    'android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">'
-    + "".join(f'<path android:pathData="{d}" {style} />' for d, style in paths) + "</vector>")
-
-native = activity.parent / "KiraNative.kt"
-code = native.read_text()
-anchor = "      getSystemService(WindowManager::class.java).addView(it, params)\n"
-assert anchor in code, "the island layout moved in KiraNative.kt"
-native.write_text(code.replace(anchor,
-    "      it.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.kira_cat, 0, 0, 0)\n"
-    "      it.compoundDrawablePadding = (10 * dp).toInt()\n"
-    "      it.gravity = Gravity.CENTER_VERTICAL\n" + anchor))
+# Every CI build gets a strictly increasing versionCode so Android can upgrade
+# the installed app without uninstalling it.
+gradle = app_dir / "build.gradle.kts"
+gradle_source = gradle.read_text(encoding="utf-8")
+pattern = re.compile(r"(?m)^(\\s*versionCode\\s*=\\s*)(\\d+)\\s*$")
+matches = list(pattern.finditer(gradle_source))
+if len(matches) != 1:
+    raise RuntimeError(f"Expected one versionCode in {gradle}, found {len(matches)}")
+current_code = int(matches[0].group(2))
+build_number = int(os.environ.get("ANDROID_BUILD_NUMBER", "0") or 0)
+version_code = max(int(time.time()) + build_number, current_code + 1)
+if version_code > 2_100_000_000:
+    raise RuntimeError(f"Android versionCode is out of range: {version_code}")
+gradle_source = pattern.sub(lambda match: f"{match.group(1)}{version_code}", gradle_source, count=1)
+gradle.write_text(gradle_source, encoding="utf-8")
+print(f"[Android] Manifest patched; versionCode={version_code}")
