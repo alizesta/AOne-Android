@@ -23,8 +23,84 @@ if speech_call not in entry_source:
     if mobile_call not in entry_source:
         raise RuntimeError("The Android UI entry no longer installs the mobile shell")
     entry_source = entry_source.replace(mobile_call, mobile_call + "\n" + speech_call, 1)
+# Add the Android-only camera bridge to the mirrored UI build, not upstream desktop source.
+vision_source = pathlib.Path("android/android-vision.js")
+vision_target = pathlib.Path("ui/src/android-vision.js")
+shutil.copy(vision_source, vision_target)
+vision_import = 'import { installAndroidVision } from "./android-vision.js";'
+if vision_import not in entry_source:
+    entry_source = entry_source.replace(mobile_import, mobile_import + "\n" + vision_import, 1)
+vision_call = "  installAndroidVision();"
+if vision_call not in entry_source:
+    entry_source = entry_source.replace(speech_call, speech_call + "\n" + vision_call, 1)
 entry.write_text(entry_source)
 
+# Patch only the generated Android UI bundle: the desktop source retains its screen-capture flow.
+chat_workspace = pathlib.Path("ui/src/chat/ChatWorkspace.jsx")
+chat_source = chat_workspace.read_text()
+toggle_anchor = "  const toggleEye = async () => {\n    if (liveBusy) return;"
+if "const toggleAndroidEye = async () => {" not in chat_source:
+    if toggle_anchor not in chat_source:
+        raise RuntimeError("The Android ChatWorkspace Eye toggle anchor has changed")
+    android_toggle = '''  useEffect(() => {
+    const paused = () => {
+      setEyeEnabled(false);
+      setCaptureAvailable(false);
+    };
+    window.addEventListener("aone-android-vision-paused", paused);
+    return () => window.removeEventListener("aone-android-vision-paused", paused);
+  }, []);
+
+  const toggleAndroidEye = async () => {
+    if (liveBusy) return;
+    setLiveBusy(true);
+    const id = activeCharacterRef.current;
+    const turningOn = !eyeEnabled;
+    let startedLive = false;
+    try {
+      if (turningOn) {
+        await window.aoneAndroidVision.requestPermission();
+        await call("vision.set_eye_enabled", { enabled: true, user_confirmed: true }, id);
+        if (!liveActive) {
+          startedLive = true;
+          await startLive(id, { requireGeminiLive: true });
+        } else {
+          await waitForLiveReady(id);
+        }
+        await call("vision.start_live", { user_confirmed: true }, id);
+        await window.aoneAndroidVision.start();
+        setEyeEnabled(true);
+        setCaptureAvailable(true);
+      } else {
+        window.aoneAndroidVision.stop();
+        await call("vision.stop_live", {}, id);
+        await stopLive();
+        await call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, id);
+        setEyeEnabled(false);
+        setCaptureAvailable(false);
+      }
+    } catch (error) {
+      if (turningOn) {
+        try { window.aoneAndroidVision.stop(); } catch { /* Camera may not have opened. */ }
+        try { await call("vision.stop_live", {}, id); } catch { /* Keep the original error. */ }
+        if (startedLive) { try { await stopLive(); } catch { /* Voice may already have stopped. */ } }
+        try { await call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, id); } catch { /* Keep the original error. */ }
+        setEyeEnabled(false);
+        setCaptureAvailable(false);
+      }
+      failStatus(error);
+    } finally {
+      setLiveBusy(false);
+      void refreshLive();
+    }
+  };
+
+  const toggleEye = async () => {
+    if (window.aoneAndroidVision?.available) return toggleAndroidEye();
+    if (liveBusy) return;''';
+    chat_source = chat_source.replace(toggle_anchor, android_toggle, 1);
+    chat_workspace.write_text(chat_source);
+}
 shutil.copy("android/lib.rs", tauri / "src/lib.rs")
 shutil.copy("android/keystore.rs", tauri / "src/keystore.rs")
 

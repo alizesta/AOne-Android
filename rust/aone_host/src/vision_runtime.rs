@@ -41,7 +41,7 @@ impl VisionRuntimeGuidance {
         // Read each source exactly once so the model receives one coherent best-effort
         // snapshot, rather than a mixture of values from repeated IPC/poll calls.
         let eye_mode = (self.eye_mode_enabled)();
-        let capture_available = self.capture.available();
+        let capture_available = self.vision.capture_available();
         let vision = self.vision.status();
         let voice = self.voice.status();
 
