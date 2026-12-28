@@ -1,10 +1,11 @@
 // Transcript rendering and attachment helpers for ChatWorkspace.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AOneMark } from "../components/AOneMark.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { stripInternalEmotionPrefix } from "./display-text.js";
 import { mergeSupplementalMessages } from "./message-threading.js";
 import { parseStoredTimestamp } from "./timestamps.js";
+import { scrollTopForAnchor } from "./scroll-anchor.js";
 
 export const EMOJI_RUN = /((?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)+)/u;
 export function neonEmoji(text) {
@@ -157,6 +158,11 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
   );
   const hasStreaming = Boolean(streamingText);
   const itemCount = rendered.length + (hasStreaming ? 1 : 0);
+  const renderedRef = useRef(rendered);
+  const streamingRef = useRef(hasStreaming);
+  const anchorRef = useRef(null);
+  renderedRef.current = rendered;
+  streamingRef.current = hasStreaming;
 
   useEffect(() => {
     if (previousConversationRef.current === conversationId) return;
@@ -164,6 +170,7 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
     heightsRef.current.clear();
     didInitialScroll.current = false;
     stickToBottom.current = true;
+    anchorRef.current = null;
     const element = viewportRef.current;
     if (element) element.scrollTop = 0;
     setViewport(current => ({ top: 0, height: current.height }));
@@ -185,6 +192,27 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
     const update = () => {
       const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
       stickToBottom.current = distance < 150;
+
+      // Preserve the first visible message, not a raw scrollTop, when history is prepended
+      // or ResizeObserver refines row heights above the user's reading position.
+      const bounds = element.getBoundingClientRect();
+      let anchor = null;
+      for (const node of element.querySelectorAll("[data-virtual-index]")) {
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom <= bounds.top) continue;
+        const index = Number(node.getAttribute("data-virtual-index"));
+        const item = index >= 0 && index < renderedRef.current.length
+          ? renderedRef.current[index]
+          : index === renderedRef.current.length && streamingRef.current
+            ? { id: "__streaming__" }
+            : null;
+        if (item?.id) {
+          anchor = { id: item.id, top: rect.top - bounds.top };
+          break;
+        }
+      }
+      anchorRef.current = anchor;
+
       setViewport({ top: element.scrollTop, height: element.clientHeight });
       onNearBottom?.(stickToBottom.current);
     };
@@ -239,6 +267,18 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
       observer.disconnect();
     };
   }, [rendered, hasStreaming]);
+
+  useLayoutEffect(() => {
+    const element = viewportRef.current;
+    const anchor = anchorRef.current;
+    if (!element || stickToBottom.current || !anchor) return;
+    const index = rendered.findIndex(item => String(item?.id || "") === String(anchor.id));
+    if (index < 0) return;
+    const target = scrollTopForAnchor(offsets, index, anchor.top);
+    if (target !== null && Math.abs(element.scrollTop - target) > 1) {
+      element.scrollTop = target;
+    }
+  }, [rendered, offsets, measureVersion, conversationId]);
 
   useEffect(() => {
     const element = viewportRef.current;
