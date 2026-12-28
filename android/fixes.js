@@ -1,6 +1,6 @@
 import "./fixes.css";
 
-// Android additions for BUG-002, 004, 008 and 009.
+// Android additions for BUG-002, 004, 008, 009 and 010.
 export function installAndroidFixes(doc = document) {
   const win = /** @type {any} */ (doc.defaultView);
   const root = doc.documentElement;
