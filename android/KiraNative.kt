@@ -612,7 +612,7 @@ class KiraService : Service() {
     fun prepare(context: Context) {
       val active = current
       if (active != null) {
-        active.keepTransientAlive()
+        active.prepareForReply()
         return
       }
       val intent = Intent(context, KiraService::class.java).setAction(ACTION_PREPARE)
@@ -673,7 +673,7 @@ class KiraService : Service() {
     current = this
     if (intent?.action == ACTION_PREPARE) {
       liveMode = false
-      keepTransientAlive()
+      prepareForReply()
       return START_NOT_STICKY
     }
     if (intent?.action == ACTION_REPLY) {
@@ -728,6 +728,15 @@ class KiraService : Service() {
       main.removeCallbacks(stopTransient)
       main.postDelayed(stopTransient, REPLY_LIFETIME_MS)
     }
+  }
+
+  private fun prepareForReply() {
+    if (liveMode) return
+    main.removeCallbacks(clearText)
+    latest = ""
+    removeMark()
+    render()
+    keepTransientAlive()
   }
 
   private fun show(spot: IntArray?) {
