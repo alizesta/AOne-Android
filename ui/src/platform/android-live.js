@@ -32,7 +32,18 @@ export function installAndroidLive() {
           : "";
     native()?.reply(String(text) + marker);
   });
-  void subscribeEvents(collect).then(stop => {
+  let lastPreparedAt = 0;
+  const receiveEvent = raw => {
+    try {
+      const event = JSON.parse(raw);
+      if (event?.kind === "stream" && Date.now() - lastPreparedAt >= 5000) {
+        lastPreparedAt = Date.now();
+        native()?.prepareIsland?.();
+      }
+    } catch { /* malformed bridge events are ignored by the collector too */ }
+    collect(raw);
+  };
+  void subscribeEvents(receiveEvent).then(stop => {
     if (active) unlisten = stop;
     else stop();
   }).catch(() => { /* event transport may not be ready during startup */ });
