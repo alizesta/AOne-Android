@@ -1,45 +1,46 @@
-# Android APK build: success (upstream 1ca339c, source d8d1273)
+# Android APK build: failure (upstream 1ca339c, source 89947a4)
 
 ```
+       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ---
-[1m[94m17[0m [1m[94m|[0m fn wipe_credential_blob(bytes: &mut [u8]) {
-   [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^^^^^[0m
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+dist/assets/inter-greek-ext-wght-normal-CGAr0uHJ.woff2      11.20 kB
+dist/assets/geist-cyrillic-wght-normal-CHSlOQsW.woff2       14.69 kB
+dist/assets/geist-latin-ext-wght-normal-DMtmJ5ZE.woff2      15.30 kB
+dist/assets/inter-cyrillic-wght-normal-CMZtQduZ.woff2       18.74 kB
+dist/assets/inter-greek-wght-normal-CaVNZxsx.woff2          19.07 kB
+dist/assets/inter-cyrillic-ext-wght-normal-B2xhLi22.woff2   25.88 kB
+dist/assets/geist-latin-wght-normal-Dm3htQBi.woff2          28.40 kB
+dist/assets/inter-latin-wght-normal-C2S99t-D.woff2          48.44 kB
+dist/assets/inter-latin-ext-wght-normal-CFHvXkgd.woff2      74.32 kB
+dist/assets/Vazirmatn-Medium-kfdGqtUI.ttf                  122.65 kB
+dist/assets/Vazirmatn-Regular-DjtWZjaf.ttf                 122.75 kB
+dist/assets/Vazirmatn-SemiBold-Cob0Iht-.ttf                122.92 kB
+dist/assets/Vazirmatn-Bold-CgBSX5Ju.ttf                    123.03 kB
+dist/assets/vendor-CN3qVmXw.css                              2.76 kB │ gzip:  0.65 kB
+dist/assets/src-CZO64G9o.css                                27.36 kB │ gzip:  5.50 kB
+dist/assets/index-DxWfGnZr.css                             192.10 kB │ gzip: 34.09 kB
+dist/assets/request-guard-C86lYFXG.js                        0.22 kB │ gzip:  0.15 kB
+dist/assets/rolldown-runtime-Dl_DZoUm.js                     0.59 kB │ gzip:  0.35 kB
+dist/assets/GalleryPage-DvDee_G6.js                          3.10 kB │ gzip:  1.39 kB
+dist/assets/SettingsPage-Bb6mkE_j.js                         3.16 kB │ gzip:  1.61 kB
+dist/assets/CompanionWindow-CaXymeU3.js                      6.05 kB │ gzip:  2.75 kB
+dist/assets/VoiceControlPage-DQyOCWH_.js                     8.15 kB │ gzip:  3.02 kB
+dist/assets/MemoriesPage-BKQ62nNj.js                        13.40 kB │ gzip:  4.35 kB
+dist/assets/VoicePage-BEKXXCoN.js                           41.86 kB │ gzip: 12.92 kB
+dist/assets/ChatWorkspace-C45gbC5_.js                       84.43 kB │ gzip: 27.43 kB
+dist/assets/src-DPKUBlfP.js                                 87.95 kB │ gzip: 26.96 kB
+dist/assets/index-DpHiejrG.js                               92.08 kB │ gzip: 31.77 kB
+dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
+dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
 
-[1m[33mwarning[0m[1m: function `map_secret_buffer_error` is never used[0m
-  [1m[94m--> [0m/home/runner/work/Kira-Android/Kira-Android/rust/aone_host/src/credential_vault.rs:21:4
-   [1m[94m|[0m
-[1m[94m21[0m [1m[94m|[0m fn map_secret_buffer_error(error: SecretBufferError) -> CredentialVaultError {
-   [1m[94m|[0m    [1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
-
-[1m[33mwarning[0m: `aone-host` (lib) generated 6 warnings
-[1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
-[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
-[1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
-[1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 13.17s
-[1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libdl.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "liblog.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libm.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libc.so"
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:62:7 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:98:9 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/src/main/java/NotificationSchedule.kt:99:7 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/generated/RustWebView.kt:26:18 'setter for databaseEnabled: Boolean' is deprecated. Deprecated in Java
-
-[Incubating] Problems report is available at: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/build/reports/problems/problems-report.html
-
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-    Finished 1 APK at:
-        /home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
-
+[32m✓ built in 151ms[39m
+[UI] Production output cached (33 files).
+Traceback (most recent call last):
+  File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 48, in <module>
+    assert anchor in code, "the island layout moved in KiraNative.kt"
+           ^^^^^^^^^^^^^^
+AssertionError: the island layout moved in KiraNative.kt
+beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
+       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ```
