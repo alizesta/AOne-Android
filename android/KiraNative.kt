@@ -120,6 +120,9 @@ abstract class KiraActivity : TauriActivity() {
       fun reply(text: String) { runOnUiThread { KiraService.reply(text, this@KiraActivity) } }
 
       @JavascriptInterface
+      fun prepareIsland() { runOnUiThread { KiraService.prepare(this@KiraActivity) } }
+
+      @JavascriptInterface
       fun speech(action: String, languageTag: String) {
         runOnUiThread { handleSpeech(action, languageTag) }
       }
@@ -571,6 +574,7 @@ class KiraService : Service() {
   companion object {
     const val ACTION_LIVE = "com.kira.app.action.LIVE"
     private const val ACTION_REPLY = "com.kira.app.action.ISLAND_REPLY"
+    private const val ACTION_PREPARE = "com.kira.app.action.ISLAND_PREPARE"
     private const val EXTRA_REPLY = "island_reply"
     private const val REPLY_LIFETIME_MS = 15_000L
 
@@ -587,6 +591,17 @@ class KiraService : Service() {
 
     private fun report(type: String, message: String = "") {
       statusSink?.invoke(type, message)
+    }
+
+    fun prepare(context: Context) {
+      val active = current
+      if (active != null) {
+        active.keepTransientAlive()
+        return
+      }
+      val intent = Intent(context, KiraService::class.java).setAction(ACTION_PREPARE)
+      runCatching { context.startService(intent) }
+        .onFailure { report("error", "Android could not prepare the reply island: " + (it.message ?: "background service start was rejected.")) }
     }
 
     fun reply(value: String, context: Context? = null) {
@@ -635,6 +650,11 @@ class KiraService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     current = this
+    if (intent?.action == ACTION_PREPARE) {
+      liveMode = false
+      keepTransientAlive()
+      return START_NOT_STICKY
+    }
     if (intent?.action == ACTION_REPLY) {
       liveMode = false
       val value = intent.getStringExtra(EXTRA_REPLY).orEmpty()
@@ -682,13 +702,17 @@ class KiraService : Service() {
     return START_NOT_STICKY
   }
 
-  private fun show(spot: IntArray?) {
-    main.removeCallbacks(clearText)
-    main.postDelayed(clearText, 12_000L)
+  private fun keepTransientAlive() {
     if (!liveMode) {
       main.removeCallbacks(stopTransient)
       main.postDelayed(stopTransient, REPLY_LIFETIME_MS)
     }
+  }
+
+  private fun show(spot: IntArray?) {
+    main.removeCallbacks(clearText)
+    main.postDelayed(clearText, 12_000L)
+    keepTransientAlive()
     render()
     if (spot != null) showMark(spot)
   }
@@ -731,7 +755,7 @@ class KiraService : Service() {
   }
 
   private fun render() {
-    if (!away || (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) {
+    if (!away || (!liveMode && latest.isBlank()) || (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) {
       removeIsland()
       removeMark()
       return
