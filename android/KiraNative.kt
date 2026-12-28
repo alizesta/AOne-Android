@@ -603,7 +603,7 @@ class KiraService : Service() {
     private fun cleanReply(value: String): String {
       val clean = value
         .replace(Regex("\\x60{3}[\\s\\S]*?\\x60{3}"), " … ")
-        .replace(Regex("[*_#>]+"), "")
+        .replace(Regex("[*_#\\x60>]+"), "")
         .replace(Regex("\\s+"), " ")
         .trim()
       return if (clean.length > 200) clean.take(199) + "…" else clean
