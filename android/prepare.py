@@ -26,6 +26,8 @@ config["bundle"].pop("resources", None)
 config["bundle"]["targets"] = "all"
 # AAudio (libaaudio), used for voice, exists from API 26.
 config["bundle"]["android"] = {"minSdkVersion": 26}
+# Runs during `tauri android build`, after `android init` has created the Gradle project.
+config["build"]["beforeBuildCommand"] += f' && python3 "{pathlib.Path("android/native.py").resolve()}"'
 (tauri / "tauri.conf.json").write_text(json.dumps(config, indent=2))
 
 capability = json.loads((tauri / "capabilities/main-window.json").read_text())
