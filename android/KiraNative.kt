@@ -145,8 +145,7 @@ abstract class KiraActivity : TauriActivity() {
       overlaySettingsOpen = false
       val granted = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)
       KiraService.overlayPermissionChanged(granted)
-      dispatchLive(if (granted) "permission_granted" else "permission_denied",
-        if (granted) "Island overlay permission is enabled." else "Allow Avan to display over other apps to use Island Mode.")
+      if (granted) dispatchLive("permission_granted", "Island overlay permission is enabled.")
     }
   }
 
@@ -632,9 +631,10 @@ class KiraService : Service() {
     }
 
     fun overlayPermissionChanged(granted: Boolean) {
+      val warned = current?.overlayPermissionWarningShown == true
       current?.overlayPermissionWarningShown = !granted
       current?.render()
-      if (!granted) report("permission_denied", "Island overlay permission is not enabled.")
+      if (!granted && !warned) report("permission_denied", "Island overlay permission is not enabled.")
     }
 
 remove missing helper    fun appAway(value: Boolean) {
