@@ -40,8 +40,9 @@ export function installAndroidLive() {
       const requestStarting = typeof eventType === "string"
         && eventType.startsWith("request_")
         && !["request_completed", "request_failed", "request_cancelled"].includes(eventType);
-      if ((event?.kind === "stream" || requestStarting) && Date.now() - lastPreparedAt >= 5000) {
-        lastPreparedAt = Date.now();
+      const now = Date.now();
+      if (requestStarting || (event?.kind === "stream" && now - lastPreparedAt >= 5000)) {
+        lastPreparedAt = now;
         native()?.prepareIsland?.();
       }
     } catch { /* malformed bridge events are ignored by the collector too */ }
