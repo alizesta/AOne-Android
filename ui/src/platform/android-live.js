@@ -1,4 +1,6 @@
 import { listenLiveReplies } from "../components/live-island.js";
+import { createReplyCollector } from "../components/island-reply.js";
+import { subscribeEvents } from "../bridge/call.js";
 import { isGeminiLiveReady } from "../chat/live-status.js";
 import { call } from "../bridge/call.js";
 import { installAndroidShell } from "./android-shell.js";
@@ -13,8 +15,30 @@ export function installAndroidLive() {
   installAndroidFixes();
   const native = () => /** @type {any} */ (window).KiraAndroid;
   let live = false;
-  listenLiveReplies(text => native()?.reply(String(text)));
-  setInterval(async () => {
+  const stopLiveReplies = listenLiveReplies(text => native()?.reply(String(text)));
+
+  // Desktop Island also shows completed ordinary requests, not only Gemini Live transcripts.
+  let active = true;
+  let unlisten;
+  const collect = createReplyCollector((text, point) => {
+    const marker = point?.px
+      ? " [[px:" + point.px.join(",") + "]]"
+      : point?.w
+        ? " [[box:" + [
+          Math.round(point.x - point.w / 2), Math.round(point.y - point.h / 2),
+          Math.round(point.x + point.w / 2), Math.round(point.y + point.h / 2)
+        ].join(",") + "]]"
+        : point
+          ? " [[at:" + Math.round(point.x) + "," + Math.round(point.y) + "]]"
+          : "";
+    native()?.reply(String(text) + marker);
+  });
+  void subscribeEvents(collect).then(stop => {
+    if (active) unlisten = stop;
+    else stop();
+  }).catch(() => { /* event transport may not be ready during startup */ });
+
+  const poll = setInterval(async () => {
     if (!native()) return;
     try {
       const on = isGeminiLiveReady(await call("voice.status", {}, "kira"));
@@ -24,4 +48,11 @@ export function installAndroidLive() {
       }
     } catch { /* the core is not ready yet */ }
   }, 2000);
+
+  return () => {
+    active = false;
+    unlisten?.();
+    stopLiveReplies();
+    clearInterval(poll);
+  };
 }
