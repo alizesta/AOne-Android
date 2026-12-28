@@ -39,7 +39,27 @@ export function installAndroidSpeech(doc = document) {
       : (fa ? "ورودی گفتاری" : "Voice input");
     button.setAttribute("aria-label", label);
     button.title = label;
-    button.textContent = active ? "■" : "🎙";
+
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = doc.createElementNS("http://www.w3.org/2000/svg", active ? "rect" : "path");
+    if (active) {
+      shape.setAttribute("x", "7");
+      shape.setAttribute("y", "7");
+      shape.setAttribute("width", "10");
+      shape.setAttribute("height", "10");
+      shape.setAttribute("rx", "2");
+    } else {
+      shape.setAttribute("d", "M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8");
+    }
+    svg.append(shape);
+    button.replaceChildren(svg);
   };
   const setState = next => { state = next; paint(); };
 
