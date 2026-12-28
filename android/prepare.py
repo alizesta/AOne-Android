@@ -100,7 +100,117 @@ if "const toggleAndroidEye = async () => {" not in chat_source:
     if (liveBusy) return;''';
     chat_source = chat_source.replace(toggle_anchor, android_toggle, 1);
     chat_workspace.write_text(chat_source);
-}
+# Install and patch the Android-only scroll anchor in the generated UI, not upstream desktop source.
+scroll_source = pathlib.Path("android/scroll-anchor.js")
+scroll_target = pathlib.Path("ui/src/chat/scroll-anchor.js")
+shutil.copy(scroll_source, scroll_target)
+list_path = pathlib.Path("ui/src/chat/message-list.jsx")
+list_source = list_path.read_text()
+react_import = 'import React, { useEffect, useMemo, useRef, useState } from "react";'
+if react_import in list_source:
+    list_source = list_source.replace(
+        react_import,
+        'import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";',
+        1,
+    )
+time_import = 'import { parseStoredTimestamp } from "./timestamps.js";'
+anchor_import = 'import { scrollTopForAnchor } from "./scroll-anchor.js";'
+if anchor_import not in list_source:
+    if time_import not in list_source:
+        raise RuntimeError("The Android message-list timestamp import anchor has changed")
+    list_source = list_source.replace(time_import, time_import + "\\n" + anchor_import, 1)
+
+item_count_marker = '  const itemCount = rendered.length + (hasStreaming ? 1 : 0);'
+anchor_refs = """  const renderedRef = useRef(rendered);
+  const streamingRef = useRef(hasStreaming);
+  const anchorRef = useRef(null);
+  renderedRef.current = rendered;
+  streamingRef.current = hasStreaming;
+"""
+if "const anchorRef = useRef(null);" not in list_source:
+    if item_count_marker not in list_source:
+        raise RuntimeError("The Android message-list item count anchor has changed")
+    list_source = list_source.replace(item_count_marker, item_count_marker + "\\n" + anchor_refs.rstrip(), 1)
+
+conversation_reset = """    stickToBottom.current = true;
+    const element = viewportRef.current;"""
+if "anchorRef.current = null;" not in list_source:
+    if conversation_reset not in list_source:
+        raise RuntimeError("The Android message-list conversation reset anchor has changed")
+    list_source = list_source.replace(
+        conversation_reset,
+        """    stickToBottom.current = true;
+    anchorRef.current = null;
+    const element = viewportRef.current;""",
+        1,
+    )
+
+update_marker = """    const update = () => {
+      const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+      stickToBottom.current = distance < 150;
+      setViewport({ top: element.scrollTop, height: element.clientHeight });
+      onNearBottom?.(stickToBottom.current);
+    };"""
+update_replacement = """    const update = () => {
+      const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+      stickToBottom.current = distance < 150;
+
+      // Preserve the first visible message when history is prepended or row heights above it change.
+      const bounds = element.getBoundingClientRect();
+      let anchor = null;
+      for (const node of element.querySelectorAll("[data-virtual-index]")) {
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom <= bounds.top) continue;
+        const index = Number(node.getAttribute("data-virtual-index"));
+        const item = index >= 0 && index < renderedRef.current.length
+          ? renderedRef.current[index]
+          : index === renderedRef.current.length && streamingRef.current
+            ? { id: "__streaming__" }
+            : null;
+        if (item?.id) {
+          anchor = { id: item.id, top: rect.top - bounds.top };
+          break;
+        }
+      }
+      anchorRef.current = anchor;
+
+      setViewport({ top: element.scrollTop, height: element.clientHeight });
+      onNearBottom?.(stickToBottom.current);
+    };"""
+if "const bounds = element.getBoundingClientRect();" not in list_source:
+    if update_marker not in list_source:
+        raise RuntimeError("The Android message-list scroll update anchor has changed")
+    list_source = list_source.replace(update_marker, update_replacement, 1)
+
+scroll_effect = """  useEffect(() => {
+    const element = viewportRef.current;
+    if (element && (!didInitialScroll.current || stickToBottom.current)) {
+      element.scrollTop = element.scrollHeight;
+      didInitialScroll.current = true;
+    }
+  }, [itemCount, streamingText, conversationId, measureVersion]);"""
+anchor_effect = """  useLayoutEffect(() => {
+    const element = viewportRef.current;
+    const anchor = anchorRef.current;
+    if (!element || stickToBottom.current || !anchor) return;
+    const index = rendered.findIndex(item => String(item?.id || "") === String(anchor.id));
+    if (index < 0) return;
+    const target = scrollTopForAnchor(offsets, index, anchor.top);
+    if (target !== null && Math.abs(element.scrollTop - target) > 1) {
+      element.scrollTop = target;
+    }
+  }, [rendered, offsets, measureVersion, conversationId]);
+
+""" + scroll_effect
+if "scrollTopForAnchor(offsets, index, anchor.top)" not in list_source:
+    if scroll_effect not in list_source:
+        raise RuntimeError("The Android message-list auto-scroll effect anchor has changed")
+    list_source = list_source.replace(scroll_effect, anchor_effect, 1)
+
+if "useLayoutEffect" not in list_source or "scrollTopForAnchor(offsets, index, anchor.top)" not in list_source:
+    raise RuntimeError("Android scroll anchor injection did not complete")
+list_path.write_text(list_source)
+
 shutil.copy("android/lib.rs", tauri / "src/lib.rs")
 shutil.copy("android/keystore.rs", tauri / "src/keystore.rs")
 

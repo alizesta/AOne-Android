@@ -8,7 +8,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: sync-from-kira
+  group: android-repo-write
+  cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest

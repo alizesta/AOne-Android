@@ -5,11 +5,11 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'android/scroll-anchor.js', 'android/scroll-anchor.test.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
-  group: android-apk
+  group: android-repo-write
   cancel-in-progress: false
 jobs:
   apk:
@@ -72,6 +72,8 @@ jobs:
             python3 -m py_compile android/prepare.py android/native.py
             node --input-type=module --check < android/android-speech.js
             node --input-type=module --check < android/android-vision.js
+            node --input-type=module --check < android/scroll-anchor.js
+            node --test android/scroll-anchor.test.js
             python3 android/prepare.py
             cd ui
             npm ci --no-audit --no-fund
