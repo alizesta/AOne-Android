@@ -4,5 +4,5 @@
 @media(max-width:760px),(max-height:520px){
 html.aone-android .aone-app .aone-side.nav>button:is(.aone-theme-toggle,.aone-mobile-chats){display:none!important}
 html.aone-android .aone-android-menu:not([hidden]){display:grid!important;place-items:center;position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 10px);left:16px;width:40px;height:40px;padding:0;border:1px solid rgba(194,46,83,.4);border-radius:50%;font-size:20px;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
-html.aone-android.aone-drawer .aone-android-theme{display:block!important;flex:none;min-height:40px;margin:0 0 10px;border:1px solid rgba(194,46,83,.5);border-radius:999px;color:inherit;background:transparent}
+html.aone-android.aone-drawer .aone-android-theme{display:grid!important;place-items:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;max-height:40px;padding:0;margin:0 0 10px auto;border:1px solid rgba(194,46,83,.5);border-radius:50%;font-size:20px;line-height:1;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
 }
