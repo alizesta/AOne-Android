@@ -103,11 +103,10 @@ html.aone-android .aone-app .aone-side.nav{height:72px!important;min-height:72px
   html.aone-android .aone-app .aone-android-mic{color:#e2839b}
 }
 
-/* The IME owns the lower viewport while typing: hide bottom navigation and
-   give the recovered height to chat, Composer and Model/Effort controls. */
+/* While typing, hide only the Conversations drawer tab; keep Chat, Library and Settings reachable. */
 @media(max-width:760px),(max-height:520px){
-  html.aone-android.aone-keyboard-open .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr)!important;gap:0!important}
-  html.aone-android.aone-keyboard-open .aone-app .layout>.aone-side{display:none!important}
+  html.aone-android.aone-keyboard-open .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr) 70px!important;gap:0!important}
+  html.aone-android.aone-keyboard-open .aone-app .aone-side.nav>.aone-mobile-chats{display:none!important}
   html.aone-android.aone-keyboard-open .aone-app .aone-chat-card{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
   html.aone-android.aone-keyboard-open .aone-app .aone-chat-empty{min-height:0!important;padding:6px 10px!important}
   html.aone-android.aone-keyboard-open .aone-app .aone-chat-empty h2{font-size:clamp(1rem,4vw,1.3rem)}
