@@ -58,20 +58,17 @@ export function installAndroidFixes(doc = document) {
   });
 
   const seen = new WeakSet();
-  const phone = win.matchMedia("(max-width:760px),(max-height:520px)");
   const sync = () => {
-    // Chat sits in the middle of the bottom bar. Moving the node also keeps swipe order in step.
-    const nav = /** @type {HTMLElement | null} */ (doc.querySelector(".aone-side.nav"));
-    if (phone.matches && nav && !nav.dataset.chatCentred) {
-      const [chat, library] = nav.querySelectorAll(":scope > button");
-      if (library) { library.after(chat); nav.dataset.chatCentred = "1"; }
-    }
     menu.hidden = !doc.querySelector(".aone-chat-workspace");
     const slot = doc.getElementById("aone-side-conversations");
     if (slot && !slot.contains(theme)) slot.prepend(theme);
     const toggle = doc.querySelector(".aone-theme-toggle");
-    const label = toggle ? [...toggle.children].map(node => node.textContent).join(" ") : "";
-    if (theme.textContent !== label) theme.textContent = label;
+    const glyph = toggle?.children?.[0]?.textContent?.trim() || "☾";
+    const label = toggle?.children?.[1]?.textContent?.trim()
+      || (root.lang === "fa" ? "تغییر پوسته" : "Toggle theme");
+    if (theme.textContent !== glyph) theme.textContent = glyph;
+    if (theme.getAttribute("aria-label") !== label) theme.setAttribute("aria-label", label);
+    if (theme.title !== label) theme.title = label;
     const box = viewport();
     if (box && !seen.has(box)) { seen.add(box); resized.observe(box); }
     place();
