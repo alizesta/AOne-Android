@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'android/scroll-anchor.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'android/scroll-anchor.test.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/fixes.js', 'android/fixes.css', 'android/android-vision.js', 'android/scroll-anchor.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'android/scroll-anchor.test.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
