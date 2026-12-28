@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', '.github/workflows/android-apk.yml']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml']
 permissions:
   contents: write
 concurrency:
