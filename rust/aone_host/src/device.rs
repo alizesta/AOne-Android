@@ -954,7 +954,7 @@ where
                 .unwrap_or(false);
             Ok(json!({
                 "settings": values,
-                "capture_available": cfg!(target_os = "android") || capture_state.available(),
+                "capture_available": capture_state.available(),
                 "eye_mode_enabled": eye_mode_enabled,
                 "vision_mode": read_vision_mode(&state_dir)
             }))
@@ -970,7 +970,7 @@ where
             let values = snap_settings.get_many(&keys, None).map_err(|_| {
                 IpcError::new("internal_error", "vision settings unavailable", true)
             })?;
-            Ok(json!({"settings": values, "capture_available": cfg!(target_os = "android") || snap_capture.available(),
+            Ok(json!({"settings": values, "capture_available": snap_capture.available(),
                       "vision_mode": read_vision_mode(&snap_dir),
                       "eye_mode_enabled": values.get("desktop_vision_enabled").cloned().unwrap_or(json!(false))}))
         }),

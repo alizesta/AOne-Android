@@ -16,7 +16,6 @@ use aone_vision::privacy::{RuleKind, WindowPolicy};
 use aone_vision::service::{Admission, Mode, VisionService};
 use aone_voice_runtime::routing::VoiceRoute;
 use serde_json::{json, Value};
-use base64::Engine;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -73,10 +72,6 @@ struct Inner {
     latest_frame: Mutex<Option<CachedLiveFrame>>,
     lifecycle: Mutex<Lifecycle>,
     notes: std::sync::OnceLock<NotesSource>,
-    external_camera: AtomicBool,
-    external_session_id: Mutex<Option<String>>,
-    external_eye_enabled: Mutex<Option<Arc<dyn Fn() -> bool + Send + Sync>>>,
-    external_send_busy: AtomicBool,
 }
 
 #[derive(Clone, Debug)]
@@ -151,14 +146,6 @@ struct VisionLiveConfig {
     eye_enabled: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
-struct ExternalSendGuard<'a>(&'a AtomicBool);
-
-impl Drop for ExternalSendGuard<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
-}
-
 #[derive(Clone, Debug)]
 pub struct VisionLiveStatus {
     pub running: bool,
@@ -186,10 +173,6 @@ impl VisionLiveController {
                 latest_frame: Mutex::new(None),
                 lifecycle: Mutex::new(Lifecycle::default()),
                 notes: Default::default(),
-                external_camera: AtomicBool::new(false),
-                external_session_id: Mutex::new(None),
-                external_eye_enabled: Mutex::new(None),
-                external_send_busy: AtomicBool::new(false),
             }),
         }
     }
@@ -197,158 +180,6 @@ impl VisionLiveController {
     /// Set once at startup, after memory exists.
     pub fn set_notes_source(&self, source: NotesSource) {
         let _ = self.inner.notes.set(source);
-    }
-
-    /// Android supplies camera frames through the existing Host/Voice owner rather than desktop capture.
-    pub fn capture_available(&self) -> bool {
-        cfg!(target_os = "android") || self.inner.capture.available()
-    }
-
-    /// Submit one user-consented Android camera frame to the active Gemini Live session.
-    /// Frames are JPEG-only, bounded, session-scoped, cadence-limited and cached only after transport acceptance.
-    pub fn submit_android_frame(&self, session_id: &str, jpeg: &[u8]) -> Result<bool, String> {
-        if !cfg!(target_os = "android") {
-            return Err("android_camera_source_unavailable".to_owned());
-        }
-        if !self.inner.external_camera.load(Ordering::Acquire)
-            || !self.inner.running.load(Ordering::Acquire)
-            || self.inner.stop_requested.load(Ordering::Acquire)
-        {
-            return Err("android_camera_not_running".to_owned());
-        }
-        if session_id.is_empty() || session_id.len() > 80 || live_frame_mime(jpeg) != Some("image/jpeg") {
-            return Err("android_camera_frame_invalid".to_owned());
-        }
-        if self.inner.external_session_id.lock()
-            .map_err(|_| "vision_live_state_unavailable".to_owned())?
-            .as_deref() != Some(session_id)
-        {
-            return Err("android_camera_session_mismatch".to_owned());
-        }
-        let eye_enabled = self.inner.external_eye_enabled.lock()
-            .map_err(|_| "vision_live_state_unavailable".to_owned())?
-            .as_ref()
-            .is_some_and(|read| read());
-        if !eye_enabled {
-            let _ = self.stop();
-            return Err("eye_mode_disabled".to_owned());
-        }
-        if self.inner.external_send_busy.compare_exchange(
-            false, true, Ordering::AcqRel, Ordering::Acquire
-        ).is_err() {
-            return Ok(false);
-        }
-        let _busy = ExternalSendGuard(&self.inner.external_send_busy);
-        let now_ms = unix_now_ms();
-        let last = self.inner.last_frame_sent_unix_ms.load(Ordering::Acquire);
-        let interval = self.inner.expected_frame_interval_ms.load(Ordering::Acquire).max(500);
-        if last != 0 && now_ms.saturating_sub(last) < interval {
-            return Ok(false);
-        }
-        let status = self.inner.voice.status()
-            .map_err(|_| "voice_status_unavailable".to_owned())?;
-        if status.phase != VoicePhase::Ready || status.active_route != Some(VoiceRoute::GeminiLive) {
-            let _ = self.stop();
-            return Err("gemini_live_voice_session_required".to_owned());
-        }
-        let sent = match self.inner.voice.send_live_video_frame(jpeg) {
-            Ok(sent) => sent,
-            Err(error) => {
-                record_vision_live_event("android_camera_send", "error", vec![
-                    ("error_code".to_owned(), error.code().to_owned()),
-                    ("reason".to_owned(), error.safe_message().to_owned()),
-                ]);
-                if let Ok(mut last_error) = self.inner.last_error.lock() {
-                    *last_error = Some(format!("gemini_live_video_send_failed: {}", error.code()));
-                }
-                let _ = self.stop();
-                return Err("gemini_live_video_send_failed".to_owned());
-            }
-        };
-        if !sent {
-            let reason = self.inner.voice.reap_stopped_live()
-                .unwrap_or_else(|| "transport_rejected_frame".to_owned());
-            if let Ok(mut last_error) = self.inner.last_error.lock() {
-                *last_error = Some("gemini_live_video_rejected_frame".to_owned());
-            }
-            record_vision_live_event("android_camera_send", "rejected", vec![
-                ("reason".to_owned(), "transport_rejected_frame".to_owned()),
-            ]);
-            let _ = self.stop();
-            let _ = reason;
-            return Err("gemini_live_video_rejected_frame".to_owned());
-        }
-        let accepted_at_unix_ms = unix_now_ms();
-        self.inner.last_frame_sent_unix_ms.store(accepted_at_unix_ms, Ordering::Release);
-        self.inner.frames_sent.fetch_add(1, Ordering::AcqRel);
-        if !self.inner.stop_requested.load(Ordering::Acquire) {
-            if let Ok(mut cached) = self.inner.latest_frame.lock() {
-                if !self.inner.stop_requested.load(Ordering::Acquire) {
-                    *cached = Some(CachedLiveFrame {
-                        image: jpeg.to_vec(),
-                        mime_type: "image/jpeg",
-                        accepted_at_unix_ms,
-                    });
-                }
-            }
-        }
-        record_vision_live_event("android_camera_send", "accepted", vec![
-            ("bytes".to_owned(), jpeg.len().to_string()),
-        ]);
-        Ok(true)
-    }
-
-    fn start_android_camera(&self, config: VisionLiveConfig) -> Result<(), String> {
-        if config.session_id.is_empty() || config.session_id.len() > 80 {
-            return Err("invalid_vision_session".to_owned());
-        }
-        let voice = self.inner.voice.status()
-            .map_err(|_| "voice_status_unavailable".to_owned())?;
-        if voice.phase != VoicePhase::Ready || voice.active_route != Some(VoiceRoute::GeminiLive) {
-            return Err("gemini_live_voice_session_required".to_owned());
-        }
-        if !(config.eye_enabled)() {
-            return Err("eye_mode_disabled".to_owned());
-        }
-        let mut lifecycle = self.inner.lifecycle.lock()
-            .map_err(|_| "vision_live_state_unavailable".to_owned())?;
-        if self.inner.running.load(Ordering::Acquire) {
-            return Err("vision_live_already_running".to_owned());
-        }
-        if let Some(worker) = lifecycle.worker.take() {
-            if let Some(done) = lifecycle.done.take() {
-                let _ = done.recv_timeout(Duration::from_millis(100));
-            }
-            let _ = worker.join();
-        } else {
-            lifecycle.done.take();
-        }
-        lifecycle.stop.take();
-        self.inner.frames_sent.store(0, Ordering::Release);
-        self.inner.last_frame_sent_unix_ms.store(0, Ordering::Release);
-        self.inner.stop_requested.store(false, Ordering::Release);
-        clear_live_frame_cache(&self.inner.latest_frame);
-        let policy = aone_vision::gate::policy_for(&config.cadence);
-        let interval = policy.heartbeat.max(policy.interval.max(config.min_interval));
-        self.inner.expected_frame_interval_ms.store(
-            interval.as_millis().min(u128::from(u64::MAX)) as u64,
-            Ordering::Release,
-        );
-        *self.inner.external_session_id.lock()
-            .map_err(|_| "vision_live_state_unavailable".to_owned())? = Some(config.session_id);
-        *self.inner.external_eye_enabled.lock()
-            .map_err(|_| "vision_live_state_unavailable".to_owned())? = Some(config.eye_enabled);
-        self.inner.external_camera.store(true, Ordering::Release);
-        self.inner.stop_requested.store(false, Ordering::Release);
-        if let Ok(mut last_error) = self.inner.last_error.lock() {
-            *last_error = None;
-        }
-        self.inner.running.store(true, Ordering::Release);
-        record_vision_live_event("live_start", "started", vec![
-            ("source".to_owned(), "android_camera".to_owned()),
-            ("active_route".to_owned(), "gemini_live".to_owned()),
-        ]);
-        Ok(())
     }
 
     pub fn status(&self) -> VisionLiveStatus {
@@ -389,9 +220,6 @@ impl VisionLiveController {
     }
 
     fn start(&self, config: VisionLiveConfig) -> Result<(), String> {
-        if cfg!(target_os = "android") {
-            return self.start_android_camera(config);
-        }
         if !self.inner.capture.available() {
             record_vision_live_event(
                 "live_start",
@@ -520,22 +348,6 @@ impl VisionLiveController {
     }
 
     pub fn stop(&self) -> bool {
-        if self.inner.external_camera.swap(false, Ordering::AcqRel) {
-            self.inner.stop_requested.store(true, Ordering::Release);
-            self.inner.running.store(false, Ordering::Release);
-            if let Ok(mut session) = self.inner.external_session_id.lock() {
-                *session = None;
-            }
-            if let Ok(mut reader) = self.inner.external_eye_enabled.lock() {
-                *reader = None;
-            }
-            clear_live_frame_cache(&self.inner.latest_frame);
-            let _ = self.inner.voice.clear_live_video_frame();
-            record_vision_live_event("live_stop", "stopped", vec![
-                ("source".to_owned(), "android_camera".to_owned()),
-            ]);
-            return true;
-        }
         let (stop, worker, done) = {
             let mut lifecycle = match self.inner.lifecycle.lock() {
                 Ok(lifecycle) => lifecycle,
@@ -958,23 +770,6 @@ fn register<A: SettingsAuthorizer + 'static>(
             "expected_frame_interval_ms": status.expected_frame_interval_ms,
         }))
     }))?;
-
-    #[cfg(target_os = "android")]
-    {
-        let android_frame_controller = controller.clone();
-        dispatcher.register("vision.android_frame", Box::new(move |request| {
-            let session_id = request.character_id.as_deref().unwrap_or("kira");
-            let encoded = request.payload.get("frame_b64").and_then(Value::as_str).unwrap_or_default();
-            if encoded.is_empty() || encoded.len() > (MAX_LIVE_FRAME_CACHE_BYTES * 4 / 3 + 16) {
-                return Err(IpcError::new("invalid_image", "Camera frame exceeds the Android Vision limit.", false));
-            }
-            let jpeg = base64::engine::general_purpose::STANDARD.decode(encoded)
-                .map_err(|_| IpcError::new("invalid_image", "Camera frame encoding is invalid.", false))?;
-            let accepted = android_frame_controller.submit_android_frame(session_id, &jpeg)
-                .map_err(|code| IpcError::new("vision.android_frame_failed", &code, false))?;
-            Ok(json!({"accepted": accepted, "running": android_frame_controller.is_running()}))
-        }))?;
-    }
 
     let list_library_dir = data_dir.join("library").join("screenshots");
     dispatcher.register("library.list_screenshots", Box::new(move |_| list_screenshots(&list_library_dir)))?;
