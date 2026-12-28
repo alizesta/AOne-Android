@@ -5,7 +5,7 @@ export function installAndroidFixes(doc = document) {
   const win = /** @type {any} */ (doc.defaultView);
   const root = doc.documentElement;
   // Native code dispatches on window, but the speech and camera modules listen on document.
-  for (const type of ["aone-android-speech", "aone-android-camera"]) {
+  for (const type of ["aone-android-speech", "aone-android-camera", "aone-android-live"]) {
     win.addEventListener(type, event => doc.dispatchEvent(new CustomEvent(type, { detail: event.detail })));
   }
 
