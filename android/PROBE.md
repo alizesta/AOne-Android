@@ -1,46 +1,37 @@
-# Android probe (kira-host, aarch64)
+# Android probe (aone-host, aarch64)
 
-Upstream 1ca339c2d4d6b12aa682c71e05629ebd593f262e, exit code 101.
+Upstream 1ca339c2d4d6b12aa682c71e05629ebd593f262e, exit code 0.
 
 ```
-error: cargo-ndk panicked! Generating report...
-location: /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-ndk-4.1.2/src/cli/mod.rs:523:40
-message: unknown package: kira-host
-args: ["/home/runner/.cargo/bin/cargo-ndk", "ndk", "-t", "arm64-v8a", "check", "--locked", "-p", "kira-host", "--lib", "--keep-going"]
-pwd: /home/runner/work/Kira-Android/Kira-Android/rust
-env:
-  ACCEPT_EULA="Y"
---
-error: end of panic report. Please report the above to: <https://github.com/bbqsrc/cargo-ndk/issues>
 ---
-  POWERSHELL_DISTRIBUTION_CHANNEL="GitHub-Actions-Linux"
-  PSModulePath="/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1"
-  PWD="/home/runner/work/Kira-Android/Kira-Android/rust"
-  RUNNER_ARCH="X64"
-  RUNNER_ENVIRONMENT="github-hosted"
-  RUNNER_NAME="GitHub Actions 1000017571"
-  RUNNER_OS="Linux"
-  RUNNER_TEMP="/home/runner/work/_temp"
-  RUNNER_TOOL_CACHE="/opt/hostedtoolcache"
-  RUNNER_TRACKING_ID="github_1d12f6b0-9716-4140-bae8-d29079b945e8"
-  RUNNER_WORKSPACE="/home/runner/work/Kira-Android"
-  RUSTUP_HOME="/home/runner/.rustup"
-  RUSTUP_TOOLCHAIN="stable-x86_64-unknown-linux-gnu"
-  RUSTUP_TOOLCHAIN_SOURCE="default"
-  RUST_RECURSION_COUNT="1"
-  SELENIUM_JAR_PATH="/usr/share/java/selenium-server.jar"
-  SGX_AESM_ADDR="1"
-  SHELL="/bin/bash"
-  SHLVL="0"
-  SSL_CERT_DIR="/usr/lib/ssl/certs"
-  SSL_CERT_FILE="/usr/lib/ssl/cert.pem"
-  SWIFT_PATH="/usr/share/swift/usr/bin"
-  SYSTEMD_EXEC_PID="1890"
-  USER="runner"
-  USE_BAZEL_FALLBACK_VERSION="silent:"
-  VCPKG_INSTALLATION_ROOT="/usr/local/share/vcpkg"
-  XDG_CONFIG_HOME="/home/runner/.config"
-  XDG_RUNTIME_DIR="/run/user/1001"
-  _="/home/runner/.cargo/bin/cargo"
-error: end of panic report. Please report the above to: <https://github.com/bbqsrc/cargo-ndk/issues>
+    |
+800 | fn append_png_chunk(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `encode_png_bgra` is never used
+   --> aone_host/src/capture.rs:858:4
+    |
+858 | fn encode_png_bgra(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `capture_approved_foreground_window` is never used
+    --> aone_host/src/capture.rs:1028:4
+     |
+1028 | fn capture_approved_foreground_window(
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `wipe_credential_blob` is never used
+  --> aone_host/src/credential_vault.rs:17:4
+   |
+17 | fn wipe_credential_blob(bytes: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `map_secret_buffer_error` is never used
+  --> aone_host/src/credential_vault.rs:21:4
+   |
+21 | fn map_secret_buffer_error(error: SecretBufferError) -> CredentialVaultError {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `aone-host` (lib) generated 6 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.47s
 ```
