@@ -1036,7 +1036,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
     try {
       if (attachments.length >= MAX_ATTACHMENT_COUNT) throw new Error(fa ? "حداکثر ۵ فایل را می‌توان پیوست کرد." : "You can attach up to 5 files.");
       const visionState = await call("vision.get_state", {}, activeCharacterRef.current);
-      const captureReady = visionState?.capture_available === true;
+      const captureReady = visionState?.screen_capture_available === true;
       setCaptureAvailable(captureReady);
       if (!captureReady) throw new Error(text.captureUnavailable);
       // No window hiding: the shortcut is pressed while the screen already shows what matters.

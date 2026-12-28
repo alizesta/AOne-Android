@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'android/scroll-anchor.js', 'android/scroll-anchor.test.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', 'android/android-speech.js', 'android/android-vision.js', 'android/scroll-anchor.js', 'android/scroll-anchor.test.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
@@ -32,7 +32,7 @@ jobs:
           git add -A -f . ':!.github'
           git diff --cached --quiet || { git commit -q -m "sync: Kira new-main $(cut -c1-7 UPSTREAM)"; git push -q; }
           source_sha=$(git rev-parse HEAD)
-          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/KiraNative.kt android/android-speech.js android/android-vision.js android/scroll-anchor.js android/scroll-anchor.test.js ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs .github/workflows/android-apk.yml | sha256sum | cut -d' ' -f1)
+          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/KiraNative.kt android/android-speech.js android/android-vision.js android/scroll-anchor.js android/scroll-anchor.test.js android/KiraNative.kt android/native.py android/prepare.py rust/aone_host/src/vision_live.rs ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs .github/workflows/android-apk.yml | sha256sum | cut -d' ' -f1)
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "source_fingerprint=$source_fingerprint" >> "$GITHUB_OUTPUT"
           previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
@@ -103,11 +103,23 @@ jobs:
           metadata=$("$tools/aapt" dump badging "$apk" | head -n 1)
           package=$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
           version_code=$(sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
-          test "$package" = "com.kira.app"
-          test -n "$version_code"
           cert_output=$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)
           cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
-          test -n "$cert"
+          apk_size=$(stat -c '%s' "$apk")
+          echo "NEW APK: file=$apk bytes=$apk_size package=$package versionCode=$version_code certificate_SHA256=$cert"
+          echo "NEW APK: file=$apk bytes=$apk_size package=$package versionCode=$version_code certificate_SHA256=$cert" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$package" != "com.kira.app" ]; then
+            echo "Unexpected new APK package ID: $package (expected com.kira.app)." >&2
+            exit 1
+          fi
+          if ! [[ "$version_code" =~ ^[0-9]+$ ]]; then
+            echo "New APK has an invalid versionCode: $version_code" >&2
+            exit 1
+          fi
+          if [ -z "$cert" ]; then
+            echo "New APK signing certificate could not be verified." >&2
+            exit 1
+          fi
           previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
           if [ -n "$previous_body" ]; then
             previous_dir=$(mktemp -d)
@@ -121,9 +133,21 @@ jobs:
             previous_code=$(sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" <<< "$previous_metadata")
             previous_cert_output=$("$tools/apksigner" verify --verbose --print-certs "$previous_apk" 2>&1)
             previous_cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$previous_cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
-            test "$previous_package" = "$package"
-            test -n "$previous_code"
-            test -n "$previous_cert"
+            previous_size=$(stat -c '%s' "$previous_apk")
+            echo "PREVIOUS APK: file=$previous_apk bytes=$previous_size package=$previous_package versionCode=$previous_code certificate_SHA256=$previous_cert"
+            echo "PREVIOUS APK: file=$previous_apk bytes=$previous_size package=$previous_package versionCode=$previous_code certificate_SHA256=$previous_cert" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$previous_package" != "$package" ]; then
+              echo "Package ID mismatch: previous=$previous_package new=$package; refusing an in-place upgrade." >&2
+              exit 1
+            fi
+            if ! [[ "$previous_code" =~ ^[0-9]+$ ]]; then
+              echo "Previous APK has an invalid versionCode: $previous_code" >&2
+              exit 1
+            fi
+            if [ -z "$previous_cert" ]; then
+              echo "Previous APK has no verifiable signing certificate." >&2
+              exit 1
+            fi
             if [ "$version_code" -le "$previous_code" ]; then
               echo "versionCode did not increase: $version_code <= $previous_code" >&2
               exit 1
@@ -137,6 +161,14 @@ jobs:
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
           echo "certificate=$cert" >> "$GITHUB_OUTPUT"
           echo "APK package=$package versionCode=$version_code certificate=$cert"
+      - name: Preserve APK for failed upgrade verification
+        if: failure() && steps.build.outcome == 'success' && steps.verify.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-verification-failure
+          path: ui/src-tauri/gen/android/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish APK
         if: success() && steps.sync.outputs.skip != 'true'
         env:

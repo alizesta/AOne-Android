@@ -329,7 +329,13 @@ impl VisionLiveController {
         self.inner.stop_requested.store(false, Ordering::Release);
         clear_live_frame_cache(&self.inner.latest_frame);
         let policy = aone_vision::gate::policy_for(&config.cadence);
-        let interval = policy.heartbeat.max(policy.interval.max(config.min_interval));
+        // The camera source also enforces the configured rolling frame budget.
+        let budget_interval = Duration::from_millis(
+            60_000_u64 / (config.frames_per_minute.max(1) as u64),
+        );
+        let interval = policy.heartbeat.max(
+            policy.interval.max(config.min_interval.max(budget_interval)),
+        );
         self.inner.expected_frame_interval_ms.store(
             interval.as_millis().min(u128::from(u64::MAX)) as u64,
             Ordering::Release,

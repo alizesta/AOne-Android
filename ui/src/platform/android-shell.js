@@ -62,22 +62,41 @@ export function installAndroidShell(doc = document) {
   doc.addEventListener("touchstart", event => {
     const target = /** @type {Element | null} */ (event.target);
     const touch = event.touches?.length === 1 ? event.touches[0] : null;
-    start = touch && !target?.closest(blocked) ? { x: touch.clientX, y: touch.clientY } : null;
+    const settingsTabs = Boolean(target?.closest(".aone-settings > .aone-glass-tabs"));
+    const inChatHistory = Boolean(target?.closest(".aone-message-viewport"));
+    const blockedTarget = target?.closest(blocked);
+    const allowed = !blockedTarget || settingsTabs;
+    const historyEdge = !inChatHistory
+      || (touch && touch.clientX < doc.defaultView.innerWidth * 0.18);
+    start = touch && allowed && historyEdge
+      ? { x: touch.clientX, y: touch.clientY, fromHistory: inChatHistory }
+      : null;
   }, { passive: true });
 
   const finishSwipe = event => {
     if (!start) return;
+    const origin = start;
     const touch = event.changedTouches?.[0];
-    const from = start.x;
+    const from = origin.x;
     const dx = (touch?.clientX ?? from) - from;
-    const dy = (touch?.clientY ?? start.y) - start.y;
+    const dy = (touch?.clientY ?? origin.y) - origin.y;
     start = null;
     if (!touch || Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+
+    // Inside chat history, only an intentional left-edge gesture may open the Chats drawer.
+    if (origin.fromHistory) {
+      if (dx > 0 && from < doc.defaultView.innerWidth * 0.18
+          && doc.querySelector(".aone-chat-workspace")) {
+        root.classList.add("aone-drawer");
+      }
+      return;
+    }
+
     if (root.classList.contains("aone-drawer")) {
       if (dx < 0) root.classList.remove("aone-drawer");
       return;
     }
-    // A deliberate right swipe from the left edge opens the Chats drawer.
+    // A deliberate right swipe from the left screen edge opens the Chats drawer.
     if (dx > 0 && from < doc.defaultView.innerWidth * 0.18 && doc.querySelector(".aone-chat-workspace")) {
       root.classList.add("aone-drawer");
       return;

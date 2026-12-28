@@ -597,7 +597,10 @@ class KiraService : Service() {
     )
     params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
     params.y = (32 * dp).toInt()
-    getSystemService(WindowManager::class.java).addView(row, params)
+    val attached = runCatching {
+      getSystemService(WindowManager::class.java).addView(row, params)
+    }.isSuccess
+    if (!attached) return
     island = row
     label = text
   }
