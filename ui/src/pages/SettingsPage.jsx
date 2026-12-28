@@ -19,7 +19,7 @@ const copy = {
 };
 
 // Every schema group is visible; dedicated pages may provide shortcuts but must not hide settings.
-const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "skills", "voice", "shortcuts", "help"];
+const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "memories", "voice", "skills", "shortcuts", "help"];
 // PC: language is in Appearance and there is no text-size choice. Android keeps its own language control.
 const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 const HIDDEN_KEYS = new Set(["ui_font_scale", ...(IS_ANDROID ? ["ui_lang"] : []),
