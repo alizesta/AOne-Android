@@ -14,8 +14,10 @@ const GAMEPAD: &str = "gamepad";
 const BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 /// Our own function: the built-in key_down/key_up would leave a key pressed between model turns.
 const HOLD_KEY: &str = "hold_key";
+/// Press one of the listed Windows controls by number.
+const PRESS_ELEMENT: &str = "press_element";
 /// Only the newest screenshots stay in history, to bound request size.
-const KEPT_SCREENSHOTS: usize = 3;
+const KEPT_SCREENSHOTS: usize = 2;
 
 #[derive(Clone, Debug)]
 pub struct Call {
@@ -45,6 +47,8 @@ pub enum Action {
     Hold { keys: String, millis: u64 },
     Wait(u64),
     Look,
+    /// A control from the newest list of Windows controls, by its number.
+    Press(usize),
     /// Buttons and sticks of the virtual controller, as the model sent them.
     Gamepad(Value),
     Unsupported(String),
@@ -135,12 +139,16 @@ pub fn action(call: &Call) -> Action {
         "wait_5_seconds" => Action::Wait(5000),
         "take_screenshot" => Action::Look,
         GAMEPAD => Action::Gamepad(a.clone()),
+        PRESS_ELEMENT => a.get("number").and_then(Value::as_f64).filter(|n| *n >= 1.0)
+            .map(|n| Action::Press(n as usize)).unwrap_or_else(unsupported),
         _ => unsupported(),
     }
 }
 
-fn image_part(png_base64: &str) -> Value {
-    json!({"inlineData": {"mimeType": "image/png", "data": png_base64}})
+pub fn image_part(base64: &str) -> Value {
+    // Base64 of the JPEG start marker; every other screenshot here is PNG.
+    let mime = if base64.starts_with("/9j/") { "image/jpeg" } else { "image/png" };
+    json!({"inlineData": {"mimeType": mime, "data": base64}})
 }
 
 /// The first user turn: the task and what the screen looks like now.
@@ -167,6 +175,7 @@ pub fn result_part(call: &Call, outcome: &str, acknowledged: bool, screenshot: O
 /// Drop all but the newest screenshots from earlier function results.
 pub fn trim_screenshots(contents: &mut [Value]) {
     let mut kept = 0;
+    let mut listed = false;
     for content in contents.iter_mut().rev() {
         let Some(parts) = content.get_mut("parts").and_then(Value::as_array_mut) else { continue };
         for part in parts.iter_mut().rev() {
@@ -175,6 +184,15 @@ pub fn trim_screenshots(contents: &mut [Value]) {
                 kept += 1;
                 if kept > KEPT_SCREENSHOTS {
                     response.remove("parts");
+                }
+            }
+            // Only the newest control list can be pressed, so older ones are noise.
+            if let Some(result) = response.get_mut("response").and_then(Value::as_object_mut) {
+                if result.contains_key("controls") {
+                    if listed {
+                        result.remove("controls");
+                    }
+                    listed = true;
                 }
             }
         }
@@ -192,6 +210,14 @@ pub fn request_body(contents: &[Value], system: &str) -> Value {
                 "excludedPredefinedFunctions": ["mouse_down", "mouse_up", "key_down", "key_up", "go_back", "go_forward"]
             }},
             {"functionDeclarations": [{
+                "name": PRESS_ELEMENT,
+                "description": "Press a control by its number in the newest list of Windows controls. More exact than clicking coordinates.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {"number": {"type": "INTEGER"}},
+                    "required": ["number"]
+                }
+            }, {
                 "name": HOLD_KEY,
                 "description": "Keep a key or chord pressed for some seconds, then release it. For movement in games.",
                 "parameters": {
@@ -291,6 +317,19 @@ mod tests {
         );
         assert_eq!(action(&call("hold_key", json!({"key": "Shift+W", "seconds": 60}))), Action::Hold { keys: "shift+w".into(), millis: 5000 });
         assert!(matches!(action(&call("navigate", json!({}))), Action::Unsupported(_)));
+    }
+
+    #[test]
+    fn listed_controls_are_pressed_by_number_and_only_the_newest_list_stays() {
+        assert_eq!(action(&call("press_element", json!({"number": 3}))), Action::Press(3));
+        assert!(matches!(action(&call("press_element", json!({"number": 0}))), Action::Unsupported(_)));
+        assert_eq!(image_part("/9j/4AAQ")["inlineData"]["mimeType"], "image/jpeg");
+        assert_eq!(image_part("iVBORw0K")["inlineData"]["mimeType"], "image/png");
+        let step = |list: &str| json!({"role": "user", "parts": [{"functionResponse": {"name": "click", "response": {"result": "ok", "controls": list}}}]});
+        let mut history = vec![step("old"), step("new")];
+        trim_screenshots(&mut history);
+        assert!(history[0]["parts"][0]["functionResponse"]["response"].get("controls").is_none());
+        assert_eq!(history[1]["parts"][0]["functionResponse"]["response"]["controls"], "new");
     }
 
     #[test]

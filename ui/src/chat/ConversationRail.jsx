@@ -47,9 +47,10 @@ export default function ConversationRail({
   const idOf = item => String(item?.conversation_id || item?.id || item?.uuid || "");
   const isPinned = item => item?.metadata?._ui_pinned === true;
 
-  const commitRename = id => {
+  // Leaving the box unchanged saves nothing: a row without a stored title shows a placeholder.
+  const commitRename = (id, shown) => {
     const title = renameValue.trim().replace(/\s+/g, " ");
-    if (title) onRename?.(id, title);
+    if (title && title !== shown) onRename?.(id, title);
     setRenameId("");
     setRenameValue("");
   };
@@ -86,10 +87,10 @@ export default function ConversationRail({
             value={renameValue} style={{ flex: 1, minWidth: 0 }}
             onChange={event => setRenameValue(event.target.value)}
             onKeyDown={event => {
-              if (event.key === "Enter") commitRename(id);
+              if (event.key === "Enter") commitRename(id, title);
               if (event.key === "Escape") { setRenameId(""); setRenameValue(""); }
             }}
-            onBlur={() => commitRename(id)} />
+            onBlur={() => commitRename(id, title)} />
           : <button type="button" className="aone-conversation-select" disabled={busy}
             aria-current={active ? "true" : undefined} onClick={() => onSelect?.(item)}
             style={{ flex: 1, minWidth: 0, textAlign: fa ? "right" : "left", background: "none", border: 0, padding: 0 }}>

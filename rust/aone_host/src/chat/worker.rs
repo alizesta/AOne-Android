@@ -860,6 +860,7 @@ impl ChatService {
             trace_id: Some(rid.clone()),
             details: clocks.borrow().details(std::time::Instant::now()),
         });
+        crate::timing::record("chat reply", model_started.elapsed());
         telemetry::record(RuntimeEvent {
             component: "chat".to_owned(),
             operation: "turn_timing".to_owned(),

@@ -115,6 +115,12 @@ fn is_runtime_event_record(value: &serde_json::Value) -> bool {
         && valid_details
 }
 
+pub(crate) fn is_telemetry_line(line: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(line)
+        .ok()
+        .is_some_and(|value| is_runtime_event_record(&value))
+}
+
 impl JsonlTelemetryFileSink {
     pub fn new(file: File, max_bytes: u64) -> Result<Self, TelemetryFileSinkError> {
         if max_bytes == 0 || max_bytes > MAX_TELEMETRY_FILE_BYTES {

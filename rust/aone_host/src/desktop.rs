@@ -243,20 +243,7 @@ fn is_risky(name: &str, args: &Value, title: impl Fn() -> String) -> bool {
                     .iter()
                     .any(|t| text("app").contains(t))
         }
-        "desktop_click" => [
-            "delete",
-            "remove",
-            "send",
-            "pay",
-            "buy",
-            "format",
-            "حذف",
-            "ارسال",
-            "پرداخت",
-            "خرید",
-        ]
-        .iter()
-        .any(|word| text("name").contains(word)),
+        "desktop_click" => risky_control(&text("name")),
         _ => false,
     }
 }
@@ -286,6 +273,30 @@ pub fn platform_backend_with_tolerance_provider(
         let _ = (kill, pointer_tolerance);
         None
     }
+}
+
+/// A second reader of window controls for `desktop_task`: its own snapshot cache, no hotkey.
+pub fn element_backend(kill: &KillSwitch) -> Option<Arc<dyn DesktopBackend>> {
+    #[cfg(windows)]
+    {
+        Some(Arc::new(aone_desktop::windows::WindowsBackend::with_tolerance_provider(
+            kill.clone(),
+            Arc::new(|| DEFAULT_POINTER_TOLERANCE_PX),
+        )))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = kill;
+        None
+    }
+}
+
+/// Controls whose press can lose or spend something.
+pub(crate) fn risky_control(name: &str) -> bool {
+    let name = name.to_lowercase();
+    ["delete", "remove", "send", "pay", "buy", "format", "حذف", "ارسال", "پرداخت", "خرید"]
+        .iter()
+        .any(|word| name.contains(word))
 }
 
 /// Absolute-coordinate input for this platform; `None` where desktop control does not exist.

@@ -533,7 +533,9 @@ fn run_live_worker(
                 }
                 // Only for frames that passed the privacy gate.
                 let _ = voice.set_live_window_title(&window_title);
-                let sent = match voice.send_live_video_frame(&job.payload) {
+                // Much smaller than the captured PNG, so Live sees the screen sooner.
+                let upload = crate::capture::jpeg_from_png(&job.payload);
+                let sent = match voice.send_live_video_frame(upload.as_deref().unwrap_or(&job.payload)) {
                     Ok(sent) => sent,
                     Err(error) => {
                         vision.finish(&job.context.frame_id);

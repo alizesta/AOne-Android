@@ -32,6 +32,8 @@ export function FreeModels({ client, fa }: { client: SettingsDomainClient; fa: b
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [usage, setUsage] = useState<UsageRow[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // True only after the Host confirmed that no key carries a project label.
+  const [unlabeled, setUnlabeled] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -42,6 +44,12 @@ export function FreeModels({ client, fa }: { client: SettingsDomainClient; fa: b
       // The usage chart above shows its own empty state; keep the last good table.
     } finally {
       setLoaded(true);
+    }
+    try {
+      const reply = (await client.call("providers.list_models", {})) as { key_projects?: Record<string, string> };
+      setUnlabeled(Object.keys(reply.key_projects ?? {}).length === 0);
+    } catch {
+      setUnlabeled(false);
     }
   }, [client]);
 
@@ -71,6 +79,11 @@ export function FreeModels({ client, fa }: { client: SettingsDomainClient; fa: b
         </button>
       </span>
     </header>
+    {unlabeled && <p className="kk-error" role="status">
+      {fa
+        ? "هیچ کلیدی اسم پروژه ندارد. اگر بیش از یک کلید داری، برای هرکدام اسم پروژه‌اش را ذخیره کن؛ کلیدهای بدون برچسب یک پروژه حساب می‌شوند و روی خطای سهمیه (429) کلید عوض نمی‌شود."
+        : "No key has a project label. If you use more than one key, save a project name for each: unlabeled keys count as one project, so a quota error (429) does not switch keys."}
+    </p>}
     <div style={{ overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
         <thead>

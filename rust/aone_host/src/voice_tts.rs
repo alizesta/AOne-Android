@@ -213,6 +213,10 @@ impl WavSynthesisBackend for GoogleCloudGeminiTtsBackend {
         let response = match response {
             Ok(response) => response,
             Err(ureq::Error::Status(code, _)) => {
+                // A rejected token must not be reused for the rest of its 45 minute cache life.
+                if code == 401 {
+                    self.cached_token = None;
+                }
                 return Err(AudioError::EngineFailure(format!(
                     "Gemini Cloud TTS returned HTTP {code}; check Cloud Text-to-Speech API access and billing"
                 )));

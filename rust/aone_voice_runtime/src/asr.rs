@@ -437,6 +437,14 @@ const ASR_ENV_ALLOW: &[&str] = &[
     "LANG", "LC_ALL", "LD_LIBRARY_PATH",
 ];
 
+/// CREATE_NO_WINDOW: the console-subsystem host must not open a window next to the desktop app.
+fn hide_console(command: &mut Command) {
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(command, 0x0800_0000);
+    #[cfg(not(windows))]
+    let _ = command;
+}
+
 fn asr_environment(
     lookup: impl Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
@@ -457,7 +465,9 @@ fn spawn_host(config: &SherpaAsrConfig, exit_observer: AsrExitObserver) -> Resul
             return Err(format!("{code}: ASR {label} file is missing: {}", path.display()));
         }
     }
-    let mut child = Command::new(&config.host_path)
+    let mut command = Command::new(&config.host_path);
+    hide_console(&mut command);
+    let mut child = command
         .env_clear()
         .envs(asr_environment(|key| env::var_os(key)))
         .arg("--model").arg(&config.model_path)

@@ -908,6 +908,7 @@ fn create_tool_setup(
                 .ok_or_else(|| "screen position unknown".to_owned())?;
             Ok((frame.image, transform.screen_rect()))
         });
+        let search_settings = settings_handle.clone();
         let key_settings = settings_handle.clone();
         let keys: crate::computer_agent::KeySource = Arc::new(move || {
             key_settings
@@ -928,7 +929,11 @@ fn create_tool_setup(
             desktop_kill.clone(),
             input_lease.clone(),
         )
-        .with_standing_access(standing.clone());
+        .with_standing_access(standing.clone())
+        .with_elements(crate::desktop::element_backend(&desktop_kill))
+        .with_web_search(Arc::new(move || {
+            search_settings.get("web_search", None).ok().and_then(|value| value.as_bool()).unwrap_or(true)
+        }));
         if let Some(pad) = crate::gamepad_tool::platform_backend() {
             agent = agent.with_gamepad(crate::gamepad_tool::GamepadTools::new(
                 pad,
@@ -1486,6 +1491,18 @@ impl Host {
         startup_error_file: Option<File>,
         max_file_bytes: u64,
     ) -> Result<(Self, Runtime), String> {
+        // Repair failures are left for the sink constructors to report.
+        let (mut crash_file, mut telemetry_file) = (crash_file, telemetry_file);
+        let _ = crate::crash_evidence_file::repair_jsonl(
+            &mut crash_file,
+            max_file_bytes,
+            crate::crash_evidence_file::is_crash_record,
+        );
+        let _ = crate::crash_evidence_file::repair_jsonl(
+            &mut telemetry_file,
+            max_file_bytes,
+            crate::telemetry_file::is_telemetry_line,
+        );
         let crash_sink = Arc::new(
             JsonlCrashEvidenceFileSink::new(crash_file, max_file_bytes)
                 .map_err(|error| error.to_string())?,

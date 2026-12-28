@@ -54,7 +54,10 @@ pub fn windows_event_logs(limit: usize, cancel: &AtomicBool) -> Result<Value, St
     for channel in ["Application", "System"] {
         ensure_not_cancelled(cancel)?;
         let count = (limit / 2).max(1).min(25).to_string();
-        let output = Command::new("wevtutil.exe")
+        let mut command = Command::new("wevtutil.exe");
+        // CREATE_NO_WINDOW: the desktop app must not flash a console.
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+        let output = command
             .env_clear()
             .args(["qe", channel, "/rd:true", "/f:Text", &format!("/c:{count}")])
             .output()

@@ -17,6 +17,7 @@ pub mod brain_reflection;
 pub mod chat;
 pub mod chat_tools;
 pub mod computer_agent;
+pub mod timing;
 pub mod screenshot_tool;
 pub mod self_inspection;
 pub mod desktop;

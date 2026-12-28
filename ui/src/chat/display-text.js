@@ -41,19 +41,3 @@ function resolveDisplayText(value, locale, fallback, depth) {
   }
   return fallback;
 }
-
-/** Maps canonical mood.current data to presentation-safe values. */
-
-function strongestNamedValue(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
-  let winner = "";
-  let highest = Number.NEGATIVE_INFINITY;
-  for (const [name, rawScore] of Object.entries(value)) {
-    const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
-    if (Number.isFinite(score) && score > highest) {
-      winner = name;
-      highest = score;
-    }
-  }
-  return winner;
-}

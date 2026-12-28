@@ -32,3 +32,9 @@ SOFTWARE.
 
 Used for the virtual game controller. MIT License, Copyright (c) Casper (CasualX),
 https://github.com/CasualX/vigem-client. The ViGEmBus driver is installed separately by the owner.
+
+## jpeg-encoder
+
+Used to compress screenshots before upload. MIT or Apache-2.0, and IJG License,
+Copyright (c) Volker Ströbel, https://github.com/vstroebel/jpeg-encoder.
+This software is based in part on the work of the Independent JPEG Group.

@@ -2,9 +2,9 @@
 
 این فایل فقط باگ‌های حل‌نشده یا نیازمند تست/پذیرش واقعی را نگه می‌دارد. گزارش‌های حل‌شده و تاریخچهٔ CI در این دفتر جایی ندارند.
 
-**آخرین بازبینی:** 2026-12-24  
-**HEAD مبنای ثبت موارد تازه:** `8069331a6dd9a2c15c14e650c5d6c7b94ac18209`  
-**دامنهٔ بررسی:** تغییرات پس از `d22648fa55b6521768a353fc8391339a092368c1`
+**آخرین بازبینی:** 2026-12-28  
+**HEAD سورس مبنا:** `b8ef460350425a49a6fd2474e07ce46633febd17`  
+**دامنهٔ بررسی:** ۳۰۹ کامیت پس از `3e034073e5f5275a32d15e1847e7147184ebe53d`
 
 تغییرات سورس و تست‌های اضافه‌شده بررسی شده‌اند؛ در این بازبینی هیچ تستی اجرا نشده و Pass بودن CI/Windows تأیید نشده است.
 
@@ -20,12 +20,14 @@
 | BUG-112 | Moderate | [~] | خروج امن Kira هنگام Update |
 | BUG-119 | Critical | [~] | نابینایی Live با وجود Eye فعال، Vision routing و Tool terminal state |
 | BUG-120 | Major | [~] | حافظهٔ بلندمدت گزینشی و بازیابی بین گفتگوها |
+| BUG-128 | Major | [~] | بازیابی ترکیبی Memory، مقیاس‌پذیری و بودجهٔ زمانی مسیر Chat |
 | BUG-121 | Major | [~] | خطای Gemini 400 INVALID_ARGUMENT در پیام‌های مربوط به نام |
 | BUG-122 | Moderate | [~] | نشانگر دائمی وضعیت Real-time Vision در Island |
 | BUG-123 | Major | [~] | امکان تعویض تب هنگام تولید پاسخ |
 | BUG-124 | Major | [~] | تولید و به‌روزرسانی خودکار عنوان تب بر اساس موضوع گفتگو |
 | BUG-125 | Major | [~] | تأخیر پاسخ، خطای بسته‌شدن درخواست و توضیح فنی بدون شواهد |
-| BUG-126 | Major | [ ] | تغییر سطح تلاش فکری برای هیچ‌یک از مدل‌ها اعمال نمی‌شود |
+| BUG-126 | Major | [~] | اعمال Effort در درخواست واقعی Provider و همهٔ مسیرهای Route |
+| BUG-127 | Major | [~] | خطاهای TypeScript در Theme Picker و توقف Windows Installer |
 
 ## BUG-044 — Self-Observation و چرخهٔ عمر Host/Bootstrap
 
@@ -119,11 +121,11 @@
 - Screenshot tool و Eye Live جداگانه تست شوند؛ موفقیت یکی، سلامت دیگری را ثابت نمی‌کند. خطای `HTTP 400 / INVALID_ARGUMENT` در ابزار screen نیز باید با payload و خطای خام redacted جداگانه بررسی شود.
 
 
-## BUG-120 — حافظهٔ بلندمدت گزینشی و بازیابی بین گفتگوها
+## BUG-120 — حافظهٔ بلندمدت گزینشی و بازیابی بین گفتگوهای Avan
 
 **هدف محصول:** حافظهٔ Kira باید بین گفتگوهای مختلف همان شخصیت مشترک باشد، اما به معنی ذخیرهٔ متن کامل همهٔ گفتگوها نیست. تاریخچهٔ کامل در مالک Chat و دیتابیس Chat باقی می‌ماند؛ Memory فقط اطلاعات ماندگار و گزینش‌شده را نگه می‌دارد: هویت و ترجیحات پایدار، علایق و محدودیت‌ها، اهداف و تصمیم‌های مهم، رویدادها و وعده‌های زمان‌دار، و خلاصهٔ فشردهٔ موضوعات واقعاً مهم. احوال‌پرسی، تکرار، small talk و جزئیات گذرا نباید به‌عنوان خاطرهٔ پایدار ثبت شوند.
 
-**وضعیت کد و تغییرات اخیر:** مخزن Memory با `character_id` scope می‌شود و Store پایدار SQLite دارد؛ Conversation ID نباید مرز حافظهٔ بلندمدت باشد. پیام‌های commit‌شده از طریق `ObservingStore` به Worker صف‌شده فرستاده می‌شوند و استخراج فعلی در `memory_engine::ingest::observe_message` عمدتاً rule-based است. `memory_engine/src/lifecycle.rs` منطق خلاصهٔ extractive و SummaryRecord دارد، اما اتصال کامل و خودکار آن به چرخهٔ واقعی Chat باید اثبات شود. واردکردن تاریخچهٔ قبلی فعلاً از صفحهٔ Memories و دکمهٔ «واردکردن تاریخچه گفتگو» انجام می‌شود؛ این مسیر دستی، صفحه‌ای و watermark-based است و نباید بهانه‌ای برای کپی‌کردن متن کامل گفتگوها در Memory شود.
+**وضعیت کد و تغییرات اخیر (بازبینی ایستای سورس 2026-12-28):** مخزن Memory با `character_id` scope می‌شود و Store پایدار SQLite دارد؛ Conversation ID نباید مرز حافظهٔ بلندمدت باشد. پیام‌های commit‌شده از طریق `ObservingStore` به Worker صف‌شده فرستاده می‌شوند و استخراج خودکار فعلی در `memory_engine::ingest::observe_message` عمدتاً rule-based است؛ مسیر ورود Fact پیشنهادی مدل نیز وجود دارد، اما اتصال خودکار آن به چرخهٔ عادی Chat در این بازبینی اثبات نشد. خلاصه‌سازی پس از تکمیل turn در مسیر Chat سیم‌کشی شده و cursor پیام‌محور دارد؛ backfill تاریخچهٔ قبلی همچنان از صفحهٔ Memories و به‌صورت دستی، bounded و watermark-based انجام می‌شود. بازیابی hybrid در موتور پیاده‌سازی شده، اما مسیر اصلی `prompt::build_block` آن را با `query_vector=None` فراخوانی می‌کند؛ بنابراین فعال بودن semantic embedding در مسیر اصلی Chat اثبات نشده است. همین تابع ابتدا تا ۱۰هزار Fact و در مسیر query تا ۱۰هزار Summary می‌خواند؛ این full-scan با هدف retrieval مستقل از اندازهٔ کل حافظه تعارض دارد. این یافته‌ها از خواندن سورس‌اند؛ تست یا benchmark اجرا نشده است.
 
 در Commitهای `670b67a8d03ac4cf6fd63b64d464cf63ae079c50` و `5e05594994e7165bfdf1237c51d390b306400d99` خواندن Memory پیش از ساخت Prompt با `flush_observations()` همگام شده و چند الگوی نام فارسی به استخراج اضافه شده‌اند؛ تست‌های regression نیز اضافه شده‌اند، اما اجرا نشده‌اند و Pass بودنشان تأیید نشده است.
 
@@ -138,10 +140,35 @@
 - Backfill تاریخچهٔ قدیمی انتخابی، bounded، resumable و idempotent باشد و از همان pipeline گزینش/خلاصه‌سازی استفاده کند. اجرای گسترده نباید تمام متن گفتگوها را به Memory منتقل کند.
 - تست persistence بعد از restart، چت جدید، correction، forget، backfill، queue overflow، worker panic و isolation شخصیت اجرا شوند.
 
+- رویدادهای مهم Vision/Game به‌صورت Event/Moment ساختاریافته (خلاصهٔ معنایی، زمان، session/game context، منبع و confidence) قابل ثبت و بازیابی باشند؛ فریم خام یا جریان پیوستهٔ تصویر به‌عنوان خاطره ذخیره نشود. تکرار رویدادها idempotent باشد و کاربر بتواند آن‌ها را اصلاح یا فراموش کند.
 **معیار بستن:** اطلاعات ماندگار صریحاً اعلام‌شده در یک چت، پس از تکمیل ذخیره‌سازی در چت دیگر همان شخصیت قابل بازیابی باشد؛ فقط facts/events/summaries گزینش‌شده در Memory ذخیره شوند و متن کامل گفتگوها وارد Memory نشود؛ مکالمات عادی خاطرهٔ بی‌ارزش تولید نکنند؛ رویدادها با تاریخ/انقضا مدیریت شوند؛ اصلاح و Forget درست عمل کنند؛ retrieval محدود و مرتبط باشد؛ تمام failureهای حافظه قابل مشاهده و قابل بازیابی باشند.
 
-- 2026-12-25 (Claude): نام کاربر در گفتگوی دیگر نمی‌ماند چون ذخیره فقط به الگوهای متنی وابسته بود. ابزار `kira_remember` (rust/kira_host/src/memory_tool.rs) به مدل متنی و Live اضافه شد و در همان حافظهٔ موجود می‌نویسد. نیازمند آزمون روی ویندوز.
+- 2026-12-25 (Claude): نام کاربر در گفتگوی دیگر نمی‌ماند چون ذخیره فقط به الگوهای متنی وابسته بود. ابزار `aone_remember` (`rust/aone_host/src/memory_tool.rs`) به مدل متنی و Live اضافه شد و در همان حافظهٔ موجود می‌نویسد. نیازمند آزمون روی ویندوز.
 
+## BUG-128 — بازیابی ترکیبی Memory، مقیاس‌پذیری و بودجهٔ زمانی مسیر Chat
+
+**رفتار/ریسک مشاهده‌شده در بازبینی سورس 2026-12-28:** موتور Memory دارای retrieval ترکیبی متنی/برداری است، اما مسیر اصلی ساخت حافظهٔ پرامپت از `build_block` به `build_block_hybrid` با `query_vector=None` می‌رسد؛ بنابراین مسیر واقعی Chat از semantic embedding استفاده نمی‌کند، حتی اگر API بازیابی برداری در موتور موجود باشد. همچنین `memory_engine/src/prompt/build.rs` پیش از انتخاب نتایج، `store.list_facts(character_id, false, 10_000)` را اجرا می‌کند و برای Summaryها نیز تا ۱۰هزار مورد می‌خواند و سپس در حافظه رتبه‌بندی می‌کند. این الگو با هدف هزینهٔ retrieval مستقل از کل اندازهٔ حافظه ناسازگار است و در corpus بزرگ می‌تواند latency و حافظهٔ مصرفی را بالا ببرد. در همان مسیر، deadline سراسری برای ساخت context مشاهده نشد؛ مهلت 25ms مربوط به flush صف observation است و نباید به‌عنوان deadline کل retrieval تعبیر شود.
+
+**یافته‌های تکمیلی:**
+- `retrieve_hybrid` در لایهٔ Store، متن/بردار و RRF را پشتیبانی می‌کند؛ اتصال embedding باید در مسیر واقعی Chat و Gemini Live بررسی و اثبات شود، نه صرفاً در تست مستقل موتور.
+- مرحلهٔ prompt building نتایج بازیابی را دوباره با فهرست کامل Factها تطبیق می‌دهد؛ API بازیابی باید رکوردهای لازم را مستقیم برگرداند تا full scan و materialization غیرضروری حذف شود.
+- رتبه‌بندی Summaryها نیز باید از index/query محدود و pagination یا top-k استفاده کند؛ خواندن کل Summaryها در هر نوبت مجاز نباشد.
+- مسیر بدون query و پیام‌های غیرنیازمند recall باید ارزان باقی بماند؛ identity facts پین‌شده باید با query plan محدود و index-backed انتخاب شوند.
+- در `rust/aone_host/src/memory.rs` تابع `who()` در سورس بررسی‌شده فقط شناسهٔ `kira` را می‌پذیرد، در حالی که Memory Engine شناسه‌های `kira`، `ren` و `mika` را پشتیبانی می‌کند. قرارداد Host/IPC باید با دامنهٔ شخصیت‌های فعال محصول هماهنگ شود؛ اگر Ren/Mika طبق تصمیم دامنه خارج‌اند، این مسیرها نباید به‌طور تصادفی فعال شوند و باید قرارداد single-character Avan صریح و تست شود.
+- در این بازبینی، `retrieve_with_embedding` و مسیرهای prompt به‌صورت ایستا بررسی شدند؛ هیچ benchmark، Build یا تست end-to-end اجرا نشده است. اعداد p50/p95/p99 و ادعای بهبود تا زمان اندازه‌گیری معتبر نیستند.
+
+**باقی‌مانده:**
+- مسیر واقعی Chat و Live را از query تا embedding، retrieval، reranking و prompt assembly trace کنید؛ ثابت کنید embedding مرتبط با همان query و model/index version استفاده می‌شود. در صورت unavailable/timeout یا mismatch، fallback قطعی به lexical retrieval اجرا شود.
+- API بازیابی را به queryهای index-backed و bounded تبدیل کنید؛ به‌جای `list_facts(..., 10_000)` فقط شناسه/رکورد top-k و identity facts لازم را از SQLite دریافت کنید. Summary retrieval نیز باید محدود و index-backed باشد.
+- هزینهٔ retrieval نسبت به تعداد کل خاطرات را با corpusهای ۱هزار، ۱۰هزار و ۱۰۰هزار Fact/Summary اندازه بگیرید؛ queryهای ثابت و تکرارپذیر، warm/cold cache و embedding روشن/خاموش داشته باشید. تعداد ردیف خوانده‌شده، allocations، زمان DB، زمان embedding و زمان prompt assembly جدا ثبت شوند.
+- deadline و cancellation برای کل مسیر Memory context تعریف شود؛ timeout نباید Chat را متوقف کند یا worker/صف observation را حذف کند. fallback باید آخرین snapshot پایدار یا context حداقلی امن را برگرداند و علت/مرحلهٔ deferred را telemetry کند.
+- سقف top-k، token budget و زمان retrieval مشخص و enforce شود؛ حافظهٔ نامرتبط، expired، uncertain نامناسب یا متعلق به شخصیت دیگر وارد prompt نشود.
+- تست‌های regression برای semantic hit، lexical fallback، عدم تزریق خاطرهٔ نامرتبط، شخصیت اشتباه، index version mismatch، embedding failure، timeout/cancellation، corpus بزرگ و restart اضافه و اجرا شوند.
+- `cargo test -p memory_engine` و تست‌های Host/Chat مربوط، typecheck/build لازم و benchmark روی Windows اجرا شوند؛ نتایج با commit SHA ثبت شوند.
+
+**معیار بستن:** مسیر اصلی Chat/Live واقعاً hybrid retrieval را مصرف کند و fallback قطعی داشته باشد؛ prompt building هیچ full scan با سقف ثابت ۱۰هزار ردیفی انجام ندهد؛ هزینهٔ query با افزایش corpus متناسب با top-k/index باقی بماند؛ deadline/cancellation بدون از دست‌دادن observation کار کند؛ و تست‌های regression و benchmark روی Windows با شواهد همان HEAD موفق باشند.
+
+---
 ## BUG-121 — خطای Provider با HTTP 400 / INVALID_ARGUMENT در پیام‌های مربوط به نام
 
 **رفتار مشاهده‌شده:** هنگام گفتگوی Kira دربارهٔ نام کاربر، Provider گاهی درخواست را با `HTTP 400, INVALID_ARGUMENT` رد می‌کند. یک خطای مشابه برای ابزار `screen` نیز گزارش شده است؛ هنوز ثابت نشده هر دو از یک payload یا مسیر مشترک ناشی می‌شوند. پس از خطا، Kira توضیح حدسی دربارهٔ «فیلتر امنیتی/کلمهٔ حساس» داده است؛ این توضیح هیچ شاهد فنی ندارد و نباید علت پذیرفته شود.
@@ -256,25 +283,43 @@
 - مستندات رسمی Gemini Helium می‌گوید API دارای `thinkingLevel` است و سطوح `MINIMAL/LOW/MEDIUM/HIGH/XHIGH` را می‌پذیرد؛ مقدار پیش‌فرض `HIGH` است. وقتی Kira در effort picker گزینهٔ «پیش‌فرض» را نگه می‌دارد، کد پارامتر را حذف می‌کند و در نتیجه default خود Provider اعمال می‌شود. این می‌تواند روی latency اثر بگذارد، اما تا ثبت trace مدل/route و زمان اولین token، علت انحصاری کندی فرض نمی‌شود.
 - از تغییر آزمایشی default به `MEDIUM` صرف‌نظر شد تا انتخاب پیش‌فرض Helium بدون اجازهٔ مالک override نشود؛ انتخاب‌های صریح effort همچنان دست‌نخورده‌اند. `Gemini Provider Reliability` با شناسهٔ `52033701085` روی Windows/Linux برای HEAD فعلی در حال اجراست.
 
-## BUG-126 — تغییر سطح تلاش فکری برای هیچ‌یک از مدل‌ها اعمال نمی‌شود
+## BUG-126 — اعمال سطح تلاش فکری در درخواست واقعی Provider
 
-**2026-12-27 (Claude):** انتخاب effort حالا در همهٔ حالت‌های مسیریابی (Manual و Failover خاموش هم) به Adapter داده می‌شود. تأیید با درخواست واقعی روی Windows باقی است.
+**پیشرفت 2026-12-27:** مسیر کد تغییر کرده تا انتخاب Effort در Manual Route و حالت Failover خاموش نیز به Adapter مدل برسد. بنابراین ثبت قبلی که می‌گفت کد هنوز اصلاح نشده، منسوخ است. با این حال، صرف انتقال مقدار در کد اثبات نمی‌کند که payload واقعی Provider سطح درست را دریافت کرده است.
 
-**رفتار مشاهده‌شده / دامنه:** طبق اصلاح توضیح مالک، مشکل محدود به یک مسیر Chat، Manual Route یا حالت Failover نیست؛ در استفاده از مدل Provider مدل به‌طور کلی، تغییر سطح تلاش فکری اثر نمی‌کند. انتخاب سطح از UI نباید صرفاً ظاهری باشد و باید به پارامتر مؤثر درخواست مدل برسد. هنوز با trace درخواست واقعی اثبات نشده که Provider چه `thinkingLevel` دریافت کرده است.
+**رفتار مورد انتظار:** انتخاب `MINIMAL/LOW/MEDIUM/HIGH/XHIGH` باید برای مدل‌های پشتیبانی‌شده در تمام مسیرهای استفاده از Provider به پارامتر مؤثر درخواست برسد. حالت Default باید عمداً override نفرستد. مدل‌هایی که این قابلیت را ندارند نباید کنترل Effort فعال یا رفتار جعلی نشان دهند.
 
-**یافتهٔ اولیهٔ سورس (مسیر مشکوک):**
-- `ui/src/chat/effort-picker.js` برای `gemini-مدل` سطوح `minimal/low/medium/high/xhigh` را پیشنهاد می‌دهد و `pickModel` انتخاب را از طریق `providers.set_model_pref` در `priority=9001..9005` ذخیره می‌کند؛ مقدار `0` حالت Default است.
-- `rust/aone_host/src/model_commands.rs::chat_fallback_models` اولویت مدل انتخاب‌شده را می‌خواند و با فراخوانی `aone_providers::gemini::set_picked_thinking`، سطح تلاش فکری را به Adapter مدل منتقل می‌کند.
-- در `rust/aone_host/src/bootstrap.rs` فراخوانی `chat_fallback_models` فقط در شاخهٔ بدون Manual Route و با فعال بودن Failover انجام می‌شود. شاخهٔ `manual_pinned` و شاخهٔ `failover_enabled=false` این فراخوانیِ دارای side effect را دور می‌زنند. در این حالت ممکن است سطح ذخیره‌شده در Catalog به `PICKED_THINKING` نرسد و مدل با تنظیم دیگری یا Default خود Provider اجرا شود.
-- Adapter در `rust/aone_providers/src/gemini.rs` فقط وقتی مقدار انتخاب‌شده دقیقاً با مدل درخواست تطبیق کند `generationConfig.thinkingConfig` را اضافه می‌کند؛ در نبود مقدار منطبق، مدل به‌طور پیش‌فرض `HIGH` اجرا می‌شود.
+**یافته‌های سورس قبلی:**
+- UI انتخاب Effort را از طریق اولویت‌های مدل ذخیره می‌کند؛ مقدار صفر حالت Default است.
+- Adapter Gemini فقط برای مدل منطبق، `generationConfig.thinkingConfig` را اضافه می‌کند.
+- مسیرهای Manual Route و Failover خاموش قبلاً از فراخوانی دارای side effect در `chat_fallback_models` عبور نمی‌کردند؛ اصلاح ۲۷ دسامبر این شکاف را هدف گرفته است.
 
 **باقی‌مانده:**
-- ردیابی سرتاسری انتخاب effort برای تمام مسیرهای استفاده از Provider مدل؛ انتقال آن به یک مسیر صریح و بدون side effect در ساخت Planner/Route، مستقل از `manual_route_id` و `failover_enabled` و بدون تغییر دادن اولویت/انتخاب Route کاربر.
-- تست Rust برای تمام ترکیب‌های Manual Route روشن/خاموش، Failover روشن/خاموش، Default و پنج سطح effort؛ اثبات اینکه درخواست مدل دقیقاً `MINIMAL/LOW/MEDIUM/HIGH/XHIGH` یا در حالت Default بدون override ارسال می‌شود.
-- تست UI برای تغییر سطح، تغییر مدل، reload انتخاب‌گر و persistence اولویت مدل؛ اطمینان از اینکه وضعیت نمایشی با مقدار ذخیره‌شده و پارامتر درخواست یکی است.
-- ثبت telemetry امن شامل model ID، effort مؤثر و منشأ آن (owner-picked / provider-default) بدون prompt، متن گفتگو یا کلید؛ یک درخواست واقعی مدل را با correlation ID بررسی کنید.
-- با تست واقعی تأیید شود LOW/MEDIUM زمان اولین token و زمان تکمیل را کاهش می‌دهند، بدون ادعای بهبود قبل از اندازه‌گیری.
+- تست Rust برای تمام ترکیب‌های Manual Route روشن/خاموش، Failover روشن/خاموش، Default و پنج سطح Effort اجرا و نتیجه ثبت شود.
+- تست UI برای تغییر سطح، تغییر مدل، reload انتخاب‌گر و persistence اولویت مدل انجام شود.
+- یک درخواست واقعی روی Windows با correlation ID ثبت و model ID، route، Effort انتخاب‌شده و Effort مؤثر در payload با هم تطبیق داده شوند؛ prompt، متن گفتگو و کلید ثبت نشوند.
+- اثبات شود مدل‌های فاقد پشتیبانی Effort پارامتر نامعتبر دریافت نمی‌کنند.
+- اثر LOW/MEDIUM بر first-token latency فقط با نمونه‌های هم‌شرایط و دادهٔ واقعی گزارش شود؛ کاهش latency از پیش فرض نشود.
 
-**معیار بستن:** سطح انتخاب‌شده در تمام مسیرهای استفاده از Provider مدل دقیقاً به درخواست هر مدل می‌رسد؛ Default عمداً هیچ override نمی‌فرستد؛ UI، Catalog و payload با هم سازگارند؛ regressionهای Rust/UI و تست runtime موفق‌اند.
+**معیار بستن:** UI، Catalog و payload در همهٔ مسیرهای Route هم‌خوان باشند؛ Default بدون override بماند؛ regressionهای Rust/UI و درخواست واقعی Provider موفق باشند.
 
-**وضعیت:** `[ ]` باز؛ فعلاً فقط ثبت و ردیابی مسیر مشکوک انجام شده و کد این باگ هنوز اصلاح نشده است.
+**وضعیت:** [~] اصلاح مسیر کد گزارش شده؛ تست کامل ماتریس و اثبات payload واقعی باقی است.
+
+## BUG-127 — خطای TypeScript در Theme Picker و توقف Windows Installer
+
+**رفتار مشاهده‌شده:** در اجرای قبلی Workflow `Windows Desktop Installer`، مرحلهٔ UI typecheck به علت سه خطای جدید در `ui/src/theme-picker.js` شکست خورد و ساخت Installer اجرا نشد. خطاها در خطوط ۴۲ تا ۴۴ مربوط به دسترسی به `dataset` و `src` روی نتیجهٔ `querySelector` با نوع عمومی `Element` بودند.
+
+**یافتهٔ سورس در HEAD بازبینی‌شده:** `ui/src/theme-picker.js` همچنان نتیجهٔ `doc.querySelector(".aone-identity-portrait")` را بدون narrow/cast نوعی در متغیر `image` نگه می‌دارد و سپس `image.dataset` و `image.src` را استفاده می‌کند. بنابراین علت TypeScript قابل مشاهده و هنوز نیازمند اصلاح است.
+
+**شواهد CI:**
+- اجرای قبلی `Windows Desktop Installer` با شناسهٔ `52140738943` شکست خورده بود؛ Rust و Host checks آن اجرا موفق بودند اما UI typecheck شکست خورد و NSIS Installer/Upload اجرا نشد.
+- اجرای `Windows Desktop Installer` برای HEAD `b8ef460350425a49a6fd2474e07ce46633febd17` با شناسهٔ `52170433715` هنگام بازبینی در حال اجرا بود؛ نتیجهٔ نهایی آن در این ثبت هنوز معلوم نیست.
+
+**باقی‌مانده:**
+- نوع عنصر Portrait به‌صورت امن و سازگار با DOM typings محدود شود؛ از cast بی‌پشتوانه یا خاموش‌کردن typecheck استفاده نشود.
+- TypeScript/JavaScript typecheck و تست‌های UI اجرا شوند.
+- Workflow Windows Desktop Installer دوباره بررسی شود؛ ساخت NSIS و Upload باید واقعاً اجرا و موفق شوند.
+
+**معیار بستن:** typecheck بدون خطای جدید، تست‌های UI موفق و Windows Installer روی HEAD اصلاح‌شده ساخته شود. صرف سبز بودن یک workflow نامرتبط کافی نیست.
+
+**وضعیت:** [~] علت سورس مشخص است؛ اصلاح و تأیید CI باقی است.

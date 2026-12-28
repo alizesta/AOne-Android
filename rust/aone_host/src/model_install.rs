@@ -167,12 +167,67 @@ pub fn snapshot_dir(cache: &Path, repo: &str) -> PathBuf {
     cache.join(format!("models--{}", repo.replace('/', "--"))).join("snapshots").join(REVISION)
 }
 
-fn download(url: &str, dest: &Path, cancel: &AtomicBool, deadline: Instant) -> Result<(), String> {
-    let agent = ureq::AgentBuilder::new()
+fn download_agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
         .redirects(0)
         .timeout_connect(download_connect_timeout())
-        .timeout_read(READ_POLL_SLICE)
-        .build();
+        // Also covers the wait for the response headers, so it must not be the short poll slice.
+        .timeout_read(download_read_timeout())
+        .build()
+}
+
+/// Reads on a helper thread and reports `TimedOut` every poll slice while nothing arrives, so
+/// cancel and the deadlines are still seen during a stall.
+struct SlicedReader {
+    chunks: std::sync::mpsc::Receiver<std::io::Result<Vec<u8>>>,
+    pending: std::io::Cursor<Vec<u8>>,
+    finished: bool,
+}
+
+impl SlicedReader {
+    fn new(mut source: impl Read + Send + 'static) -> Self {
+        let (send, chunks) = std::sync::mpsc::sync_channel(2);
+        // Ends by itself: on end of stream, on error, or once the receiver is gone.
+        std::thread::spawn(move || loop {
+            let mut buf = vec![0u8; 64 * 1024];
+            let result = source.read(&mut buf).map(|n| {
+                buf.truncate(n);
+                buf
+            });
+            let last = !matches!(&result, Ok(chunk) if !chunk.is_empty());
+            if send.send(result).is_err() || last {
+                break;
+            }
+        });
+        Self { chunks, pending: Default::default(), finished: false }
+    }
+}
+
+impl Read for SlicedReader {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        use std::sync::mpsc::RecvTimeoutError;
+        loop {
+            let n = self.pending.read(out)?;
+            if n > 0 || self.finished {
+                return Ok(n);
+            }
+            match self.chunks.recv_timeout(READ_POLL_SLICE) {
+                Ok(Ok(chunk)) => {
+                    self.finished = chunk.is_empty();
+                    self.pending = std::io::Cursor::new(chunk);
+                }
+                // A socket timeout on the helper means the stall outlived the read limit.
+                Ok(Err(_)) | Err(RecvTimeoutError::Disconnected) => {
+                    return Err(std::io::ErrorKind::ConnectionAborted.into())
+                }
+                Err(RecvTimeoutError::Timeout) => return Err(std::io::ErrorKind::TimedOut.into()),
+            }
+        }
+    }
+}
+
+fn download(url: &str, dest: &Path, cancel: &AtomicBool, deadline: Instant) -> Result<(), String> {
+    let agent = download_agent();
     let mut current = url.to_owned();
     let mut response = None;
     for _ in 0..6 {
@@ -212,7 +267,7 @@ fn download(url: &str, dest: &Path, cancel: &AtomicBool, deadline: Instant) -> R
     let part = dest.with_extension("part");
     let mut file = fs::File::create(&part).map_err(|_| "io_error".to_owned())?;
     let total = match copy_with_limits(
-        &mut response.into_reader(),
+        &mut SlicedReader::new(response.into_reader()),
         &mut file,
         cancel,
         deadline,
@@ -683,7 +738,10 @@ pub fn transcribe_cancellable(
 ) -> Result<String, String> {
     use std::io::{BufRead, BufReader};
     use std::process::{Command, Stdio};
-    let mut child = Command::new(host)
+    let mut command = Command::new(host);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    let mut child = command
         .arg("--model").arg(model).arg("--tokens").arg(tokens).arg("--threads").arg("4")
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().map_err(|_| "host_spawn_failed".to_owned())?;
@@ -859,5 +917,52 @@ mod registry_tests {
         assert!(start_registered(&state, "no/such".into(), dir, VoiceTaskEvents::default(), None, &registry));
         assert!(registry.shutdown(Duration::from_secs(5)));
         assert!(!state.running.load(Ordering::SeqCst));
+    }
+}
+
+#[cfg(test)]
+mod slow_server_tests {
+    use std::io::{Read, Write};
+
+    #[test]
+    fn a_server_that_answers_after_a_second_is_still_downloaded_from() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0u8; 1024]);
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+        });
+        let body = super::download_agent().get(&url).call().map(|r| r.into_string().unwrap());
+        server.join().unwrap();
+        assert_eq!(body.ok().as_deref(), Some("ok"));
+    }
+
+    #[test]
+    fn a_body_that_pauses_is_read_to_the_end() {
+        struct Pausing(u8);
+        impl Read for Pausing {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                self.0 += 1;
+                if self.0 == 2 {
+                    std::thread::sleep(std::time::Duration::from_millis(800));
+                }
+                if self.0 > 2 {
+                    return Ok(0);
+                }
+                out[0] = self.0;
+                Ok(1)
+            }
+        }
+        let mut copied = Vec::new();
+        let total = super::copy_with_limits(
+            &mut super::SlicedReader::new(Pausing(0)),
+            &mut copied,
+            &std::sync::atomic::AtomicBool::new(false),
+            std::time::Instant::now() + std::time::Duration::from_secs(10),
+            std::time::Duration::from_secs(5),
+        );
+        assert_eq!((total, copied), (Ok(2), vec![1, 2]));
     }
 }

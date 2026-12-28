@@ -69,6 +69,50 @@ impl IntoEnvelope for CrashEvidenceFileSinkError {
     }
 }
 
+/// Startup repair so a damaged or full diagnostics log never blocks the app.
+///
+/// Drops lines that do not parse (a crash mid-write, or an older record shape) and, once
+/// the file passes half its limit, keeps only the newest half so logging can continue.
+pub(crate) fn repair_jsonl(
+    file: &mut File,
+    max_bytes: u64,
+    valid: impl Fn(&[u8]) -> bool,
+) -> std::io::Result<()> {
+    let length = file.metadata()?.len();
+    let start = length.saturating_sub(max_bytes);
+    file.seek(SeekFrom::Start(start))?;
+    let mut contents = Vec::new();
+    (&mut *file).take(max_bytes).read_to_end(&mut contents)?;
+    let mut budget = usize::try_from(max_bytes / 2).unwrap_or(usize::MAX);
+    let mut kept = Vec::new();
+    let mut changed = start > 0 || contents.last().is_some_and(|byte| *byte != b'\n');
+    for line in contents.split_inclusive(|byte| *byte == b'\n').rev() {
+        let Some(record) = line.strip_suffix(b"\n").filter(|record| valid(record)) else {
+            changed = true;
+            continue;
+        };
+        let Some(left) = budget.checked_sub(record.len() + 1) else {
+            changed = true;
+            break;
+        };
+        budget = left;
+        kept.push(line);
+    }
+    if changed {
+        file.set_len(0)?;
+        file.seek(SeekFrom::Start(0))?;
+        for line in kept.iter().rev() {
+            file.write_all(line)?;
+        }
+        file.sync_data()?;
+    }
+    Ok(())
+}
+
+pub(crate) fn is_crash_record(line: &[u8]) -> bool {
+    serde_json::from_slice::<CrashEvidence>(line).is_ok()
+}
+
 impl JsonlCrashEvidenceFileSink {
     pub fn new(file: File, max_bytes: u64) -> Result<Self, CrashEvidenceFileSinkError> {
         if max_bytes == 0 || max_bytes > MAX_CRASH_EVIDENCE_FILE_BYTES {
@@ -532,5 +576,21 @@ mod recent_crash_reader_tests {
 
         drop(sink);
         std::fs::remove_file(path).expect("remove crash reader fixture");
+    }
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::*;
+
+    #[test]
+    fn repair_drops_damaged_lines_and_keeps_newest_half() {
+        let mut file = tempfile::tempfile().unwrap();
+        file.write_all(b"ok1\nbad\nok2\nok3\nhalf-writ").unwrap();
+        repair_jsonl(&mut file, 16, |line| line.starts_with(b"ok")).unwrap();
+        file.seek(SeekFrom::Start(0)).unwrap();
+        let mut after = String::new();
+        file.read_to_string(&mut after).unwrap();
+        assert_eq!(after, "ok3\n");
     }
 }

@@ -813,6 +813,48 @@ fn append_png_chunk(
     Ok(())
 }
 
+/// The same frame as JPEG, several times smaller to upload at the same resolution. Reads only
+/// the PNG `encode_png_bgra` writes (8-bit RGB, unfiltered rows); `None` keeps the PNG.
+pub(crate) fn jpeg_from_png(png: &[u8]) -> Option<Vec<u8>> {
+    use std::io::Read;
+    const QUALITY: u8 = 90;
+    if png.len() < 33 || &png[..8] != b"\x89PNG\r\n\x1a\n" || &png[12..16] != b"IHDR" || png[24..29] != [8, 2, 0, 0, 0] {
+        return None;
+    }
+    let width = u16::try_from(u32::from_be_bytes(png[16..20].try_into().ok()?)).ok()?;
+    let height = u16::try_from(u32::from_be_bytes(png[20..24].try_into().ok()?)).ok()?;
+    if width == 0 || height == 0 || width > 4096 || height > 4096 {
+        return None;
+    }
+    let mut data = Vec::new();
+    let mut offset = 8usize;
+    while offset + 8 <= png.len() {
+        let length = u32::from_be_bytes(png[offset..offset + 4].try_into().ok()?) as usize;
+        let body = png.get(offset + 8..(offset + 8).checked_add(length)?)?;
+        if &png[offset + 4..offset + 8] == b"IDAT" {
+            data.extend_from_slice(body);
+        }
+        offset += 12 + length;
+    }
+    let row = usize::from(width) * 3 + 1;
+    let expected = row * usize::from(height);
+    let mut scanlines = Vec::with_capacity(expected);
+    flate2::read::ZlibDecoder::new(&data[..]).take(expected as u64 + 1).read_to_end(&mut scanlines).ok()?;
+    if scanlines.len() != expected {
+        return None;
+    }
+    let mut rgb = Vec::with_capacity(expected);
+    for line in scanlines.chunks_exact(row) {
+        if line[0] != 0 {
+            return None;
+        }
+        rgb.extend_from_slice(&line[1..]);
+    }
+    let mut jpeg = Vec::new();
+    jpeg_encoder::Encoder::new(&mut jpeg, QUALITY).encode(&rgb, width, height, jpeg_encoder::ColorType::Rgb).ok()?;
+    (jpeg.len() < png.len()).then_some(jpeg)
+}
+
 fn encode_png_bgra(
     source_width: u32,
     source_height: u32,
@@ -1038,6 +1080,22 @@ mod tests {
             CaptureError::PrivacyDenied.safe_message(),
             "Screen capture was denied by the privacy policy."
         );
+    }
+
+    #[test]
+    fn captured_png_is_re_encoded_as_a_smaller_jpeg() {
+        // A photo-like gradient: PNG stores it badly, JPEG well.
+        let (width, height) = (320u32, 180u32);
+        let mut bgra = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                bgra.extend_from_slice(&[(x % 251) as u8, ((x * y) % 253) as u8, (y % 241) as u8, 255]);
+            }
+        }
+        let png = encode_png_bgra(width, height, &bgra, width, height).unwrap().image;
+        let jpeg = jpeg_from_png(&png).expect("jpeg");
+        assert!(jpeg.starts_with(&[0xFF, 0xD8, 0xFF]) && jpeg.len() < png.len());
+        assert_eq!(jpeg_from_png(b"not a png"), None);
     }
 
     #[test]
