@@ -32,11 +32,11 @@
 - `versionCode` هر نسخهٔ منتشرشده باید از نسخهٔ قبلی بیشتر باشد.
 - مسیر Legacy در `legacy-android/app/build.gradle.kts` از `applicationId = "ai.kira.mobile"` استفاده می‌کند؛ package نسخهٔ نصب‌شدهٔ کاربر باید با package خروجی جدید تطبیق داده شود.
 - Workflow فعلی از مسیر Tauri Android استفاده می‌کند؛ شناسهٔ تعریف‌شده در `ui/src-tauri/tauri.conf.json` باید در خروجی APK نیز بررسی شود.
-- گزارش Build موجود در `android/BUILD.md` شکست پیش از تولید APK را در `android/native.py` و assertion مربوط به anchor چیدمان Island ثبت کرده است؛ بنابراین آن گزارش، نصب موفق APK جدید را اثبات نمی‌کند.
+- آخرین CI build ثبت‌شده (source `c84d27a`) خود APK را با موفقیت ساخت: package برابر `com.kira.app` و versionCode برابر `1798499062` بود؛ اما SHA-256 گواهی APK جدید (`4A3B43FF…E2C304E3`) با گواهی release قبلی (`874226AA…E4C2027C`) متفاوت بود. انتشار برای جلوگیری از خراب‌شدن نصب روی نسخهٔ قبلی متوقف شد و APK به‌صورت artifact نگه‌داری شد.
 
 **باقی‌مانده:**
 - package واقعی APK قبلی و APK جدید با ابزارهای APK استخراج و یکسان‌بودن آن‌ها برای همان خط انتشار اثبات شود.
-- امضای APKهای متوالی با گواهی یکسان و پایدار تأیید شود؛ کلید خصوصی نباید وارد repository شود.
+- کلید امضای پایدار و منطبق با release قبلی بازیابی/تنظیم شود؛ تا قبل از تطبیق certificate، APK جدید نباید روی release فعلی منتشر شود. کلید خصوصی نباید وارد repository شود و از روی APK قبلی قابل بازیابی نیست.
 - افزایش یکنواخت `versionCode` در فرایند انتشار تضمین شود.
 - شکست `android/native.py` ریشه‌یابی و اصلاح شود تا APK جدید واقعاً ساخته شود.
 - APK جدید با `apksigner verify --print-certs` و `aapt dump badging` یا ابزارهای معادل بررسی شود.
