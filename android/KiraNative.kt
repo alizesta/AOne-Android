@@ -50,6 +50,9 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.util.Locale
 
@@ -64,6 +67,7 @@ abstract class KiraActivity : TauriActivity() {
   private var cameraSession: CameraCaptureSession? = null
   private var cameraActive = false
   private var lastCameraFrameAt = 0L
+  private var speechLanguage = ""
 
   private val speechListener = object : RecognitionListener {
     override fun onReadyForSpeech(params: Bundle?) { dispatchSpeech("listening") }
@@ -90,6 +94,11 @@ abstract class KiraActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Keep the page above the keyboard so the composer and bottom tabs stay reachable.
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { view, insets ->
+      view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+      WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()
+    }
     val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
     if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
     requestPermissions(wanted.toTypedArray(), 71)
@@ -148,7 +157,7 @@ abstract class KiraActivity : TauriActivity() {
     }
     if (requestCode != SPEECH_PERMISSION_REQUEST) return
     if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-      beginSpeech(Locale.getDefault().toLanguageTag())
+      beginSpeech(speechLanguage)
     } else {
       dispatchSpeech("error", "Microphone permission was denied.")
     }
@@ -156,7 +165,7 @@ abstract class KiraActivity : TauriActivity() {
 
   private fun handleSpeech(action: String, languageTag: String) {
     when (action) {
-      "start" -> beginSpeech(languageTag)
+      "start" -> { speechLanguage = languageTag; beginSpeech(languageTag) }
       "stop" -> {
         val recognizer = speechRecognizer
         if (recognizer == null) dispatchSpeech("error", "Speech recognition is not active.")

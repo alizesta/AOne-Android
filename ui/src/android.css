@@ -1,6 +1,6 @@
 /* Android presentation only. The Windows layout is unaffected. */
 .aone-android-menu,.aone-android-theme{display:none!important}
-@media(max-width:760px){
+@media(max-width:760px),(max-height:520px){
 html.aone-android,html.aone-android body,html.aone-android #root{height:100%;min-height:0;overflow:hidden}
 html.aone-android .aone-app.app{box-sizing:border-box;height:var(--aone-android-visible-height,100dvh);min-height:0;padding:env(safe-area-inset-top,0px) 6px env(safe-area-inset-bottom,0px)!important}
 html.aone-android .aone-app .aone-titlebar,html.aone-android .aone-app .aone-perf-strip{display:none!important}
@@ -67,7 +67,7 @@ html.aone-android .aone-app .aone-composer textarea{min-height:36px}
 html.aone-android .aone-app .aone-side.nav{height:72px!important;min-height:72px!important;max-height:72px!important}
 }
 
-@media (max-width:760px) {
+@media (max-width:760px),(max-height:520px) {
   /* IME-aware compact mode. The bottom navigation remains in the grid instead of sliding away. */
   html.aone-android.aone-keyboard-open .aone-app .aone-chat-header{padding-top:8px!important;padding-bottom:4px!important}
   html.aone-android.aone-keyboard-open .aone-app .aone-chat-toolbar{min-height:34px;margin-bottom:4px!important}
