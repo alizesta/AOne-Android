@@ -4,15 +4,6 @@ Upstream 1ca339c2d4d6b12aa682c71e05629ebd593f262e, exit code 0.
 
 ```
 ---
-    |
-800 | fn append_png_chunk(
-    |    ^^^^^^^^^^^^^^^^
-
-warning: function `encode_png_bgra` is never used
-   --> aone_host/src/capture.rs:858:4
-    |
-858 | fn encode_png_bgra(
-    |    ^^^^^^^^^^^^^^^
 
 warning: function `capture_approved_foreground_window` is never used
     --> aone_host/src/capture.rs:1028:4
@@ -32,6 +23,15 @@ warning: function `map_secret_buffer_error` is never used
 21 | fn map_secret_buffer_error(error: SecretBufferError) -> CredentialVaultError {
    |    ^^^^^^^^^^^^^^^^^^^^^^^
 
-warning: `aone-host` (lib) generated 6 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.84s
+warning: field `capture` is never read
+  --> aone_host/src/vision_runtime.rs:26:5
+   |
+23 | pub struct VisionRuntimeGuidance {
+   |            --------------------- field in this struct
+...
+26 |     capture: CaptureHandle,
+   |     ^^^^^^^
+
+warning: `aone-host` (lib) generated 7 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.96s
 ```
