@@ -29,7 +29,7 @@ export function MoodCard({ fa, call, characterId, busy }) {
   }, [call, characterId, busy]);
   const label = typeof mood?.label === "string" ? mood.label : "calm";
   return <GlassSurface className="aone-mood-card">
-    <header><small>{fa ? "حال آوان" : "Avan's mood"}</small><strong>{fa ? NAMES[label] || label : label}</strong></header>
+    <header><small>{fa ? "حال ای‌وان" : "AOne's mood"}</small><strong>{fa ? NAMES[label] || label : label}</strong></header>
     <MoodString emotion={label} level={typeof mood?.intensity === "number" ? mood.intensity : 0.3} />
   </GlassSurface>;
 }
