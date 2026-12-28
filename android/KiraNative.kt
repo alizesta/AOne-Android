@@ -466,27 +466,71 @@ abstract class KiraActivity : TauriActivity() {
   }
 
   private fun setLive(on: Boolean) {
-    val service = Intent(this, KiraService::class.java)
     if (!on) {
-      stopService(service)
+      pendingLiveStart = false
+      stopService(Intent(this, KiraService::class.java))
+      KiraService.clearReply()
+      dispatchLive("stopped")
       return
     }
-    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
-    runCatching { startForegroundService(service) }
-    askForOverlayPermission()
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+      if (!pendingLiveStart) {
+        pendingLiveStart = true
+        dispatchLive("permission_required", "Microphone permission is required for Live Island Mode.")
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), LIVE_PERMISSION_REQUEST)
+      }
+      return
+    }
+    startLiveService()
+  }
+
+  private fun startLiveService() {
+    val service = Intent(this, KiraService::class.java).setAction(KiraService.ACTION_LIVE)
+    runCatching {
+      if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+    }.onSuccess {
+      dispatchLive("starting")
+      askForOverlayPermission()
+    }.onFailure {
+      dispatchLive("error", "Live Island could not start: " + (it.message ?: "Android rejected the foreground service."))
+      Toast.makeText(this, "آیلند آوان اجرا نشد؛ مجوزها و محدودیت‌های پس‌زمینه را بررسی کن.", Toast.LENGTH_LONG).show()
+    }
   }
 
   private fun askForOverlayPermission() {
-    if (Settings.canDrawOverlays(this)) return
+    if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
+      KiraService.overlayPermissionChanged(true)
+      return
+    }
+    if (overlaySettingsOpen) return
+    overlaySettingsOpen = true
+    dispatchLive("permission_required", "Allow Avan to display over other apps to show Island Mode.")
     Toast.makeText(this, "برای آیلند، «نمایش روی برنامه‌های دیگر» را روشن کنید", Toast.LENGTH_LONG).show()
     runCatching {
       startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+    }.onFailure {
+      overlaySettingsOpen = false
+      dispatchLive("error", "Android could not open the overlay permission settings.")
+    }
+  }
+
+  private fun dispatchLive(type: String, text: String = "") {
+    val payload = "{type:" + JSONObject.quote(type) + ",text:" + JSONObject.quote(text) + "}"
+    runOnUiThread {
+      speechWebView?.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('aone-android-live',{detail:" + payload + "}))",
+        null
+      )
+      if (type == "error" || type == "overlay_error") {
+        Toast.makeText(this, text.ifBlank { "Island Mode failed." }, Toast.LENGTH_LONG).show()
+      }
     }
   }
 
   private companion object {
     const val SPEECH_PERMISSION_REQUEST = 72
     const val CAMERA_PERMISSION_REQUEST = 73
+    const val LIVE_PERMISSION_REQUEST = 74
     const val MAX_CAMERA_FRAME_BYTES = 4 * 1024 * 1024
     const val CAMERA_FRAME_INTERVAL_MS = 2_000L
     const val CAMERA_RETRY_INTERVAL_MS = 4_000L
