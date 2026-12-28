@@ -1,46 +1,45 @@
-# Android APK build: failure (upstream 1ca339c, source a5f9f35)
+# Android APK build: cancelled (upstream 1ca339c, source c7aa879)
 
 ```
-       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ---
-dist/index.html                                              0.81 kB │ gzip:  0.39 kB
-dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
-dist/assets/inter-greek-ext-wght-normal-CGAr0uHJ.woff2      11.20 kB
-dist/assets/geist-cyrillic-wght-normal-CHSlOQsW.woff2       14.69 kB
-dist/assets/geist-latin-ext-wght-normal-DMtmJ5ZE.woff2      15.30 kB
-dist/assets/inter-cyrillic-wght-normal-CMZtQduZ.woff2       18.74 kB
-dist/assets/inter-greek-wght-normal-CaVNZxsx.woff2          19.07 kB
-dist/assets/inter-cyrillic-ext-wght-normal-B2xhLi22.woff2   25.88 kB
-dist/assets/geist-latin-wght-normal-Dm3htQBi.woff2          28.40 kB
-dist/assets/inter-latin-wght-normal-C2S99t-D.woff2          48.44 kB
-dist/assets/inter-latin-ext-wght-normal-CFHvXkgd.woff2      74.32 kB
-dist/assets/Vazirmatn-Medium-kfdGqtUI.ttf                  122.65 kB
-dist/assets/Vazirmatn-Regular-DjtWZjaf.ttf                 122.75 kB
-dist/assets/Vazirmatn-SemiBold-Cob0Iht-.ttf                122.92 kB
-dist/assets/Vazirmatn-Bold-CgBSX5Ju.ttf                    123.03 kB
-dist/assets/vendor-CN3qVmXw.css                              2.76 kB │ gzip:  0.65 kB
-dist/assets/src-CZO64G9o.css                                27.36 kB │ gzip:  5.50 kB
-dist/assets/index-BiFFL4AD.css                             199.44 kB │ gzip: 35.00 kB
-dist/assets/request-guard-C86lYFXG.js                        0.22 kB │ gzip:  0.15 kB
-dist/assets/rolldown-runtime-Dl_DZoUm.js                     0.59 kB │ gzip:  0.35 kB
-dist/assets/GalleryPage-DERHN887.js                          3.10 kB │ gzip:  1.39 kB
-dist/assets/SettingsPage-CSRtjTgr.js                         3.16 kB │ gzip:  1.61 kB
-dist/assets/CompanionWindow-KZjszPFB.js                      6.05 kB │ gzip:  2.75 kB
-dist/assets/VoiceControlPage-CSCHSfMM.js                     8.15 kB │ gzip:  3.02 kB
-dist/assets/MemoriesPage-BHvWIf91.js                        13.40 kB │ gzip:  4.35 kB
-dist/assets/VoicePage-Ci-X5Y1Y.js                           41.86 kB │ gzip: 12.92 kB
-dist/assets/ChatWorkspace-BSKlsFJf.js                       84.43 kB │ gzip: 27.43 kB
-dist/assets/src-qrELYOh9.js                                 87.95 kB │ gzip: 26.96 kB
-dist/assets/index-Bmzh-RZa.js                               94.43 kB │ gzip: 32.58 kB
-dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
-dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
-
-[32m✓ built in 179ms[39m
-[UI] Production output cached (33 files).
-Traceback (most recent call last):
-  File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 74, in <module>
-    raise RuntimeError(f"Expected one versionCode in {gradle}, found {len(matches)}")
-RuntimeError: Expected one versionCode in /home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/build.gradle.kts, found 0
-beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
-       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
+[1m[92m  Downloaded[0m rustls v0.23.49
+[1m[92m  Downloaded[0m syn v3.0.10
+[1m[92m  Downloaded[0m jiff-core v0.1.8
+[1m[92m  Downloaded[0m idna v1.1.0
+[1m[92m  Downloaded[0m jiff-core v1.1.1
+[1m[92m  Downloaded[0m tauri-plugin-notification v2.2.3
+[1m[92m  Downloaded[0m gio v0.18.4
+[1m[92m  Downloaded[0m icu_properties v2.4.0
+[1m[92m  Downloaded[0m icu_properties_data v2.4.0
+[1m[92m  Downloaded[0m petgraph v0.8.3
+[1m[92m  Downloaded[0m rustix v1.1.6
+[1m[92m  Downloaded[0m tao v0.34.8
+[1m[92m  Downloaded[0m webpki-roots v1.0.12
+[1m[92m  Downloaded[0m brotli v8.0.4
+[1m[92m  Downloaded[0m glib v0.18.5
+[1m[92m  Downloaded[0m zerocopy v0.8.66
+[1m[92m  Downloaded[0m syn v1.0.109
+[1m[92m  Downloaded[0m jiff v0.2.46
+[1m[92m  Downloaded[0m image v0.25.10
+[1m[92m  Downloaded[0m tauri v2.8.0
+[1m[92m  Downloaded[0m syn v2.0.119
+[1m[92m  Downloaded[0m jiff v1.1.1
+[1m[92m  Downloaded[0m tracing v0.1.44
+[1m[92m  Downloaded[0m linux-raw-sys v0.12.1
+[1m[92m  Downloaded[0m zbus v6.6.0
+[1m[92m  Downloaded[0m icu_normalizer v2.4.0
+[1m[92m  Downloaded[0m regex-automata v0.4.19
+[1m[92m  Downloaded[0m zruntime v0.2.5
+[1m[92m  Downloaded[0m libc v0.2.191
+[1m[92m  Downloaded[0m pxfm v0.2.1
+[1m[92m  Downloaded[0m tokio v1.54.2
+[1m[92m  Downloaded[0m ring v0.17.14
+[1m[92m  Downloaded[0m libsqlite3-sys v0.30.1
+[1m[92m  Downloaded[0m tauri-utils v2.7.0
+[1m[92m  Downloaded[0m tauri-plugin v2.4.0
+[1m[92m   Compiling[0m proc-macro2 v1.0.107
+[1m[92m   Compiling[0m unicode-ident v1.0.27
+[1m[92m   Compiling[0m quote v1.0.47
+[1m[92m   Compiling[0m libc v0.2.191
+[1m[92m   Compiling[0m zerocopy v0.8.66
 ```
