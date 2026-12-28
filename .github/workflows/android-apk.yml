@@ -100,15 +100,29 @@ jobs:
           cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
           test -n "$cert"
           previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
-          previous_code=$(sed -n 's/^Version code: //p' <<< "$previous_body" | head -n 1)
-          previous_cert=$(sed -n 's/^Certificate SHA-256: //p' <<< "$previous_body" | head -n 1 | tr '[:lower:]' '[:upper:]')
-          if [ -n "$previous_code" ] && [ "$version_code" -le "$previous_code" ]; then
-            echo "versionCode did not increase: $version_code <= $previous_code" >&2
-            exit 1
-          fi
-          if [ -n "$previous_cert" ] && [ "$cert" != "$previous_cert" ]; then
-            echo "APK signing certificate changed; refusing to publish an in-place upgrade." >&2
-            exit 1
+          if [ -n "$previous_body" ]; then
+            previous_dir=$(mktemp -d)
+            if ! gh release download android-latest --pattern Kira-debug.apk --dir "$previous_dir" >/dev/null 2>&1; then
+              echo "The existing Android release has no downloadable APK; refusing to replace the upgrade baseline." >&2
+              exit 1
+            fi
+            previous_apk="$previous_dir/Kira-debug.apk"
+            previous_metadata=$("$tools/aapt" dump badging "$previous_apk" | head -n 1)
+            previous_package=$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" <<< "$previous_metadata")
+            previous_code=$(sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" <<< "$previous_metadata")
+            previous_cert_output=$("$tools/apksigner" verify --verbose --print-certs "$previous_apk" 2>&1)
+            previous_cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$previous_cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
+            test "$previous_package" = "$package"
+            test -n "$previous_code"
+            test -n "$previous_cert"
+            if [ "$version_code" -le "$previous_code" ]; then
+              echo "versionCode did not increase: $version_code <= $previous_code" >&2
+              exit 1
+            fi
+            if [ "$cert" != "$previous_cert" ]; then
+              echo "APK signing certificate changed; refusing to publish an in-place upgrade." >&2
+              exit 1
+            fi
           fi
           echo "package=$package" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
