@@ -20,8 +20,9 @@ const copy = {
 
 // Every schema group is visible; dedicated pages may provide shortcuts but must not hide settings.
 const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "skills", "voice", "shortcuts", "help"];
-// Language and text size live in the slim bar above the settings, so they are not repeated in the list.
-const HIDDEN_KEYS = new Set(["ui_font_scale", "ui_lang",
+// PC: language is in Appearance and there is no text-size choice. Android keeps its own language control.
+const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+const HIDDEN_KEYS = new Set(["ui_font_scale", ...(IS_ANDROID ? ["ui_lang"] : []),
   "appearance.background_color", "appearance.brightness", "appearance.glow", "appearance.transparency", "appearance.glass_tier",
   "ui_high_contrast", "ui_reduce_transparency", "ui_reduce_motion", "ui_engine", "window_effect",
   "assistant_name", "ollama_url", "model", "persona", "web_fallback", "web_depth",
@@ -35,6 +36,7 @@ const HIDDEN_KEYS = new Set(["ui_font_scale", "ui_lang",
   "role_minimal_thinking.surface", "role_minimal_thinking.deep", "role_minimal_thinking.reflection",
   "role_minimal_thinking.memory", "mcp_mode", "tools_max_rounds", "agent_max_steps", "agent_max_replans"]);
 const REGROUP = {
+  ui_lang: "appearance",
   start_with_windows: "appearance", always_on_top: "appearance", minimize_to_tray: "appearance", close_to_tray: "appearance"
 };
 const simplifySpecs = specs => specs.filter(spec => !HIDDEN_KEYS.has(spec.key))

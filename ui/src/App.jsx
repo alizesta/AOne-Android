@@ -17,6 +17,9 @@ const GalleryPage = lazy(() => import("./pages/GalleryPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"));
 const VoicePage = lazy(() => import("./pages/VoiceControlPage.jsx"));
 
+// The Android build drives language and text size through the bar below; the PC app does not show it.
+const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
 function readStoredPage() {
   try {
     const stored = window.localStorage.getItem("kira.ui.activePage");
@@ -176,7 +179,7 @@ function AppContent() {
       .then(values => {
         if (!active) return;
         if (values.ui_lang === "fa" || values.ui_lang === "en") setLocale(values.ui_lang);
-        if ([100, 110, 125, 150].includes(Number(values.ui_font_scale))) setFontScale(/** @type {any} */ (Number(values.ui_font_scale)));
+        if (IS_ANDROID && [100, 110, 125, 150].includes(Number(values.ui_font_scale))) setFontScale(/** @type {any} */ (Number(values.ui_font_scale)));
         if (typeof values.ui_high_contrast === "boolean") setHighContrast(values.ui_high_contrast);
         if (typeof values.ui_reduce_transparency === "boolean") setReduceTransparency(values.ui_reduce_transparency);
         if (typeof values.ui_reduce_motion === "boolean") setReduceMotion(values.ui_reduce_motion);
@@ -262,10 +265,10 @@ function AppContent() {
         activePage === "memories" ? <Suspense fallback={<PageLoading fa={fa} />}><MemoriesPage lang={locale} /></Suspense> :
         activePage === "gallery" ? <Suspense fallback={<PageLoading fa={fa} />}><GalleryPage lang={locale} /></Suspense> :
         activePage === "settings" ? <Suspense fallback={<PageLoading fa={fa} />}><div className="aone-settings-wrap">
-          <div className="aone-ui-prefs">
+          {IS_ANDROID && <div className="aone-ui-prefs">
             <GlassSegmented label={fa ? "زبان" : "Language"} value={locale} options={[{ value: "fa", label: "فارسی" }, { value: "en", label: "English" }]} onChange={changeLocale} />
             <GlassSegmented label={fa ? "اندازه متن" : "Text size"} value={String(fontScale)} options={fontScaleOptions} onChange={value => changeFontScale(Number(value))} />
-          </div>
+          </div>}
           <div className="aone-settings-memory">
             <button type="button" onClick={() => navigate("memories")}><Icon name="memories" /><span>{fa ? "حافظه" : "Memories"}</span></button>
             <button type="button" onClick={() => navigate("voice")}><Icon name="voice" /><span>{fa ? "صدا" : "Voice"}</span></button>

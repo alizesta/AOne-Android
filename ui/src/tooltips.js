@@ -10,6 +10,7 @@ AOne|ای‌وان|Switch to AOne|رفتن به گفتگو با AOne
 Ren|رن|Switch to Ren|رفتن به گفتگو با Ren
 Mika|میکا|Switch to Mika|رفتن به گفتگو با Mika
 Language|زبان|Language of the app|زبان برنامه
+App language|زبان برنامه|Language of the app|زبان برنامه
 English||Show the app in English|نمایش برنامه به انگلیسی
 فارسی||Show the app in Persian|نمایش برنامه به فارسی
 Text size|اندازه متن|How large the text is|بزرگی نوشته‌های برنامه

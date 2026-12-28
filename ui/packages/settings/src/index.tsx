@@ -78,6 +78,7 @@ const FIELD_LABELS: Record<string, [string, string]> = {
   ui_reduce_transparency: ["کاهش شفافیت", "Reduce transparency"],
   ui_reduce_motion: ["کاهش حرکت", "Reduce motion"],
   ui_font_scale: ["اندازه متن", "Text scale"],
+  ui_lang: ["زبان برنامه", "App language"],
   desktop_pointer_tolerance_px: ["آستانه تشخیص دخالت کاربر (پیکسل)", "Pointer takeover threshold (px)"],
   google_api_key: ["کلید API گوگل / Gemini", "Google / Gemini API key"],
   temperature: ["خلاقیت پاسخ", "Response temperature"],
@@ -91,6 +92,10 @@ const FIELD_LABELS: Record<string, [string, string]> = {
   always_on_top: ["همیشه روی پنجره‌ها", "Always on top"],
   minimize_to_tray: ["کوچک‌سازی در System Tray", "Minimize to tray"],
   close_to_tray: ["بستن به System Tray", "Close to tray"]
+};
+
+const CHOICE_LABELS: Record<string, Record<string, string>> = {
+  ui_lang: { fa: "فارسی", en: "English" }
 };
 
 function fieldLabel(spec: SettingSpec, fa: boolean): string {
@@ -416,7 +421,7 @@ function SettingEditor({
   }
 
   if (spec.choices.length) {
-    const options = spec.choices.map(choice => ({ value: String(choice), label: String(choice) }));
+    const options = spec.choices.map(choice => ({ value: String(choice), label: CHOICE_LABELS[spec.key]?.[String(choice)] ?? String(choice) }));
     return <div className="aone-setting-row">
       <GlassSelect value={String(value ?? "")} options={options} disabled={disabled}
         label={fieldLabel(spec, fa)} dir={settingInputDirection(spec.key)}
