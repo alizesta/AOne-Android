@@ -1,8 +1,9 @@
-# Android APK build: failure (upstream 1ca339c, source 9fb5e22)
+# Android APK build: cancelled (upstream 1ca339c, source f32dc44)
 
 ```
        Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ---
+dist/index.html                                              0.81 kB │ gzip:  0.39 kB
 dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
 dist/assets/inter-greek-ext-wght-normal-CGAr0uHJ.woff2      11.20 kB
 dist/assets/geist-cyrillic-wght-normal-CHSlOQsW.woff2       14.69 kB
@@ -34,13 +35,12 @@ dist/assets/index-DpHiejrG.js                               92.08 kB │ gzip: 3
 dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
 dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
 
-[32m✓ built in 163ms[39m
+[32m✓ built in 183ms[39m
 [UI] Production output cached (33 files).
 Traceback (most recent call last):
-  File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 48, in <module>
-    assert anchor in code, "the island layout moved in KiraNative.kt"
-           ^^^^^^^^^^^^^^
-AssertionError: the island layout moved in KiraNative.kt
+  File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 63, in <module>
+    raise RuntimeError("MainActivity no longer extends TauriActivity")
+RuntimeError: MainActivity no longer extends TauriActivity
 beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
        Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ```
