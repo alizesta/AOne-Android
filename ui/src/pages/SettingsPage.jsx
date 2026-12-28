@@ -19,7 +19,7 @@ const copy = {
 };
 
 // Every schema group is visible; dedicated pages may provide shortcuts but must not hide settings.
-const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "memories", "voice", "skills", "shortcuts", "help"];
+const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "skills", "voice", "shortcuts", "help"];
 // PC: language is in Appearance and there is no text-size choice. Android keeps its own language control.
 const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 const HIDDEN_KEYS = new Set(["ui_font_scale", ...(IS_ANDROID ? ["ui_lang"] : []),
@@ -47,7 +47,7 @@ const simplifyClient = client => ({
   search: async (...args) => simplifySpecs(await client.search(...args))
 });
 
-export default function SettingsPage({ lang = "en", appearanceContent = null }) {
+export default function SettingsPage({ lang = "en" }) {
   const [client, setClient] = useState(null);
   const [domainClient, setDomainClient] = useState(null);
   const [error, setError] = useState("");
@@ -101,6 +101,6 @@ export default function SettingsPage({ lang = "en", appearanceContent = null }) 
 
   return <section className="settings-page">
     {error && <p className="settings-page__error" role="alert">{error}</p>}
-    <SettingsWorkspace client={simpleClient} domainClient={domainClient} characterId="kira" visibleGroups={/** @type {any} */ (VISIBLE_GROUPS)} initialGroup="appearance" appearanceContent={appearanceContent} />
+    <SettingsWorkspace client={simpleClient} domainClient={domainClient} characterId="kira" visibleGroups={/** @type {any} */ (VISIBLE_GROUPS)} initialGroup="appearance" />
   </section>;
 }
