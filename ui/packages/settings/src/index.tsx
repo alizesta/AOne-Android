@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { GlassButton, GlassField, GlassPanel, GlassSelect, GlassSlider, GlassSwitch, GlassTabs } from "@aone/glass";
 import { useI18n, type FontScale } from "@aone/i18n";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { DomainSettingsPanel } from "./domain-panels";
 import { shouldApplySettingsSnapshot } from "./settings-generation.js";
 import type { SettingsDomainClient } from "./domain-client";
@@ -11,7 +11,7 @@ import "./settings.css";
 import { ShortcutsPanel } from "./ShortcutsPanel";
 export type SettingGroup =
   | "appearance" | "assistant" | "connections"
-  | "eye" | "preferences" | "skills" | "voice";
+  | "eye" | "memories" | "voice" | "preferences" | "skills";
 
 export interface SettingSpec {
   key: string;
@@ -61,6 +61,8 @@ const GROUPS: Array<{ id: SettingGroup | "help"; en: string; fa: string }> = [
   { id: "assistant", en: "Assistant / AI", fa: "دستیار و هوش مصنوعی" },
   { id: "connections", en: "Keys", fa: "کلیدها" },
   { id: "eye", en: "Eye / Vision", fa: "چشم و بینایی" },
+  { id: "memories", en: "Memory", fa: "حافظه" },
+  { id: "voice", en: "Voice", fa: "صدا" },
   { id: "preferences", en: "Preferences", fa: "ترجیحات" },
   { id: "skills", en: "Skills", fa: "مهارت‌ها" },
   { id: "shortcuts" as SettingGroup, en: "Shortcuts", fa: "کلیدهای میانبر" },
@@ -511,10 +513,11 @@ export interface SettingsWorkspaceProps {
   initialGroup?: SettingGroup | "help";
   visibleGroups?: Array<SettingGroup | "help">;
   domainClient?: SettingsDomainClient;
+  appearanceContent?: ReactNode;
 }
 
 export function SettingsWorkspace({
-  client, characterId, initialGroup = "appearance", visibleGroups, domainClient
+  client, characterId, initialGroup = "appearance", visibleGroups, domainClient, appearanceContent
 }: SettingsWorkspaceProps) {
   const { locale, direction, setLocale, setHighContrast, setReduceTransparency, setReduceMotion, setFontScale } = useI18n();
   const fa = locale === "fa";
@@ -757,7 +760,13 @@ export function SettingsWorkspace({
     </header>
 
     <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
-      onChange={next => setGroup(next as SettingGroup | "help")}
+      onChange={next => {
+        if (next === "memories" || next === "voice") {
+          window.dispatchEvent(new CustomEvent("aone-shell-navigate", { detail: { pageId: next === "memories" ? "memories" : "voice" } }));
+          return;
+        }
+        setGroup(next as SettingGroup | "help");
+      }}
       items={tabs} />
 
     {(group as string) === "shortcuts" ? <GlassPanel className="aone-settings__panel">
@@ -772,6 +781,7 @@ export function SettingsWorkspace({
         characterId={selectedCharacterId} values={values} fa={fa} />}
     </> : group === "connections" ? (domainClient && <DomainSettingsPanel group={group} client={domainClient}
       characterId={selectedCharacterId} values={values} fa={fa} />) : <GlassPanel className="aone-settings__panel">
+      {group === "appearance" && appearanceContent}
       <div className="aone-settings__section-heading">
         <h2>{groupLabel(group, fa)}</h2>
         <GlassButton disabled={busy || !catalog.some(spec => spec.group === group)} onClick={() => void resetGroup()}>
