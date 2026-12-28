@@ -725,7 +725,7 @@ class KiraService : Service() {
   }
 
   private fun render() {
-    if (!away || !Settings.canDrawOverlays(this)) {
+    if (!away || (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) {
       removeIsland()
       removeMark()
       return
@@ -757,7 +757,7 @@ class KiraService : Service() {
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.WRAP_CONTENT,
-      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
       PixelFormat.TRANSLUCENT,
     )
@@ -765,6 +765,8 @@ class KiraService : Service() {
     params.y = (32 * dp).toInt()
     val attached = runCatching {
       getSystemService(WindowManager::class.java).addView(row, params)
+    }.onFailure {
+      report("overlay_error", "Android could not display the Island overlay: " + (it.message ?: "WindowManager rejected the view."))
     }.isSuccess
     if (!attached) return
     island = row
@@ -790,7 +792,7 @@ class KiraService : Service() {
     val params = WindowManager.LayoutParams(
       width,
       height,
-      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
       PixelFormat.TRANSLUCENT,
@@ -803,7 +805,9 @@ class KiraService : Service() {
     }
     // Android 12+ blocks touches under a more opaque overlay.
     params.alpha = 0.8f
-    val added = runCatching { windows.addView(view, params) }.isSuccess
+    val added = runCatching { windows.addView(view, params) }
+      .onFailure { report("overlay_error", "Android could not draw the screen marker: " + (it.message ?: "WindowManager rejected the view.")) }
+      .isSuccess
     if (!added) return
     mark = view
     main.postDelayed(clearMark, 6000)
@@ -821,11 +825,24 @@ class KiraService : Service() {
     label = null
   }
 
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    main.post {
+      removeIsland()
+      removeMark()
+      render()
+    }
+  }
+
   override fun onDestroy() {
-    current = null
+    if (current === this) current = null
     main.removeCallbacks(clearText)
+    main.removeCallbacks(clearMark)
+    main.removeCallbacks(stopTransient)
+    latest = ""
     removeIsland()
     removeMark()
+    if (liveMode) report("stopped")
     super.onDestroy()
   }
 }
