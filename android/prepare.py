@@ -15,6 +15,8 @@ cargo = re.sub(r"(?m)^tauri-plugin-global-shortcut.*\n", "", cargo)
 cargo, count = re.subn(r"(?m)^(aone-app = .*)$", r'\1\naone-core = { path = "../../rust/aone-core" }\njni = "0.21"', cargo)
 assert count == 1, "aone-app dependency not found (was the project renamed again?)"
 cargo = cargo.replace("[[bin]]", '[lib]\nname = "kira_mobile"\ncrate-type = ["staticlib", "cdylib", "rlib"]\n\n[[bin]]', 1)
+# Unstripped debug symbols were about 240 MB of a 300 MB APK.
+cargo += '\n[profile.dev]\nstrip = true\ndebug = 0\nopt-level = "s"\n'
 (tauri / "Cargo.toml").write_text(cargo)
 (tauri / "src/main.rs").write_text("fn main() {\n    kira_mobile::run();\n}\n")
 
