@@ -752,6 +752,8 @@ class KiraService : Service() {
   private fun clearLatest() {
     main.removeCallbacks(clearText)
     latest = ""
+    pendingMark = null
+    removeMark()
     render()
   }
 
