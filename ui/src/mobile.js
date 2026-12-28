@@ -34,7 +34,8 @@ export function installMobileShell() {
     label.textContent = text;
     tab.append("☰", label);
     tab.addEventListener("click", () => root.classList.toggle("aone-drawer"));
-    nav.append(tab);
+    // Keep the conversation drawer as the first item in the bottom tab order.
+    nav.prepend(tab);
   };
   new MutationObserver(ensureTab).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(ensureTab).observe(root, { attributes: true, attributeFilter: ["lang"] });
