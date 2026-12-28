@@ -100,13 +100,14 @@ export default function ChatWorkspace({ locale = "fa" }) {
   useEffect(() => {
     const keys = event => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") { event.preventDefault(); setFindOpen(true); }
-      if (event.key === "Escape") { setEmojiOpen(false); setFindOpen(false); setFind(""); }
+      if (event.key === "Escape") { setEmojiOpen(false); setFindOpen(false); setFind(""); setComposerMenuOpen(false); }
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, []);
   const [webSearch, setWebSearch] = useState(false);
   const [imageSearch, setImageSearch] = useState(false);
+  const [composerMenuOpen, setComposerMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState([]);
@@ -207,6 +208,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
   const streamSequence = useRef(0);
   const streamGenerationRef = useRef(0);
   const fileInputRef = useRef(null);
+  const imageInputRef = useRef(null);
   const activeCharacterRef = useRef("");
   const activityWasActiveRef = useRef(false);
   const activeSessionRef = useRef("");
@@ -1646,13 +1648,20 @@ export default function ChatWorkspace({ locale = "fa" }) {
             <input ref={fileInputRef} className="aone-file-input" type="file" tabIndex={-1} aria-hidden="true" multiple accept={ATTACHMENT_ACCEPT}
               disabled={!bridgeReady || loading || isBusy || attachmentBusy}
               onChange={event => { void addFiles(event.target.files); event.target.value = ""; }} />
-            <button className="aone-composer-tool" type="button" disabled={!bridgeReady || loading || busy || attachmentBusy}
-              title={text.attachment} aria-label={text.attachment} onClick={() => fileInputRef.current?.click()}><Icon name="plus" /></button>
-            <button className={eyeEnabled ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
-              title="Eye Vision" aria-label="Eye Vision" onClick={() => void toggleEye()}><Icon name="eye" /></button>
-            <button className={webSearch ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={webSearch} disabled={!bridgeReady || loading}
-              title={webSearch ? (fa ? "جست‌وجوی وب روشن است" : "Web search is on") : (fa ? "جست‌وجوی وب خاموش است" : "Web search is off")}
-              aria-label={text.webSearch} onClick={() => void updateSearchSetting("web_search", !webSearch)}><Icon name="globe" /></button>
+            <input ref={imageInputRef} className="aone-file-input" type="file" tabIndex={-1} aria-hidden="true" multiple accept="image/*"
+              disabled={!bridgeReady || loading || isBusy || attachmentBusy}
+              onChange={event => { void addFiles(event.target.files); event.target.value = ""; }} />
+            <button className="aone-composer-tool aone-composer-add" type="button" disabled={!bridgeReady || loading || busy || attachmentBusy}
+              title={text.attachment} aria-label={text.attachment} aria-expanded={composerMenuOpen}
+              onClick={() => setComposerMenuOpen(value => !value)}><Icon name="plus" /></button>
+            {composerMenuOpen && <div className="aone-composer-menu" role="menu" aria-label={fa ? "ابزارهای پیوست و جست‌وجو" : "Attachment and search tools"}>
+              <button type="button" role="menuitem" disabled={!bridgeReady || loading || busy || attachmentBusy}
+                onClick={() => { setComposerMenuOpen(false); imageInputRef.current?.click(); }}><Icon name="image" /><span>{fa ? "افزودن عکس" : "Add image"}</span></button>
+              <button type="button" role="menuitem" aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
+                onClick={() => { setComposerMenuOpen(false); void toggleEye(); }}><Icon name="eye" /><span>Live Vision</span></button>
+              <button type="button" role="menuitem" aria-pressed={webSearch} disabled={!bridgeReady || loading}
+                onClick={() => { setComposerMenuOpen(false); void updateSearchSetting("web_search", !webSearch); }}><Icon name="globe" /><span>{text.webSearch}</span></button>
+            </div>}
             <textarea aria-label={text.composer} value={draft} rows={1} disabled={!bridgeReady || loading}
               placeholder={text.composer} onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
