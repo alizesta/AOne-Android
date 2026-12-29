@@ -1,4 +1,4 @@
-# Android APK build: success (upstream 77ea59e, source d88cc8a)
+# Android APK build: success (upstream 9431b9f, source ef463a4)
 
 ```
 FAILURE: Build failed with an exception.
@@ -22,7 +22,7 @@ A problem occurred evaluating settings 'android'.
 [1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
 [1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/AOne-Android/AOne-Android/ui/src-tauri)
 [1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 36.74s
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 27.20s
 [1m[32m        Info[0m symlinking lib "/home/runner/work/AOne-Android/AOne-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" in jniLibs dir "/home/runner/work/AOne-Android/AOne-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
 [1m[32m        Info[0m "/home/runner/work/AOne-Android/AOne-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libandroid.so"
 [1m[32m        Info[0m "/home/runner/work/AOne-Android/AOne-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libaaudio.so"
