@@ -10,11 +10,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: android-repo-write
+  group: android-build-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   apk:
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/google-key-save-ui') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/google-key-save-ui') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'sync: AOne new-main') && !startsWith(github.event.head_commit.message, 'ci: repair Android APK pipeline')))
     runs-on: ubuntu-latest
     env:
       AVAN_RELEASE_KEYSTORE_BASE64: ${{ secrets.AVAN_RELEASE_KEYSTORE_BASE64 }}
@@ -199,6 +199,7 @@ jobs:
           Certificate SHA-256: ${{ steps.verify.outputs.certificate }}
           Source HEAD: ${{ steps.sync.outputs.source_sha }}
           Source fingerprint: ${{ steps.sync.outputs.source_fingerprint }}
+          Build run ID: ${{ github.run_id }}
 
           This release uses the fixed Avan Release signing key. Android blocks in-place updates when the installed app was signed by a different certificate. If installation reports a signature conflict, uninstall the previous com.kira.app first. Uninstalling removes local app data; back up important data before doing so.
           EOF

@@ -21,6 +21,7 @@ jobs:
           gh run download "$RUN" -n android-release-apk -D out
           test -s out/Kira-android-small.apk
           test -s out/release-notes.txt
+          grep -Fqx "Build run ID: $RUN" out/release-notes.txt
       - name: Verify Release signature and publish
         env:
           GH_TOKEN: ${{ github.token }}
