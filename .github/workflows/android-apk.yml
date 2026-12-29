@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apk:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/google-key-save-ui') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     env:
       AVAN_RELEASE_KEYSTORE_BASE64: ${{ secrets.AVAN_RELEASE_KEYSTORE_BASE64 }}
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
       - name: Sync new-main, skip if already released
         id: sync
         env:
