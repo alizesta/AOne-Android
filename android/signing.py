@@ -83,6 +83,9 @@ def patch_gradle_signing(gradle_path: pathlib.Path) -> None:
         if signing_match:
             open_brace = source.find("{", signing_match.start())
             close_brace = _find_matching_brace(source, open_brace)
+            signing_body = source[open_brace + 1:close_brace]
+            if re.search(r'create\(["\']release["\']\)\s*\{', signing_body):
+                raise RuntimeError("Generated signingConfigs already defines release; refusing to duplicate it")
             source = source[:close_brace] + "\n" + config_block.rstrip() + "\n" + source[close_brace:]
         else:
             build_types = re.search(r"(?m)^\s*buildTypes\s*\{", source)
@@ -91,12 +94,16 @@ def patch_gradle_signing(gradle_path: pathlib.Path) -> None:
             block = "    signingConfigs {\n" + config_block + "    }\n\n"
             source = source[:build_types.start()] + block + source[build_types.start():]
 
-    release_match = re.search(r'getByName\(["\']release["\']\)\s*\{', source)
+    build_types_match = re.search(r"(?m)^\s*buildTypes\s*\{", source)
+    if not build_types_match:
+        raise RuntimeError("Generated app/build.gradle.kts has no buildTypes block")
+    build_types_open = source.find("{", build_types_match.start())
+    build_types_close = _find_matching_brace(source, build_types_open)
+    build_types_source = source[build_types_open + 1:build_types_close]
+    release_match = re.search(r'(?:getByName|create)\(["\']release["\']\)\s*\{', build_types_source)
     if not release_match:
-        release_match = re.search(r'create\(["\']release["\']\)\s*\{', source)
-    if not release_match:
-        raise RuntimeError("Generated app/build.gradle.kts has no release buildType")
-    open_brace = source.find("{", release_match.start())
+        raise RuntimeError("Generated Android buildTypes has no release buildType")
+    open_brace = build_types_open + 1 + build_types_source.find("{", release_match.start())
     close_brace = _find_matching_brace(source, open_brace)
     release_body = source[open_brace + 1:close_brace]
     signing_line = 'signingConfig = signingConfigs.getByName("release")'

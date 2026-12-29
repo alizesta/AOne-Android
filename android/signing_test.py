@@ -49,7 +49,7 @@ android {
         self.assertEqual(output.count("signingConfigs {"), 1)
 
     def test_escapes_java_properties_values(self):
-        self.assertEqual(_escape_property(r" a:b=c\\d!"), r"\\ a\\:b\\=c\\\\\\\\d\\!")
+        self.assertEqual(_escape_property(" a:b=c\\d!"), r"\ a\:b\=c\\d\!")
 
 
 if __name__ == "__main__":
