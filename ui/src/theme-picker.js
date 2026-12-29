@@ -33,8 +33,7 @@ export function installThemePicker(doc = document) {
   const icon = doc.createElement("span");
   icon.className = "aone-icon";
   icon.setAttribute("aria-hidden", "true");
-  const text = doc.createElement("span");
-  toggle.append(icon, text);
+  toggle.append(icon);
   // The portrait follows the theme.
   const paintPortrait = () => {
     const image = /** @type {HTMLImageElement | null} */ (doc.querySelector(".aone-identity-portrait"));
@@ -50,7 +49,8 @@ export function installThemePicker(doc = document) {
     const label = isDark() ? (fa ? "حالت روشن" : "Light mode") : (fa ? "حالت تاریک" : "Dark mode");
     // Write only on change: the observer below also sees these edits.
     if (icon.textContent !== glyph) icon.textContent = glyph;
-    if (text.textContent !== label) text.textContent = label;
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
   };
   const choose = (mode) => {
     chosen = mode;
