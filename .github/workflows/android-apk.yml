@@ -187,15 +187,15 @@ jobs:
           mkdir -p dist
           cp "$apk" dist/Kira-android-small.apk
           cat > dist/release-notes.txt <<EOF
-Avan Android — Release (ARM64)
-Package: ${{ steps.verify.outputs.package }}
-Version code: ${{ steps.verify.outputs.version_code }}
-Certificate SHA-256: ${{ steps.verify.outputs.certificate }}
-Source HEAD: ${{ steps.sync.outputs.source_sha }}
-Source fingerprint: ${{ steps.sync.outputs.source_fingerprint }}
+          Avan Android — Release (ARM64)
+          Package: ${{ steps.verify.outputs.package }}
+          Version code: ${{ steps.verify.outputs.version_code }}
+          Certificate SHA-256: ${{ steps.verify.outputs.certificate }}
+          Source HEAD: ${{ steps.sync.outputs.source_sha }}
+          Source fingerprint: ${{ steps.sync.outputs.source_fingerprint }}
 
-This release uses the fixed Avan Release signing key. Android blocks in-place updates when the installed app was signed by a different certificate. If installation reports a signature conflict, uninstall the previous com.kira.app first. Uninstalling removes local app data; back up important data before doing so.
-EOF
+          This release uses the fixed Avan Release signing key. Android blocks in-place updates when the installed app was signed by a different certificate. If installation reports a signature conflict, uninstall the previous com.kira.app first. Uninstalling removes local app data; back up important data before doing so.
+          EOF
           echo "Prepared small Release APK: $(stat -c '%s' dist/Kira-android-small.apk) bytes"
       - name: Upload Release APK artifact
         if: success() && steps.sync.outputs.skip != 'true'
