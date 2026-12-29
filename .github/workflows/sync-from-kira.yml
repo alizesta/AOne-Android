@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '17 */3 * * *'
   push:
-    paths: ['.github/workflows/sync-from-kira.yml']
+    paths: ['.github/workflows/sync-from-kira.yml', 'ui/src/App.jsx', 'ui/src/pages/SettingsPage.jsx', 'ui/packages/settings/src/index.tsx', 'ui/src/ui-fixes.css']
 permissions:
   contents: write
 concurrency:
