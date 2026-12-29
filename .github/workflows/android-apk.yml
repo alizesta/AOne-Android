@@ -34,12 +34,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git clone --depth 1 -b new-main https://github.com/alizesta/Kira.git /tmp/kira
-          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md --exclude /ui/src/android.css --exclude /ui/src/platform/android-shell.js --exclude /ui/src/platform/android-live.js --exclude /rust/aone_host/src/vision_live.rs --exclude /rust/aone_host/src/vision_runtime.rs --exclude /rust/aone_host/src/device.rs --exclude /rust/aone_host/src/provider_test.rs --exclude /ui/packages/settings/src/KeysPanel.tsx --exclude /ui/src/bridge/tauri-ipc.js --exclude /ui/src/bridge/call.test.js /tmp/kira/ ./
+          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md --exclude /ui/src/android.css --exclude /ui/src/platform/android-shell.js --exclude /ui/src/platform/android-live.js --exclude /ui/src/App.jsx --exclude /ui/src/pages/SettingsPage.jsx --exclude /ui/packages/settings/src/index.tsx --exclude /ui/src/ui-fixes.css --exclude /rust/aone_host/src/vision_live.rs --exclude /rust/aone_host/src/vision_runtime.rs --exclude /rust/aone_host/src/device.rs --exclude /rust/aone_host/src/provider_test.rs --exclude /ui/packages/settings/src/KeysPanel.tsx --exclude /ui/src/bridge/tauri-ipc.js --exclude /ui/src/bridge/call.test.js /tmp/kira/ ./
           git -C /tmp/kira rev-parse HEAD > UPSTREAM
           git add -A -f . ':!.github'
           git diff --cached --quiet || { git commit -q -m "sync: Kira new-main $(cut -c1-7 UPSTREAM)"; git push -q; }
           source_sha=$(git rev-parse HEAD)
-          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/signing.py android/signing_test.py android/KiraNative.kt android/android-speech.js android/android-vision.js android/scroll-anchor.js android/scroll-anchor.test.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs rust/aone_host/src/provider_test.rs rust/aone_host/src/settings_runtime.rs ui/packages/settings/src/index.tsx ui/packages/settings/src/KeysPanel.tsx ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js .github/workflows/android-apk.yml .github/workflows/android-small.yml | sha256sum | cut -d' ' -f1)
+          source_fingerprint=$(sha256sum android/lib.rs android/keystore.rs android/prepare.py android/native.py android/signing.py android/signing_test.py android/KiraNative.kt android/android-speech.js android/android-vision.js android/scroll-anchor.js android/scroll-anchor.test.js rust/aone_host/src/vision_live.rs rust/aone_host/src/vision_runtime.rs rust/aone_host/src/device.rs rust/aone_host/src/provider_test.rs rust/aone_host/src/settings_runtime.rs ui/packages/settings/src/index.tsx ui/src/App.jsx ui/src/pages/SettingsPage.jsx ui/src/ui-fixes.css ui/packages/settings/src/KeysPanel.tsx ui/src/android.css ui/src/platform/android-shell.js ui/src/platform/android-live.js .github/workflows/android-apk.yml .github/workflows/android-small.yml | sha256sum | cut -d' ' -f1)
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "source_fingerprint=$source_fingerprint" >> "$GITHUB_OUTPUT"
           previous_body=$(gh release view android-small --json body -q .body 2>/dev/null || true)
@@ -76,6 +76,7 @@ jobs:
             python3 android/prepare.py
             cd ui
             npm ci --no-audit --no-fund
+            npm run typecheck
             node --test src/bridge/call.test.js
             node --test src/components/island-reply.test.js src/components/live-island.test.js src/components/live-island-sources.test.js
             # The CLI must match the crate's Tauri 2.8: newer templates use AGP 9, which its plugins reject.
