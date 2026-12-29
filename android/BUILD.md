@@ -1,59 +1,45 @@
-# Android APK build: success (upstream 8f56a7c, source efbd346)
+# Android APK build: failure (upstream 8f56a7c, source 3261b58)
 
 ```
-FAILURE: Build failed with an exception.
-
-* Where:
-Settings file '/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/settings.gradle' line: 3
-
-* What went wrong:
-A problem occurred evaluating settings 'android'.
-> Could not read script '/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/tauri.settings.gradle' as it does not exist.
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 ---
-[1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
-[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
-[1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
-[1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 29.90s
-[1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libandroid.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libaaudio.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libdl.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "liblog.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libm.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/release/libkira_mobile.so" requires shared lib "libc.so"
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:62:7 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:98:9 'when' is exhaustive so 'else' is redundant here
-Supplied consumer proguard configuration does not exist: /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/consumer-rules.pro
-Supplied consumer proguard configuration does not exist: /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-dialog-2.2.2/android/consumer-rules.pro
-Supplied consumer proguard configuration does not exist: /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-fs-2.3.0/android/consumer-rules.pro
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/src/main/java/NotificationSchedule.kt:99:7 'when' is exhaustive so 'else' is redundant here
-Supplied consumer proguard configuration does not exist: /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/consumer-rules.pro
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:370:20 'createCaptureSession((Mutable)List<Surface!>, CameraCaptureSession.StateCallback, Handler?): Unit' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:20 'constructor Builder(Context!)' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:34 'setPriority(Int): Notification.Builder!' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:59 'PRIORITY_LOW: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:827:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:894:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/generated/RustWebView.kt:26:18 'setter for databaseEnabled: Boolean' is deprecated. Deprecated in Java
+TAP version 13
+# Subtest: keeps a visible message at the same viewport offset after older history is prepended
+ok 1 - keeps a visible message at the same viewport offset after older history is prepended
+  ---
+  duration_ms: 0.57201
+  type: 'test'
+  ...
+# Subtest: compensates when measured rows above the anchor become taller
+ok 2 - compensates when measured rows above the anchor become taller
+  ---
+  duration_ms: 0.125467
+  type: 'test'
+  ...
+# Subtest: rejects missing anchors and malformed offsets
+ok 3 - rejects missing anchors and malformed offsets
+  ---
+  duration_ms: 0.108672
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50.090853
 
-[Incubating] Problems report is available at: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/build/reports/problems/problems-report.html
+added 37 packages in 2s
 
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+> @aone/ui-workspace@0.1.0 typecheck
+> npm run typecheck:ts && npm run typecheck:js
 
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
 
-For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-    Finished 1 APK at:
-        /home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+> @aone/ui-workspace@0.1.0 typecheck:ts
+> tsc --noEmit -p tsconfig.json
 
+packages/settings/src/KeysPanel.tsx(499,60): error TS18047: 'added' is possibly 'null'.
+packages/settings/src/KeysPanel.tsx(500,60): error TS18047: 'added' is possibly 'null'.
 ```
