@@ -1,0 +1,85 @@
+name: Build Android APK (fix branch)
+on:
+  push:
+    branches: ['fix/google-key-save-ui']
+    paths:
+      - 'android/**'
+      - 'rust/aone_host/src/**'
+      - 'ui/packages/settings/src/**'
+      - 'ui/src/android.css'
+      - 'ui/src/platform/android-*.js'
+      - '.github/workflows/build-fix-apk.yml'
+permissions:
+  contents: read
+concurrency:
+  group: android-fix-apk
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      AVAN_RELEASE_KEYSTORE_BASE64: ${{ secrets.AVAN_RELEASE_KEYSTORE_BASE64 }}
+      AVAN_RELEASE_STORE_PASSWORD: ${{ secrets.AVAN_RELEASE_STORE_PASSWORD }}
+      AVAN_RELEASE_KEY_PASSWORD: ${{ secrets.AVAN_RELEASE_KEY_PASSWORD }}
+      AVAN_RELEASE_KEY_ALIAS: ${{ vars.AVAN_RELEASE_KEY_ALIAS }}
+      AVAN_RELEASE_CERT_SHA256: ${{ vars.AVAN_RELEASE_CERT_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ui/.nvmrc
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Run Android and UI tests, then build ARM64 APK
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-linux-android
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          python3 -m py_compile android/prepare.py android/native.py android/signing.py
+          python3 -m unittest discover -s android -p '*_test.py'
+          node --input-type=module --check < android/android-speech.js
+          node --input-type=module --check < android/android-vision.js
+          node --input-type=module --check < android/scroll-anchor.js
+          node --test android/scroll-anchor.test.js
+          python3 android/prepare.py
+          cd ui
+          npm ci --no-audit --no-fund
+          node --test src/components/island-reply.test.js src/components/live-island.test.js src/components/live-island-sources.test.js
+          npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.8.4
+          npx tauri android init --ci
+          npx tauri icon "$(ls ../assets/*_icon.png | head -1)"
+          npx tauri android build --apk --target aarch64
+      - name: Verify APK package and release signature
+        id: verify
+        env:
+          EXPECTED_CERTIFICATE: ${{ vars.AVAN_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
+          test -n "$apk"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          metadata=$("$tools/aapt" dump badging "$apk" | head -n 1)
+          package=$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
+          version_code=$(sed -n "s/^package:.* versionCode='\\([^']*\\)'.*/\\1/p" <<< "$metadata")
+          cert_output=$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)
+          cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
+          expected=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')
+          test "$package" = "com.kira.app"
+          [[ "$version_code" =~ ^[0-9]+$ ]]
+          [[ "$cert" =~ ^[0-9A-F]{64}$ ]]
+          [[ "$expected" =~ ^[0-9A-F]{64}$ ]]
+          test "$cert" = "$expected"
+          mkdir -p dist
+          cp "$apk" dist/Kira-android-small.apk
+          printf 'package=%s\nversionCode=%s\ncertificate_SHA256=%s\nsource=%s\n' "$package" "$version_code" "$cert" "$GITHUB_SHA" > dist/build-info.txt
+          echo "Verified package=$package versionCode=$version_code certificate=$cert"
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kira-android-small-fix-branch
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
