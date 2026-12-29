@@ -5,7 +5,7 @@ on:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
   push:
-    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/signing.py', 'android/signing_test.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', '.github/workflows/android-small.yml', 'android/android-speech.js', 'android/fixes.js', 'android/fixes.css', 'android/android-vision.js', 'android/scroll-anchor.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'rust/aone_host/src/provider_test.rs', 'rust/aone_host/src/settings_runtime.rs', 'android/scroll-anchor.test.js', 'ui/packages/settings/src/index.tsx', 'ui/packages/settings/src/KeysPanel.tsx', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
+    paths: ['android/lib.rs', 'android/keystore.rs', 'android/prepare.py', 'android/native.py', 'android/signing.py', 'android/signing_test.py', 'android/KiraNative.kt', '.github/workflows/android-apk.yml', '.github/workflows/android-small.yml', 'android/android-speech.js', 'android/fixes.js', 'android/fixes.css', 'android/android-vision.js', 'android/scroll-anchor.js', 'rust/aone_host/src/vision_live.rs', 'rust/aone_host/src/vision_runtime.rs', 'rust/aone_host/src/device.rs', 'rust/aone_host/src/provider_test.rs', 'rust/aone_host/src/settings_runtime.rs', 'android/scroll-anchor.test.js', 'ui/packages/settings/src/index.tsx', 'ui/packages/settings/src/KeysPanel.tsx', 'ui/src/bridge/tauri-ipc.js', 'ui/src/bridge/call.test.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
@@ -75,6 +75,7 @@ jobs:
             python3 android/prepare.py
             cd ui
             npm ci --no-audit --no-fund
+            node --test src/bridge/call.test.js
             node --test src/components/island-reply.test.js src/components/live-island.test.js src/components/live-island-sources.test.js
             # The CLI must match the crate's Tauri 2.8: newer templates use AGP 9, which its plugins reject.
             npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.8.4
