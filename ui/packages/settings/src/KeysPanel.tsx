@@ -494,7 +494,7 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
       setSeveral(false);
       if (mode === "add" && added === 0) {
         setStatus(fa ? "این کلید از قبل ثبت شده بود؛ فهرست کلیدها تأیید شد." : "This key was already saved; the key list has been verified.");
-      } else if (mode === "add" && added !== requestedCount) {
+      } else if (mode === "add" && added !== null && added !== requestedCount) {
         setStatus(fa
           ? `${added} کلید جدید ثبت شد؛ ${requestedCount - added} کلید تکراری بود. مجموع: ${actualTotal}.`
           : `${added} new key(s) saved; ${requestedCount - added} duplicate(s) skipped. Total: ${actualTotal}.`);
