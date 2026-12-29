@@ -1,4 +1,4 @@
-# Android APK build: success (upstream 8f56a7c, source 305f599)
+# Android APK build: failure (upstream 8f56a7c, source 06760a4)
 
 ```
 FAILURE: Build failed with an exception.
@@ -15,45 +15,47 @@ A problem occurred evaluating settings 'android'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+--
+       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ---
-[1m[94m26[0m [1m[94m|[0m     capture: CaptureHandle,
-   [1m[94m|[0m     [1m[33m^^^^^^^[0m
+dist/assets/Vazirmatn-Bold-CgBSX5Ju.ttf                    123.03 kB
+dist/assets/vendor-CN3qVmXw.css                              2.76 kB │ gzip:  0.65 kB
+dist/assets/src-CZO64G9o.css                                27.36 kB │ gzip:  5.50 kB
+dist/assets/index-CcnzuB9_.css                             215.27 kB │ gzip: 36.78 kB
+dist/assets/request-guard-C86lYFXG.js                        0.22 kB │ gzip:  0.15 kB
+dist/assets/rolldown-runtime-Dl_DZoUm.js                     0.59 kB │ gzip:  0.35 kB
+dist/assets/CompanionWindow-BG1BmghT.js                      2.22 kB │ gzip:  1.07 kB
+dist/assets/GalleryPage-B3ppDzif.js                          3.10 kB │ gzip:  1.40 kB
+dist/assets/SettingsPage-DOzri2YL.js                         3.35 kB │ gzip:  1.67 kB
+dist/assets/VoiceControlPage-ekDm5Jpq.js                     8.15 kB │ gzip:  3.02 kB
+dist/assets/MemoriesPage-CKjVLivq.js                        13.40 kB │ gzip:  4.35 kB
+dist/assets/VoicePage-_yv3TWWd.js                           41.85 kB │ gzip: 12.92 kB
+dist/assets/ChatWorkspace-B8LItI07.js                       86.30 kB │ gzip: 27.85 kB
+dist/assets/src-D7Zds6OA.js                                 88.07 kB │ gzip: 27.01 kB
+dist/assets/index-CEJHfJnr.js                              106.21 kB │ gzip: 36.24 kB
+dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
+dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
 
-[1m[33mwarning[0m: `aone-host` (lib) generated 7 warnings
-[1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
-[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
-[1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
-[1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
-[1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 31.63s
-[1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libdl.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "liblog.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libm.so"
-[1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libc.so"
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:62:7 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-clipboard-manager-2.2.3/android/src/main/java/ClipboardPlugin.kt:98:9 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.2.3/android/src/main/java/NotificationSchedule.kt:99:7 'when' is exhaustive so 'else' is redundant here
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:370:20 'createCaptureSession((Mutable)List<Surface!>, CameraCaptureSession.StateCallback, Handler?): Unit' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:20 'constructor Builder(Context!)' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:34 'setPriority(Int): Notification.Builder!' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:686:59 'PRIORITY_LOW: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:827:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/KiraNative.kt:894:124 'TYPE_PHONE: Int' is deprecated. Deprecated in Java
-w: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/java/com/kira/app/generated/RustWebView.kt:26:18 'setter for databaseEnabled: Boolean' is deprecated. Deprecated in Java
+[32m✓ built in 353ms[39m
+[UI] Production output cached (33 files).
+[Android] Generated Gradle versionCode=1798511573
+Traceback (most recent call last):
+  File "/home/runner/work/Kira-Android/Kira-Android/android/signing.py", line 157, in configure_release_signing
+    keystore_bytes = base64.b64decode("".join(values["AVAN_RELEASE_KEYSTORE_BASE64"].split()), validate=True)
+  File "/usr/lib/python3.14/base64.py", line 85, in b64decode
+    return binascii.a2b_base64(s, strict_mode=validate)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+binascii.Error: Invalid base64-encoded string: number of data characters (5765) cannot be 1 more than a multiple of 4
 
-[Incubating] Problems report is available at: file:///home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/build/reports/problems/problems-report.html
+The above exception was the direct cause of the following exception:
 
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-    Finished 1 APK at:
-        /home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
-
+Traceback (most recent call last):
+  File "/home/runner/work/Kira-Android/Kira-Android/android/native.py", line 132, in <module>
+    configure_release_signing(app_dir)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/home/runner/work/Kira-Android/Kira-Android/android/signing.py", line 159, in configure_release_signing
+    raise RuntimeError("AVAN_RELEASE_KEYSTORE_BASE64 is not valid Base64") from error
+RuntimeError: AVAN_RELEASE_KEYSTORE_BASE64 is not valid Base64
+beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
+       Error beforeBuildCommand `npm run build && python3 "/home/runner/work/Kira-Android/Kira-Android/android/native.py"` failed with exit code 1
 ```
