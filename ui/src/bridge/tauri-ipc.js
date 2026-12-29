@@ -92,8 +92,20 @@ export async function call(command, payload = {}, characterId) {
   let raw;
   try {
     raw = await invoke("aone_host_dispatch", { rawJson: JSON.stringify(request) });
-  } catch {
-    throw new BridgeCallError({ code: "bridge_unavailable", message: "AOne Core could not be reached.", recoverable: true });
+  } catch (error) {
+    // Tauri rejects invoke() with the native command's error when Host startup or
+    // dispatch fails. Preserve that diagnostic instead of disguising every failure
+    // as a disconnected Core; this is especially important on Android startup.
+    const message = typeof error === "string"
+      ? error.trim()
+      : error && typeof error === "object" && typeof error.message === "string"
+        ? error.message.trim()
+        : "";
+    throw new BridgeCallError({
+      code: "bridge_invoke_failed",
+      message: message || "AOne Core could not be reached (native invoke failed without a diagnostic).",
+      recoverable: true
+    });
   }
   const response = parseResponse(raw, requestId);
   return Object.prototype.hasOwnProperty.call(response.payload, "result")
