@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Android-only UI overlays after syncing shared upstream sources."""
+"""Reapply Android-only Settings navigation after syncing shared upstream UI."""
 from __future__ import annotations
 
 import argparse
@@ -8,191 +8,105 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS_OVERLAY = r"""
-
-/* Android overlay: keep Settings, Memory and Voice navigation in one frame. */
-html .aone-app .aone-settings__navigation-frame {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: .25rem;
-  width: 8.5rem;
-  padding: .35rem;
-  border: 1px solid var(--aone-border, rgba(152,129,71,.35));
-  border-radius: .8rem;
-  background: color-mix(in srgb, var(--aone-surface, #111) 82%, transparent);
-}
-html .aone-app .aone-settings__navigation-frame > .aone-glass-tabs {
-  width: 100%;
-  padding: 0;
-  gap: .25rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-html .aone-app .aone-settings__navigation-frame button {
-  box-sizing: border-box;
-  display: flex;
+/* Android: retain the original compact, single-column Settings list.
+   Memory and Voice stay immediately below Appearance, as in the earlier Android UI. */
+html.aone-android .aone-app .aone-settings-sidenav.is-inline {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column !important;
   align-items: center;
-  justify-content: center;
-  width: 100% !important;
-  min-width: 0 !important;
-  height: 2.2rem;
-  min-height: 2.2rem;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0;
+  overflow: visible;
+}
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button {
+  display: flex !important;
+  flex: 0 0 44px !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: min(100%, 260px) !important;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px !important;
+  height: 44px !important;
   margin: 0 !important;
-  padding: .3rem .4rem !important;
-  border-radius: .5rem;
-  font-size: .76rem !important;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-html .aone-app .aone-settings-memory {
-  display: flex;
-  flex-direction: column;
-  gap: .25rem;
-  margin: 0;
-}
-html .aone-app .aone-settings-memory button {
-  gap: .4rem;
-  border: 1px solid var(--aone-border, rgba(152,129,71,.25));
+  padding: 0 16px !important;
+  border: 1px solid rgba(194,46,83,.3);
+  border-radius: 12px;
+  background: rgba(194,46,83,.08);
   color: inherit;
-  background: color-mix(in srgb, var(--aone-surface, #111) 70%, transparent);
-  cursor: pointer;
+  font-family: inherit;
+  font-size: .92rem !important;
+  line-height: 1.2;
+  text-align: start;
+  white-space: normal;
 }
-@media (max-width: 860px) {
-  html .aone-app .aone-settings__navigation-frame {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    width: 100%;
-    gap: .3rem;
-    padding: .35rem;
-  }
-  html .aone-app .aone-settings__navigation-frame > .aone-glass-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 2.2rem;
-    grid-column: 1 / -1;
-    width: 100%;
-    gap: .3rem;
-  }
-  html .aone-app .aone-settings-memory {
-    display: contents;
-  }
-  html .aone-app .aone-settings-memory button {
-    width: 100% !important;
-  }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(1) { order: 0; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(6),
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(7) { order: 1; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(n+2):not(:nth-of-type(6)):not(:nth-of-type(7)) { order: 2; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button span {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+html.aone-android .aone-app .aone-settings-sidenav.is-inline .aone-settings-sidenav__icon {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+}
+/* mobile.css re-enables GlassTabs with an equally specific rule; Android must have one navigator only. */
+html.aone-android .aone-app .aone-settings > .aone-glass-tabs {
+  display: none !important;
 }
 """
 
-
-def replace_once(text: str, old: str, new: str, label: str) -> str:
-    if new in text:
-        return text
-    count = text.count(old)
-    if count != 1:
-        raise RuntimeError(f"{label}: expected one upstream anchor, found {count}")
-    return text.replace(old, new, 1)
+MARKER = "/* Android: retain the original compact, single-column Settings list."
 
 
-def upstream_has_navigation(root: Path) -> bool:
-    """Upstream now ships Memory and Voice tabs itself, so no overlay is needed."""
-    return (root / "ui/src/SettingsSidebar.jsx").exists()
+def overlay_path(root: Path) -> Path:
+    return root / "ui/src/settings-sidebar.css"
 
 
 def transform(root: Path) -> None:
-    if upstream_has_navigation(root):
-        return
-    app_path = root / "ui/src/App.jsx"
-    app = app_path.read_text(encoding="utf-8")
-    app = replace_once(
-        app,
-        '          <div className="aone-settings-memory">',
-        '          <SettingsPage lang={locale} navigationActions={<div className="aone-settings-memory">',
-        "App.jsx open wrapper",
-    )
-    app = replace_once(
-        app,
-        '          </div>\n          <SettingsPage lang={locale} /></div></Suspense> :',
-        '          </div>} /></div></Suspense> :',
-        "App.jsx close wrapper",
-    )
-    app_path.write_text(app, encoding="utf-8")
-
-    page_path = root / "ui/src/pages/SettingsPage.jsx"
-    page = page_path.read_text(encoding="utf-8")
-    page = replace_once(
-        page,
-        'export default function SettingsPage({ lang = "en" }) {',
-        'export default function SettingsPage({ lang = "en", navigationActions = null }) {',
-        "SettingsPage props",
-    )
-    page = replace_once(
-        page,
-        'initialGroup="appearance" />',
-        'initialGroup="appearance" navigationActions={navigationActions} />',
-        "SettingsPage workspace prop",
-    )
-    page_path.write_text(page, encoding="utf-8")
-
-    index_path = root / "ui/packages/settings/src/index.tsx"
-    index = index_path.read_text(encoding="utf-8")
-    index = replace_once(
-        index,
-        'import type { CSSProperties } from "react";',
-        'import type { CSSProperties, ReactNode } from "react";',
-        "settings ReactNode import",
-    )
-    index = replace_once(
-        index,
-        '  domainClient?: SettingsDomainClient;\n}',
-        '  domainClient?: SettingsDomainClient;\n  navigationActions?: ReactNode;\n}',
-        "SettingsWorkspaceProps",
-    )
-    index = replace_once(
-        index,
-        '  client, characterId, initialGroup = "appearance", visibleGroups, domainClient\n',
-        '  client, characterId, initialGroup = "appearance", visibleGroups, domainClient, navigationActions\n',
-        "SettingsWorkspace destructuring",
-    )
-    index = replace_once(
-        index,
-        '    <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}\n'
-        '      onChange={next => setGroup(next as SettingGroup | "help")}\n'
-        '      items={tabs} />',
-        '    <div className="aone-settings__navigation-frame">\n'
-        '      <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}\n'
-        '        onChange={next => setGroup(next as SettingGroup | "help")}\n'
-        '        items={tabs} />\n'
-        '      {navigationActions}\n'
-        '    </div>',
-        "SettingsWorkspace navigation frame",
-    )
-    index_path.write_text(index, encoding="utf-8")
-
-    css_path = root / "ui/src/ui-fixes.css"
-    css = css_path.read_text(encoding="utf-8")
-    if "Android overlay: keep Settings, Memory and Voice navigation in one frame." not in css:
-        css_path.write_text(css.rstrip() + "\n" + CSS_OVERLAY.lstrip(), encoding="utf-8")
+    path = overlay_path(root)
+    css = path.read_text(encoding="utf-8")
+    marker_at = css.find(MARKER)
+    if marker_at >= 0:
+        css = css[:marker_at].rstrip()
+    css = css.rstrip() + "\n\n" + CSS_OVERLAY.strip() + "\n"
+    path.write_text(css, encoding="utf-8")
 
 
 def check(root: Path) -> None:
-    if upstream_has_navigation(root):
-        return
-    required = {
-        "ui/src/App.jsx": ['<SettingsPage lang={locale} navigationActions={<div className="aone-settings-memory">', '</div>} /></div></Suspense> :'],
-        "ui/src/pages/SettingsPage.jsx": ['navigationActions = null', 'navigationActions={navigationActions}'],
-        "ui/packages/settings/src/index.tsx": ['navigationActions?: ReactNode', 'domainClient, navigationActions', 'aone-settings__navigation-frame'],
-        "ui/src/ui-fixes.css": ['Android overlay: keep Settings, Memory and Voice navigation in one frame.', '.aone-settings__navigation-frame button'],
-    }
-    for relative, markers in required.items():
-        content = (root / relative).read_text(encoding="utf-8")
-        missing = [marker for marker in markers if marker not in content]
-        if missing:
-            raise RuntimeError(f"{relative}: overlay verification failed ({len(missing)} missing markers)")
+    css = overlay_path(root).read_text(encoding="utf-8")
+    required = (
+        MARKER,
+        "flex-direction: column !important",
+        "flex: 0 0 44px !important",
+        "nth-of-type(6)",
+        "nth-of-type(7)",
+        "html.aone-android .aone-app .aone-settings > .aone-glass-tabs",
+        "display: none !important",
+    )
+    missing = [item for item in required if item not in css]
+    if missing:
+        raise RuntimeError(f"Android Settings overlay missing {len(missing)} required markers")
 
 
 def main() -> int:
@@ -207,9 +121,9 @@ def main() -> int:
             transform(args.root)
             check(args.root)
     except (OSError, RuntimeError) as error:
-        print(f"Android UI overlay failed: {error}", file=sys.stderr)
+        print(f"Android Settings overlay failed: {error}", file=sys.stderr)
         return 1
-    print("Android Settings navigation overlay: verified" if args.check else "Android Settings navigation overlay: applied and verified")
+    print("Android Settings overlay: verified" if args.check else "Android Settings overlay: applied and verified")
     return 0
 
 
