@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '17 */3 * * *'
   push:
-    paths: ['.github/workflows/sync-from-kira.yml', 'android/apply-ui-overlays.py', 'android/android-ux.css']
+    paths: ['.github/workflows/sync-from-kira.yml', '.github/workflows/android-apk.yml', '.github/workflows/android-small.yml', 'android/**', 'rust/aone_host/src/**', 'ui/packages/settings/src/KeysPanel.tsx', 'ui/src/bridge/tauri-ipc.js', 'ui/src/bridge/call.test.js', 'ui/src/android.css', 'ui/src/platform/android-shell.js', 'ui/src/platform/android-live.js']
 permissions:
   contents: write
 concurrency:
