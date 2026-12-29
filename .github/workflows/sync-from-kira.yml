@@ -11,6 +11,25 @@ concurrency:
   group: android-repo-write
   cancel-in-progress: false
 jobs:
+  verify-feature-branch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ui/.nvmrc
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
+      - name: Type-check UI
+        working-directory: ui
+        run: npm run typecheck
+      - name: Install Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+      - name: Test Google credential IPC logic
+        working-directory: rust
+        run: cargo +stable test --locked -p aone-host --lib provider_test::tests
   sync:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
