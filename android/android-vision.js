@@ -2,7 +2,7 @@ import { call } from "./bridge/call.js";
 
 export function installAndroidVision(doc = document) {
   const win = doc.defaultView;
-  const native = () => win?.KiraAndroid;
+  const native = () => /** @type {any} */ (win)?.KiraAndroid;
   if (!/Android/i.test(win?.navigator?.userAgent || "") || typeof native()?.camera !== "function") return false;
 
   let active = false;
@@ -60,7 +60,8 @@ export function installAndroidVision(doc = document) {
 
     if (type === "frame" && active && !frameInFlight && typeof detail.b64 === "string" && detail.b64.length > 0) {
       frameInFlight = true;
-      void call("vision.android_frame", { frame_b64: detail.b64 }, "kira")
+      const androidCall = /** @type {any} */ (call);
+      void androidCall("vision.android_frame", { frame_b64: detail.b64 }, "kira")
         .then(result => {
           if (result?.running !== true) throw new Error("Live Vision stopped before the camera frame was accepted.");
         })
@@ -108,6 +109,6 @@ export function installAndroidVision(doc = document) {
       try { native()?.camera?.("stop"); } catch { /* Ignore Activity teardown. */ }
     }
   });
-  win.aoneAndroidVision = api;
+  /** @type {any} */ (win).aoneAndroidVision = api;
   return true;
 }

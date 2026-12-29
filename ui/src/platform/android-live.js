@@ -106,7 +106,7 @@ function installChatSwipe() {
 // Android only: tells the native shell when Live is on and what was answered, for the background
 // service and the floating island. Does nothing where window.KiraAndroid is absent.
 export function installAndroidLive() {
-  const hasNativeBridge = Boolean(window?.KiraAndroid?.live);
+  const hasNativeBridge = Boolean(/** @type {any} */ (window).KiraAndroid?.live);
   if (!/Android/i.test(navigator.userAgent) && !hasNativeBridge) return;
   installAndroidShell();
   installMoodBar();
