@@ -127,3 +127,6 @@ gradle_source = version_pattern.sub(
 )
 gradle_path.write_text(gradle_source, encoding="utf-8")
 print(f"[Android] Generated Gradle versionCode={version_code}")
+
+from signing import configure_release_signing
+configure_release_signing(app_dir)
