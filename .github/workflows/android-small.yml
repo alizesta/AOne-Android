@@ -29,7 +29,7 @@ jobs:
           fi
           if [ "$old_cert" != "$new_cert" ]; then
             echo "Small APK signing key differs from android-latest; publication skipped." >&2
-            printf 'Small APK not published: signing certificate mismatch (android-latest=%s, candidate=%s).\\n' "$old_cert" "$new_cert" >> "$GITHUB_STEP_SUMMARY"
+            printf 'Small APK not published: signing certificate mismatch (android-latest=%s, candidate=%s).\n' "$old_cert" "$new_cert" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           notes="Run $RUN. Signing certificate matches android-latest: $new_cert."
