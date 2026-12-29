@@ -1,59 +1,31 @@
 /* Loaded after ui/src/android.css. */
 .aone-android-latest{position:fixed;z-index:30;right:22px;width:38px;height:38px;padding:0;border:0;border-radius:50%;color:#fff0f4;background:#c22e53;font-size:18px}
-.aone-android-latest[hidden],html.aone-drawer .aone-android-latest{display:none}
+.aone-android-latest[hidden],html.aone-drawer .aone-android-latest,.aone-android-back{display:none}
 @media(max-width:760px),(max-height:520px){
-html.aone-android .aone-app .aone-side.nav>button:is(.aone-theme-toggle,.aone-mobile-chats){display:none!important}
-html.aone-android .aone-android-menu:not([hidden]){display:grid!important;place-items:center;position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 10px);left:16px;width:40px;height:40px;padding:0;border:1px solid rgba(194,46,83,.4);border-radius:50%;font-size:20px;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
-html.aone-android.aone-drawer .aone-android-theme{display:grid!important;place-items:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;max-height:40px;padding:0;margin:0 0 10px auto;border:1px solid rgba(194,46,83,.5);border-radius:50%;font-size:20px;line-height:1;color:light-dark(#594b2a,#e2839b);background:light-dark(#f2eef0,#210d12)}
+/* Bottom bar, left to right: Chats, Chat, Library, Settings. */
+html.aone-android.aone-android .aone-app .aone-side.nav>button.aone-mobile-chats{order:0}
+html.aone-android.aone-android .aone-app .aone-side.nav>button.aone-theme-toggle{display:none!important}
+html.aone-android.aone-drawer .aone-android-theme{display:block!important;flex:none;min-height:40px;margin:0 0 10px;border:1px solid rgba(194,46,83,.5);border-radius:999px;color:inherit;background:transparent}
+/* The bottom bar leaves while typing. */
+html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr)!important;gap:0!important}
+html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout>.aone-side{display:none!important}
+/* Mood bar where the greeting was; small Ready, search and filter at the top right. */
+html.aone-android.aone-android .aone-app .aone-chat-card{position:relative}
+html.aone-android.aone-android .aone-app .aone-chat-header{display:none!important}
+html.aone-android .aone-android-mood{flex:0 0 auto;min-width:0;margin:0 150px 6px 0}
+html.aone-android .aone-android-mood .aone-mood-card{margin:0;padding:4px 10px;border-radius:16px}
+html.aone-android .aone-android-mood canvas{display:block;width:100%;height:24px!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar{position:absolute!important;z-index:5;top:16px!important;right:12px!important;left:auto!important;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;margin:0!important;gap:2px!important;flex-wrap:nowrap!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar .aone-ready{gap:4px;padding:3px 8px!important;font-size:.7rem!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar>button{flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;padding:0}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar>button svg{width:18px;height:18px}
+html.aone-android.aone-android .aone-app .aone-chat-empty{overflow:hidden}
+/* Settings: a list of sections, one open at a time. */
+html.aone-android.aone-android .aone-app .aone-settings>.aone-glass-tabs{flex-direction:column!important;align-items:stretch!important;overflow:visible!important;gap:8px;height:auto!important;max-height:none!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html.aone-android.aone-android .aone-app .aone-settings>.aone-glass-tabs>button,html.aone-android.aone-android .aone-app .aone-settings-memory>button{display:flex!important;flex:0 0 auto!important;width:100%!important;min-height:52px!important;align-items:center;justify-content:space-between!important;padding:0 16px!important;border:1px solid rgba(194,46,83,.28)!important;border-radius:16px!important;color:light-dark(#2b1c22,#e8dce0)!important;background:light-dark(#fff,#1d1216)!important;box-shadow:none!important;font-size:.95rem;text-align:start}
+html.aone-android .aone-app .aone-settings>.aone-glass-tabs>button::after,html.aone-android .aone-app .aone-settings-memory>button::after{content:"›";font-size:1.25rem;opacity:.6}
+html.aone-android.aone-android .aone-app .aone-settings-memory{order:2;flex-direction:column!important;gap:8px}
+html.aone-android:not(.aone-settings-detail) .aone-app .aone-settings>:not(.aone-settings__header,.aone-glass-tabs){display:none!important}
+html.aone-android.aone-settings-detail .aone-app .aone-settings>:is(.aone-settings__header,.aone-glass-tabs),html.aone-android.aone-settings-detail .aone-app .aone-settings-memory{display:none!important}
+html.aone-android.aone-settings-detail .aone-app .aone-android-back{display:block;flex:none;align-self:flex-start;min-height:44px;padding:0 14px;border:0;background:none;color:#e2839b;font-size:1.05rem}
 }
-
-/* Chat header: Avan's live mood replaces the greeting; status and tools stay top-left. */
-@media(max-width:760px),(max-height:520px){
-  html.aone-android .aone-app .aone-chat-header{display:block!important;flex:0 0 auto!important;padding:8px 10px 2px!important;margin:0!important}
-  html.aone-android .aone-app .aone-chat-header .aone-mood-card{display:block;width:100%;box-sizing:border-box;margin:0;padding:4px 10px!important;border-radius:18px}
-  html.aone-android .aone-app .aone-chat-header .aone-mood-card header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  html.aone-android .aone-app .aone-chat-header .aone-mood-card .aone-mood-string{display:block;width:100%;height:34px}
-  html.aone-android .aone-app .aone-chat-toolbar{justify-content:flex-start!important;align-self:flex-start;width:auto!important;margin:0 8px 6px!important;gap:2px!important}
-  html.aone-android .aone-app .aone-chat-toolbar .aone-ready{order:0}
-  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="فیلتر فرستنده"],
-  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="Filter by sender"]{order:1}
-  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="جستجو"],
-  html.aone-android .aone-app .aone-chat-toolbar>button[aria-label="Search"]{order:2}
-  html.aone-android .aone-app .aone-chat-toolbar{min-height:34px!important}
-}
-
-
-/* Composer tools: compact three-action plus menu, inline model/effort, right-aligned mic. */
-@media(max-width:760px),(max-height:520px){
-  html.aone-android .aone-app .aone-composer{overflow:visible!important}
-  html.aone-android .aone-app .aone-composer>.aone-composer-add{order:1;position:relative;z-index:4}
-  html.aone-android .aone-app .aone-composer>.aone-send-button{order:10;margin-left:auto!important}
-  html.aone-android .aone-app .aone-composer>.aone-android-mic{order:11;margin-left:0!important;color:light-dark(#a52d50,#e2839b);border:1px solid rgba(194,46,83,.28);border-radius:50%;background:rgba(194,46,83,.08)}
-  html.aone-android .aone-app .aone-composer>.aone-effort{order:20;display:grid!important;flex:1 0 100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%!important;min-width:0;box-sizing:border-box;margin:4px 0 0!important;padding:8px 2px 0!important;border-top:1px solid rgba(194,46,83,.18)}
-  html.aone-android .aone-app .aone-composer>.aone-effort label{display:flex!important;min-width:0;flex-direction:column;align-items:stretch;gap:4px;font-size:.75rem}
-  html.aone-android .aone-app .aone-composer>.aone-effort select{width:100%!important;min-width:0!important;min-height:38px;padding-inline:8px}
-  html.aone-android .aone-app .aone-composer-menu{position:absolute;z-index:25;left:8px;bottom:calc(100% + 8px);display:grid;gap:4px;width:min(220px,calc(100vw - 48px));padding:8px;border:1px solid rgba(194,46,83,.35);border-radius:16px;background:light-dark(rgba(250,244,247,.98),rgba(30,12,19,.98));box-shadow:0 12px 32px rgba(0,0,0,.28);backdrop-filter:blur(18px);direction:inherit}
-  html.aone-android .aone-app .aone-composer-menu>button{display:flex!important;flex:0 0 auto!important;align-items:center;justify-content:flex-start;gap:10px;width:100%!important;height:auto!important;min-height:42px!important;padding:8px 10px!important;border:0;border-radius:10px;color:light-dark(#543541,#f2dce4);background:transparent;text-align:start;font:inherit}
-  html.aone-android .aone-app .aone-composer-menu>button:active,html.aone-android .aone-app .aone-composer-menu>button[aria-pressed=true]{background:rgba(194,46,83,.14)}
-  html.aone-android .aone-app .aone-composer-menu>button .aone-icon{width:20px;height:20px;flex:none;color:#e2839b}
-  html.aone-android .aone-app .aone-composer-menu>button span{flex:1;min-width:0}
-  html.aone-android .aone-app .aone-composer-menu[hidden]{display:none!important}
-  html.aone-android .aone-app .aone-composer>.aone-file-input{display:none!important}
-  html.aone-android .aone-app .aone-android-mic svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8}
-  html.aone-android.aone-keyboard-open .aone-app .aone-composer>.aone-effort{gap:4px;margin-top:2px!important;padding-top:4px!important}
-}
-
-
-/* Android Settings: category list first, then a focused section view. */
-html.aone-android .aone-app .aone-settings-wrap{display:flex!important;flex-direction:column;min-height:0}
-html.aone-android .aone-app .aone-settings{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content;gap:10px!important;width:100%;max-width:none!important;margin:0!important}
-html.aone-android .aone-app .aone-settings>*{grid-column:1!important;min-width:0}
-html.aone-android .aone-app .aone-settings>.aone-settings__header{display:none!important}
-html.aone-android .aone-app .aone-settings>.aone-glass-tabs{display:flex!important;grid-row:auto!important;position:static!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;width:100%;padding:0!important;overflow:visible!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
-html.aone-android .aone-app .aone-settings>.aone-glass-tabs button{display:flex!important;align-items:center;justify-content:space-between;width:100%!important;min-height:50px;padding:12px 15px!important;border:1px solid rgba(194,46,83,.22)!important;border-radius:13px!important;background:light-dark(rgba(234,235,237,.64),rgba(17,13,16,.72))!important;color:light-dark(#514633,#d9cbd0)!important;text-align:start!important;font-size:.9rem!important}
-html.aone-android .aone-app .aone-settings>.aone-glass-tabs button::after{content:"›";font-size:1.2rem;opacity:.65}
-html.aone-android .aone-app .aone-settings>.aone-glass-tabs button[aria-selected="true"]{border-color:rgba(194,46,83,.62)!important;background:linear-gradient(100deg,rgba(194,46,83,.16),rgba(194,46,83,.06))!important;color:light-dark(#30261e,#f1dce4)!important;box-shadow:0 0 16px rgba(194,46,83,.14)!important}
-html.aone-android .aone-app .aone-settings__back{display:none}
-html.aone-android .aone-app .aone-settings--section-open>.aone-glass-tabs{display:none!important}
-html.aone-android .aone-app .aone-settings--section-open>.aone-settings__back{display:flex!important;align-items:center;gap:9px;justify-content:flex-start;width:max-content;min-height:40px;margin:0 0 4px;padding:6px 10px;border:0;border-radius:10px;background:transparent;color:light-dark(#765c36,#e2839b);font:inherit;font-size:.86rem}
-html.aone-android .aone-app .aone-settings-wrap>.aone-ui-prefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}

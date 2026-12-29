@@ -1,9 +1,30 @@
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { listenLiveReplies } from "../components/live-island.js";
-import { createReplyCollector } from "../components/island-reply.js";
-import { subscribeEvents, call } from "../bridge/call.js";
 import { isGeminiLiveReady } from "../chat/live-status.js";
+import { MoodCard } from "../chat/MoodCard.jsx";
+import { call } from "../bridge/call.js";
 import { installAndroidShell } from "./android-shell.js";
 import { installAndroidFixes } from "../../../android/fixes.js";
+
+// AOne's mood bar sits where the greeting used to be.
+function installMoodBar() {
+  const holder = document.createElement("div");
+  holder.className = "aone-android-mood";
+  const view = createRoot(holder);
+  let fa = null;
+  const sync = () => {
+    const next = document.documentElement.lang === "fa";
+    if (next !== fa) {
+      fa = next;
+      view.render(createElement(MoodCard, { fa, call, characterId: "kira", busy: false }));
+    }
+    const header = document.querySelector(".aone-chat-header");
+    if (header && header.previousElementSibling !== holder) header.before(holder);
+  };
+  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
+  sync();
+}
 
 // Android only: tells the native shell when Live is on and what was answered, for the background
 // service and the floating island. Does nothing where window.KiraAndroid is absent.
@@ -12,48 +33,11 @@ export function installAndroidLive() {
   if (!/Android/i.test(navigator.userAgent) && !hasNativeBridge) return;
   installAndroidShell();
   installAndroidFixes();
+  installMoodBar();
   const native = () => /** @type {any} */ (window).KiraAndroid;
   let live = false;
-  const stopLiveReplies = listenLiveReplies(text => native()?.reply(String(text)));
-
-  // Desktop Island also shows completed ordinary requests, not only Gemini Live transcripts.
-  let active = true;
-  let unlisten;
-  const collect = createReplyCollector((text, point) => {
-    const marker = point?.px
-      ? " [[px:" + point.px.join(",") + "]]"
-      : point?.w
-        ? " [[box:" + [
-          Math.round(point.x - point.w / 2), Math.round(point.y - point.h / 2),
-          Math.round(point.x + point.w / 2), Math.round(point.y + point.h / 2)
-        ].join(",") + "]]"
-        : point
-          ? " [[at:" + Math.round(point.x) + "," + Math.round(point.y) + "]]"
-          : "";
-    native()?.reply(String(text) + marker);
-  });
-  let lastPreparedAt = 0;
-  const receiveEvent = raw => {
-    try {
-      const event = JSON.parse(raw);
-      const eventType = event?.event?.event_type ?? event?.event_type;
-      const requestStarting = typeof eventType === "string"
-        && eventType.startsWith("request_")
-        && !["request_completed", "request_failed", "request_cancelled"].includes(eventType);
-      const now = Date.now();
-      if (requestStarting || (event?.kind === "stream" && now - lastPreparedAt >= 5000)) {
-        lastPreparedAt = now;
-        native()?.prepareIsland?.();
-      }
-    } catch { /* malformed bridge events are ignored by the collector too */ }
-    collect(raw);
-  };
-  void subscribeEvents(receiveEvent).then(stop => {
-    if (active) unlisten = stop;
-    else stop();
-  }).catch(() => { /* event transport may not be ready during startup */ });
-
-  const poll = setInterval(async () => {
+  listenLiveReplies(text => native()?.reply(String(text)));
+  setInterval(async () => {
     if (!native()) return;
     try {
       const on = isGeminiLiveReady(await call("voice.status", {}, "kira"));
@@ -63,11 +47,4 @@ export function installAndroidLive() {
       }
     } catch { /* the core is not ready yet */ }
   }, 2000);
-
-  return () => {
-    active = false;
-    unlisten?.();
-    stopLiveReplies();
-    clearInterval(poll);
-  };
 }
