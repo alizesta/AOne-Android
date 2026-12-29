@@ -1,6 +1,8 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_run:
     workflows: ['Sync from Kira and probe Android']
     types: [completed]
@@ -13,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apk:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     env:
       ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -241,3 +243,34 @@ jobs:
           } > android/BUILD.md
           git add -f android/BUILD.md
           git diff --cached --quiet || { git commit -q -m "android: build report" && git push -q; }
+  keep-signing-cache:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+      ANDROID_DEBUG_CERT_SHA256: ${{ vars.ANDROID_DEBUG_CERT_SHA256 }}
+    steps:
+      - name: Keep fixed signing keystore cache alive
+        if: env.ANDROID_DEBUG_KEYSTORE_BASE64 == ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+          fail-on-cache-miss: true
+      - name: Verify fixed signing key cache
+        if: env.ANDROID_DEBUG_KEYSTORE_BASE64 == ''
+        run: |
+          set -euo pipefail
+          key="$HOME/.android/debug.keystore"
+          test -s "$key" || { echo "Fixed Android signing keystore is missing." >&2; exit 1; }
+          actual="$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | awk '{print toupper($1)}')"
+          if [ -n "$ANDROID_DEBUG_CERT_SHA256" ]; then
+            expected="$(printf '%s' "$ANDROID_DEBUG_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          else
+            expected="9C01E1ACCD44771FDBD7A0AAE67D9D809DF297BDCDF1D8FE0AAA3B0568FCFF38"
+          fi
+          if [ "$actual" != "$expected" ]; then
+            echo "Signing cache changed: expected=$expected actual=$actual" >&2
+            exit 1
+          fi
+          echo "Pinned signing cache is present: $actual"
