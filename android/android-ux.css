@@ -20,9 +20,11 @@ html.aone-android .aone-android-theme::before { content: attr(data-icon); font-s
 @media (max-width: 860px) {
   html.aone-android.aone-android:not(.aone-settings-detail) .aone-app .aone-settings > .aone-settings__navigation-frame { display: flex !important; flex-direction: column; align-items: center; gap: 6px; padding: 0 !important; border: 0; background: none; }
   html.aone-android.aone-android:not(.aone-settings-detail) .aone-app .aone-settings__navigation-frame :is(.aone-glass-tabs, .aone-glass-tabs > div, .aone-settings-memory) { display: contents !important; }
-  html.aone-android.aone-android .aone-app .aone-settings__navigation-frame button { order: 2; box-sizing: border-box; flex: none; width: min(100%, 260px) !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 16px !important; justify-content: center; font-size: .92rem !important; }
+  html.aone-android.aone-android .aone-app .aone-settings__navigation-frame button { order: 2; box-sizing: border-box; flex: none; margin: 0 !important; padding: 0 16px !important; justify-content: center; font-size: .92rem !important; }
   html.aone-android.aone-android .aone-app .aone-settings__navigation-frame .aone-glass-tabs button:first-of-type { order: 0; }
   html.aone-android.aone-android .aone-app .aone-settings__navigation-frame .aone-settings-memory button { order: 1; }
+  html.aone-android.aone-android:not(.aone-settings-detail) .aone-app .aone-settings .aone-settings__navigation-frame button,
+  html.aone-android.aone-android:not(.aone-settings-detail) .aone-app .aone-settings .aone-settings__navigation-frame .aone-settings-memory > button { position: relative !important; overflow: hidden; width: 260px !important; max-width: 100% !important; height: 44px !important; min-height: 44px !important; align-self: center !important; border: 1px solid rgba(194,46,83,.3) !important; border-radius: 12px !important; background: rgba(194,46,83,.08) !important; color: inherit !important; box-shadow: none !important; }
 }
 html.aone-android.aone-android.aone-settings-detail .aone-app .aone-settings > .aone-settings__navigation-frame { display: none !important; }
 html.aone-android .aone-android-page-back { align-self: flex-start; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #e2839b; font-size: 1.05rem; }
