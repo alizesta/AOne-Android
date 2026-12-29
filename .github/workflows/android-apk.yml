@@ -1,5 +1,5 @@
 name: Build Android APK
-# UI navigation layout changes are included in APK verification.
+# Main-branch Android fixes are included in APK verification.
 on:
   workflow_dispatch:
   workflow_run:
