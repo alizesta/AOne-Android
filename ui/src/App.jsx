@@ -7,6 +7,7 @@ import { createSettingsBridgeClient } from "@aone/settings/bridge-client";
 import { call as callCore } from "./bridge/call.js";
 import { formatBoundaryError } from "./platform/error-report.js";
 import { Icon, EMBLEM } from "./components/Icon.jsx";
+import SettingsSidebar from "./SettingsSidebar.jsx";
 import PerformanceProbe from "./performance/PerformanceProbe.jsx";
 import NativeTitlebar from "./components/NativeTitlebar.jsx";
 const ChatWorkspace = lazy(() => import("./chat/ChatWorkspace.jsx"));
@@ -19,6 +20,11 @@ const VoicePage = lazy(() => import("./pages/VoiceControlPage.jsx"));
 
 // The Android build drives language and text size through the bar below; the PC app does not show it.
 const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+// Settings, Memories and Voice share one tab list.
+const SECTION_PAGES = ["settings", "memories", "voice"];
+const SettingsSection = ({ android, children }) => android
+  ? <div className="aone-android-section">{children}</div>
+  : <>{children}</>;
 
 function readStoredPage() {
   try {
@@ -153,6 +159,7 @@ function AppContent() {
     setReduceMotion
   } = useI18n();
   const [activePage, setActivePage] = useState(readStoredPage);
+  const [settingsGroup, setSettingsGroup] = useState("appearance");
   const [pendingChatCommand, setPendingChatCommand] = useState(null);
   const fa = locale === "fa";
   const activeNavigationPage = activePage;
@@ -262,19 +269,24 @@ function AppContent() {
       </GlassSurface>
 
       {activePage === "chat" ? <Suspense fallback={<PageLoading fa={fa} />}><ChatWorkspace locale={locale} /></Suspense> :
-        activePage === "memories" ? <Suspense fallback={<PageLoading fa={fa} />}><MemoriesPage lang={locale} /></Suspense> :
         activePage === "gallery" ? <Suspense fallback={<PageLoading fa={fa} />}><GalleryPage lang={locale} /></Suspense> :
-        activePage === "settings" ? <Suspense fallback={<PageLoading fa={fa} />}><div className="aone-settings-wrap">
-          {IS_ANDROID && <div className="aone-ui-prefs">
-            <GlassSegmented label={fa ? "زبان" : "Language"} value={locale} options={[{ value: "fa", label: "فارسی" }, { value: "en", label: "English" }]} onChange={changeLocale} />
-            <GlassSegmented label={fa ? "اندازه متن" : "Text size"} value={String(fontScale)} options={fontScaleOptions} onChange={value => changeFontScale(Number(value))} />
-          </div>}
-          <div className="aone-settings-memory">
-            <button type="button" onClick={() => navigate("memories")}><Icon name="memories" /><span>{fa ? "حافظه" : "Memories"}</span></button>
-            <button type="button" onClick={() => navigate("voice")}><Icon name="voice" /><span>{fa ? "صدا" : "Voice"}</span></button>
-          </div>
-          <SettingsPage lang={locale} /></div></Suspense> :
-        activePage === "voice" ? <Suspense fallback={<PageLoading fa={fa} />}><VoicePage /></Suspense> :
+        SECTION_PAGES.includes(activePage) ? <SettingsSection android={IS_ANDROID}>
+          <SettingsSidebar fa={fa} inline={IS_ANDROID} value={activePage === "settings" ? settingsGroup : activePage}
+            onSelect={id => {
+              if (SECTION_PAGES.includes(id)) { navigate(id); return; }
+              setSettingsGroup(id);
+              if (activePage !== "settings") navigate("settings");
+            }} />
+          <Suspense fallback={<PageLoading fa={fa} />}>
+            {activePage === "memories" ? <MemoriesPage lang={locale} /> : activePage === "voice" ? <VoicePage /> : <div className="aone-settings-wrap">
+            {IS_ANDROID && <div className="aone-ui-prefs">
+              <GlassSegmented label={fa ? "زبان" : "Language"} value={locale} options={[{ value: "fa", label: "فارسی" }, { value: "en", label: "English" }]} onChange={changeLocale} />
+              <GlassSegmented label={fa ? "اندازه متن" : "Text size"} value={String(fontScale)} options={fontScaleOptions} onChange={value => changeFontScale(Number(value))} />
+            </div>}
+              <SettingsPage key={settingsGroup} lang={locale} group={settingsGroup} />
+            </div>}
+          </Suspense>
+        </SettingsSection> :
         <main className="preview-page" role="alert">{fa ? "این مسیر در پوسته ثبت نشده است." : "This route is not registered in the desktop shell."}</main>}
     </div>
   </main>;

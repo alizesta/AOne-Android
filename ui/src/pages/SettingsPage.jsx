@@ -51,7 +51,7 @@ const simplifyClient = client => ({
   search: async (...args) => simplifySpecs(await client.search(...args))
 });
 
-export default function SettingsPage({ lang = "en" }) {
+export default function SettingsPage({ lang = "en", group = "appearance" }) {
   const [client, setClient] = useState(null);
   const [domainClient, setDomainClient] = useState(null);
   const [error, setError] = useState("");
@@ -105,6 +105,6 @@ export default function SettingsPage({ lang = "en" }) {
 
   return <section className="settings-page">
     {error && <p className="settings-page__error" role="alert">{error}</p>}
-    <SettingsWorkspace client={simpleClient} domainClient={domainClient} characterId="kira" visibleGroups={/** @type {any} */ (VISIBLE_GROUPS)} initialGroup="appearance" />
+    <SettingsWorkspace client={simpleClient} domainClient={domainClient} characterId="kira" visibleGroups={/** @type {any} */ (VISIBLE_GROUPS)} initialGroup={/** @type {any} */ (group)} />
   </section>;
 }

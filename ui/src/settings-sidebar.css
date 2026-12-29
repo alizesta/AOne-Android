@@ -1,0 +1,10 @@
+.aone-settings-sidenav{display:flex;flex-direction:column;gap:2px;width:100%;align-self:flex-start}
+.aone-settings-sidenav button{border:0;border-radius:10px;padding:8px 12px;background:none;color:var(--th-muted);text-align:start;font:inherit;font-size:.85rem;cursor:pointer}
+.aone-settings-sidenav button[aria-current="page"]{background:light-dark(#a89456,#c22e53);color:light-dark(#1f1803,#fff)}
+.aone-settings-sidenav.is-inline{flex:none;flex-direction:row;overflow-x:auto}
+.aone-settings-sidenav.is-inline button{flex:none;min-height:40px;white-space:nowrap}
+.aone-app .aone-settings>.aone-glass-tabs{display:none!important}
+.aone-app .aone-settings.aone-settings{grid-template-columns:minmax(0,1fr)!important}
+.aone-app .aone-settings.aone-settings>*{grid-column:1!important}
+.aone-android-section{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.aone-android-section>:last-child{flex:1;min-height:0}
