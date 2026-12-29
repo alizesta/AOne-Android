@@ -116,7 +116,7 @@ jobs:
             # The CLI must match the crate's Tauri 2.8: newer templates use AGP 9, which its plugins reject.
             npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.8.4
             npx tauri android init --ci
-            if (cd src-tauri/gen/android && ./gradlew :app:signingReport --no-daemon); then
+            if ( (cd src-tauri/gen/android && ./gradlew :app:signingReport --no-daemon) ); then
               echo "Gradle signing report completed." 
             else
               echo "Gradle signing report failed; continuing to the APK build for diagnostics." >&2
