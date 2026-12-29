@@ -12,7 +12,7 @@ shutil.copy(fixes_source, fixes_target)
 fixes_text = fixes_target.read_text()
 fixes_text = fixes_text.replace('import "./fixes.css";', "", 1)
 fixes_target.write_text(fixes_text)
-shutil.copy("android/fixes.css", "ui/src/android-fixes.css")
+shutil.copy("android/fixes.css", "ui/src/android-fixes.css")\n\n# Install Android-only composer and theme styles after upstream sync.\nshutil.copy("android/android-ux.css", "ui/src/platform/android-ux.css")
 
 # Install the Android-only speech bridge into the mirrored UI build, not the desktop source.
 speech_source = pathlib.Path("android/android-speech.js")
