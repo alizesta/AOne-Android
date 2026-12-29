@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon.jsx";
 import { stripInternalEmotionPrefix } from "./display-text.js";
 import { mergeSupplementalMessages } from "./message-threading.js";
 import { parseStoredTimestamp } from "./timestamps.js";
+import { IS_ANDROID } from "../platform/is-android.js";
 
 export const EMOJI_RUN = /((?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)+)/u;
 export function neonEmoji(text) {
@@ -301,7 +302,7 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
                   <button type="button" onClick={() => void onMessageAction?.("edit", message)} title={text.actionEdit} aria-label={text.actionEdit}><Icon name="edit" /></button>}
                 {message.role === "assistant" && message.turnId && !message.threadOnly &&
                   <button type="button" onClick={() => void onMessageAction?.("regenerate", message)} title={text.actionRegenerate} aria-label={text.actionRegenerate}><Icon name="refresh" /></button>}
-                {message.role === "assistant" && <button type="button" onClick={() => void onMessageAction?.("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
+                {IS_ANDROID && message.role === "assistant" && <button type="button" onClick={() => void onMessageAction?.("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
               </div>}
             </div>
           </div>

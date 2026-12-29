@@ -67,6 +67,16 @@
 @keyframes aone-breathe-glow{0%,100%{box-shadow:0 0 10px light-dark(rgba(152,129,71,0.25),rgba(194,46,83,0.25))}50%{box-shadow:0 0 24px light-dark(rgba(152,129,71,0.75),rgba(194,46,83,0.75))}}
 @keyframes aone-pulse{from{box-shadow:0 0 0 0 light-dark(rgba(152,129,71,0.7),rgba(194,46,83,0.7))}to{box-shadow:0 0 0 10px light-dark(rgba(152,129,71,0),rgba(194,46,83,0.0))}}
 @keyframes aone-turn{to{rotate:360deg}}
+.aone-app .aone-composer-tool.is-recording{animation:aone-pulse 1s ease-out infinite}
+/* PC composer "+" menu: web search, live vision, attach file. A dot marks that something in it is on. */
+.aone-app .aone-composer-add{position:relative;display:flex;flex:none}
+.aone-app .aone-composer-add .has-active::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:light-dark(#988147,#c22e53)}
+.aone-app .aone-composer-add .aone-composer-tool{position:relative}
+.aone-app .aone-composer-menu{position:absolute;bottom:calc(100% + 12px);left:-4px;z-index:40;display:grid;gap:4px;min-width:180px;padding:6px;border-radius:18px;border:1px solid light-dark(#988147,#c22e53);background:light-dark(#f4f4f6,#101012);box-shadow:0 10px 28px light-dark(rgba(92,78,40,.22),rgba(0,0,0,.6));animation:aone-pick .16s ease-out}
+.aone-app .aone-composer .aone-composer-menu button{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:38px;padding:8px 12px;border:0;border-radius:12px;background:transparent;color:light-dark(#3e3725,#e2dadc);font:inherit;font-size:.82rem;text-align:start;cursor:pointer}
+.aone-app .aone-composer .aone-composer-menu button:hover:not(:disabled){background:light-dark(rgba(152,129,71,.16),rgba(194,46,83,.18))}
+.aone-app .aone-composer .aone-composer-menu button.is-on{background:light-dark(#988147,#c22e53);color:light-dark(#fdfbf4,#f7eef0)}
+.aone-app .aone-composer .aone-composer-menu button:disabled{opacity:.45;cursor:not-allowed}
 
 /* Reading layout: AOne writes as plain text on the reading side, with no avatar,
    box or time; only your words sit in a bubble, on the opposite side. */

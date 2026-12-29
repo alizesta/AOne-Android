@@ -1073,7 +1073,10 @@
             "stop_call",
             "mute",
             "unmute",
-            "set_muted"
+            "set_muted",
+            "dictation_start",
+            "dictation_stop",
+            "dictation_cancel"
           ]
         },
         "require_gemini_live": {

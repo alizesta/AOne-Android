@@ -26,6 +26,7 @@ import { finishToolProgress, updateToolProgress } from "./tool-progress.js";
 import { createMessageLoadGuard } from "./message-load-guard.js";
 import { geminiLiveStartupFailure, isGeminiLiveReady } from "./live-status.js";
 import { screenshotMessageFromEvent } from "./screenshot-delivery.js";
+import { IS_ANDROID } from "../platform/is-android.js";
 import { listOf, conversationIdOf, sessionActivationSucceeded, IMAGE_ATTACHMENT_EXTENSIONS, SUPPORTED_ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_TOTAL_BYTES, MAX_IMAGE_ATTACHMENT_BYTES, MAX_FILE_ATTACHMENT_BYTES, MAX_ATTACHMENT_WIRE_BYTES, ATTACHMENT_ACCEPT, CHAT_MESSAGE_PAGE_SIZE, readFileAsBase64, readFileAsText, normalizeMessage, formatTime, VirtualMessageList } from "./message-list.jsx";
 
 export default function ChatWorkspace({ locale = "fa" }) {
@@ -117,6 +118,11 @@ export default function ChatWorkspace({ locale = "fa" }) {
   const [conversationMenuPos, setConversationMenuPos] = useState(null);
   const [eyeEnabled, setEyeEnabled] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [dictation, setDictation] = useState("idle"); // idle | starting | recording | transcribing
+  const [speechModelMissing, setSpeechModelMissing] = useState(false);
+  const recordingRef = useRef(false);
+  const dictationTimerRef = useRef(0);
+  const composerRef = useRef(null);
   const [liveActive, setLiveActive] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
   const lastSpokenRef = useRef("");
@@ -800,6 +806,17 @@ export default function ChatWorkspace({ locale = "fa" }) {
     window.addEventListener("resize", close);
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", onKey); window.removeEventListener("resize", close); };
   }, [conversationMenuTarget]);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef(null);
+  useEffect(() => {
+    if (!addMenuOpen) return undefined;
+    const close = event => {
+      if (event.type === "keydown" ? event.key === "Escape" : !addMenuRef.current?.contains(event.target)) setAddMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
+  }, [addMenuOpen]);
   const closeRenameDialog = useCallback(() => { setRenameTarget(""); setRenameDraft(""); }, []);
   const closeDeleteDialog = useCallback(() => setDeleteTarget(""), []);
 
@@ -1097,6 +1114,87 @@ export default function ChatWorkspace({ locale = "fa" }) {
     await waitForLiveReady(characterId);
     setLiveActive(true);
   };
+  const dictationMessage = cause => {
+    const known = {
+      "voice.devices_busy": fa ? "وقتی مکالمه‌ی زنده روشن است نمی‌شود دیکته کرد." : "Stop the live conversation before dictating.",
+      "voice.mic_unavailable": fa ? "میکروفن باز نشد؛ دستگاه ورودی و دسترسی میکروفن ویندوز را بررسی کن." : "The microphone could not be opened. Check the input device and Windows microphone access.",
+      "voice.no_speech": fa ? "صدایی شنیده نشد." : "No speech was heard.",
+      "voice.model_missing": fa ? "مدل تشخیص گفتار دانلود نشده است." : "The speech recognition model is not downloaded."
+    };
+    return known[cause?.code] || (cause instanceof Error ? cause.message : String(cause));
+  };
+  const cancelDictation = () => {
+    if (!recordingRef.current) return;
+    recordingRef.current = false;
+    window.clearTimeout(dictationTimerRef.current);
+    setDictation("idle");
+    setStatusMessage("");
+    void call("voice.command", { operation: "dictation_cancel" }).catch(() => {});
+  };
+  // Leaving the chat page releases the microphone.
+  const cancelDictationRef = useRef(cancelDictation);
+  cancelDictationRef.current = cancelDictation;
+  useEffect(() => () => cancelDictationRef.current(), []);
+  const stopDictation = async () => {
+    if (!recordingRef.current) return;
+    recordingRef.current = false;
+    window.clearTimeout(dictationTimerRef.current);
+    setDictation("transcribing");
+    setStatusMessage(fa ? "در حال تبدیل گفتار به متن…" : "Turning speech into text…");
+    try {
+      const result = /** @type {any} */ (await call("voice.command", { operation: "dictation_stop" }));
+      const spoken = String(result?.text || "").trim();
+      if (spoken) setDraft(current => current.trim() ? `${current.trimEnd()} ${spoken}` : spoken);
+      setStatusMessage("");
+    } catch (cause) {
+      setStatusMessage(dictationMessage(cause));
+    } finally {
+      setDictation("idle");
+      composerRef.current?.focus();
+    }
+  };
+  const startDictation = async () => {
+    setDictation("starting");
+    setSpeechModelMissing(false);
+    try {
+      await call("voice.command", { operation: "dictation_start" });
+      recordingRef.current = true;
+      setDictation("recording");
+      setStatusMessage(fa ? "در حال شنیدن… برای پایان دوباره دکمه‌ی میکروفن را بزن." : "Listening… press the microphone again to finish.");
+      // The host keeps at most three minutes of audio.
+      dictationTimerRef.current = window.setTimeout(() => void stopDictationRef.current(), 180_000);
+    } catch (cause) {
+      setDictation("idle");
+      setSpeechModelMissing(cause?.code === "voice.model_missing");
+      setStatusMessage(dictationMessage(cause));
+    }
+  };
+  const stopDictationRef = useRef(stopDictation);
+  stopDictationRef.current = stopDictation;
+  const downloadSpeechModel = async () => {
+    setSpeechModelMissing(false);
+    try {
+      const snapshot = /** @type {any} */ (await call("voice.settings_snapshot"));
+      const model = String(snapshot?.values?.local_voice_asr_model || "SajjadMajdi/shenava-koochik-fa-int8");
+      await call("voice.install_model", { engine_id: "shenava", model_id: model });
+      setStatusMessage(fa ? "مدل تشخیص گفتار در حال دانلود است…" : "Downloading the speech model…");
+      /** @type {any} */
+      let catalog;
+      do {
+        await new Promise(resolve => window.setTimeout(resolve, 3000));
+        catalog = await call("voice.model_catalog");
+      } while (catalog?.install?.running);
+      const ready = catalog?.models?.some(item => item.model_id === model && item.installed);
+      setSpeechModelMissing(!ready);
+      setStatusMessage(ready
+        ? (fa ? "مدل آماده است؛ دوباره دکمه‌ی میکروفن را بزن." : "The model is ready; press the microphone again.")
+        : (fa ? "دانلود مدل انجام نشد." : "The model download failed."));
+    } catch (cause) {
+      setSpeechModelMissing(true);
+      setStatusMessage(dictationMessage(cause));
+    }
+  };
+
   const stopLive = async () => {
     await call("voice.command", { operation: "stop_primary" }, activeCharacterRef.current);
     setLiveActive(false);
@@ -1107,6 +1205,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
     setError(message);
   };
   const toggleLive = async () => {
+    cancelDictation();
     if (liveBusy) return;
     setLiveBusy(true);
     try {
@@ -1646,14 +1745,28 @@ export default function ChatWorkspace({ locale = "fa" }) {
             <input ref={fileInputRef} className="aone-file-input" type="file" tabIndex={-1} aria-hidden="true" multiple accept={ATTACHMENT_ACCEPT}
               disabled={!bridgeReady || loading || isBusy || attachmentBusy}
               onChange={event => { void addFiles(event.target.files); event.target.value = ""; }} />
-            <button className="aone-composer-tool" type="button" disabled={!bridgeReady || loading || busy || attachmentBusy}
-              title={text.attachment} aria-label={text.attachment} onClick={() => fileInputRef.current?.click()}><Icon name="plus" /></button>
-            <button className={eyeEnabled ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
-              title="Eye Vision" aria-label="Eye Vision" onClick={() => void toggleEye()}><Icon name="eye" /></button>
-            <button className={webSearch ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={webSearch} disabled={!bridgeReady || loading}
-              title={webSearch ? (fa ? "جست‌وجوی وب روشن است" : "Web search is on") : (fa ? "جست‌وجوی وب خاموش است" : "Web search is off")}
-              aria-label={text.webSearch} onClick={() => void updateSearchSetting("web_search", !webSearch)}><Icon name="globe" /></button>
-            <textarea aria-label={text.composer} value={draft} rows={1} disabled={!bridgeReady || loading}
+            {IS_ANDROID ? <>
+              <button className="aone-composer-tool" type="button" disabled={!bridgeReady || loading || busy || attachmentBusy}
+                title={text.attachment} aria-label={text.attachment} onClick={() => fileInputRef.current?.click()}><Icon name="plus" /></button>
+              <button className={eyeEnabled ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
+                title="Eye Vision" aria-label="Eye Vision" onClick={() => void toggleEye()}><Icon name="eye" /></button>
+              <button className={webSearch ? "aone-composer-tool is-on" : "aone-composer-tool"} type="button" aria-pressed={webSearch} disabled={!bridgeReady || loading}
+                title={webSearch ? (fa ? "جست‌وجوی وب روشن است" : "Web search is on") : (fa ? "جست‌وجوی وب خاموش است" : "Web search is off")}
+                aria-label={text.webSearch} onClick={() => void updateSearchSetting("web_search", !webSearch)}><Icon name="globe" /></button>
+            </> : <div className="aone-composer-add" ref={addMenuRef}>
+              <button className={webSearch || eyeEnabled ? "aone-composer-tool has-active" : "aone-composer-tool"} type="button" disabled={!bridgeReady || loading}
+                aria-haspopup="menu" aria-expanded={addMenuOpen} title={fa ? "افزودن" : "Add"} aria-label={fa ? "افزودن" : "Add"}
+                onClick={() => setAddMenuOpen(open => !open)}><Icon name="plus" /></button>
+              {addMenuOpen && <div className="aone-composer-menu" role="menu" dir={fa ? "rtl" : "ltr"}>
+                <button type="button" role="menuitemcheckbox" aria-checked={webSearch} className={webSearch ? "is-on" : ""}
+                  onClick={() => { setAddMenuOpen(false); void updateSearchSetting("web_search", !webSearch); }}><Icon name="globe" /><span>{fa ? "جست‌وجوی وب" : "Web search"}</span></button>
+                <button type="button" role="menuitemcheckbox" aria-checked={eyeEnabled} className={eyeEnabled ? "is-on" : ""} disabled={liveBusy}
+                  onClick={() => { setAddMenuOpen(false); void toggleEye(); }}><Icon name="eye" /><span>{fa ? "دید زنده" : "Live vision"}</span></button>
+                <button type="button" role="menuitem" disabled={busy || attachmentBusy}
+                  onClick={() => { setAddMenuOpen(false); fileInputRef.current?.click(); }}><Icon name="clip" /><span>{fa ? "پیوست فایل" : "Attach file"}</span></button>
+              </div>}
+            </div>}
+            <textarea ref={composerRef} aria-label={text.composer} value={draft} rows={1} disabled={!bridgeReady || loading}
               placeholder={text.composer} onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -1668,6 +1781,11 @@ export default function ChatWorkspace({ locale = "fa" }) {
                   void addFiles(pastedFiles);
                 }
               }} />
+            {!IS_ANDROID && <button className={dictation === "recording" ? "aone-composer-tool is-on is-recording" : "aone-composer-tool"} type="button"
+              aria-pressed={dictation === "recording"} disabled={!bridgeReady || loading || liveActive || dictation === "starting" || dictation === "transcribing"}
+              title={dictation === "recording" ? (fa ? "پایان ضبط" : "Finish recording") : (fa ? "گفتار به متن (آفلاین)" : "Speech to text (offline)")}
+              aria-label={dictation === "recording" ? (fa ? "پایان ضبط" : "Finish recording") : (fa ? "گفتار به متن" : "Speech to text")}
+              onClick={() => void (dictation === "recording" ? stopDictation() : startDictation())}><Icon name={dictation === "recording" ? "stop" : "voice"} /></button>}
             {isBusy && viewingRun && <button className="aone-send-button is-stop" type="button" onClick={cancel} title={text.stop} aria-label={text.stop}><Icon name="stop" /></button>}
             {(!isBusy || !viewingRun || draft.trim()) && <button className="aone-send-button" type="submit" disabled={(!draft.trim() && attachments.length === 0) || !bridgeReady || loading || attachmentBusy} title={text.send} aria-label={text.send}><Icon name="send" /></button>}
           </form>
@@ -1677,6 +1795,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
               setPendingEditTurn(null);
               setStatusMessage(fa ? "ویرایش لغو شد؛ متن به‌عنوان پیام تازه ارسال می‌شود." : "Edit cancelled; the draft will be sent as a new message.");
             }}>{fa ? "لغو ویرایش" : "Cancel edit"}</button>}
+            {speechModelMissing && <button type="button" className="aone-dialog-action" onClick={() => void downloadSpeechModel()}>{fa ? "دانلود مدل" : "Download model"}</button>}
             {restorableId && <button type="button" className="aone-dialog-action" disabled={isBusy} onClick={() => void restoreConversation(restorableId)}>{fa ? "واگرد" : "Undo"}</button>}
           </div>}
         </GlassSurface>
@@ -1693,9 +1812,9 @@ export default function ChatWorkspace({ locale = "fa" }) {
           <button type="button" className={liveActive ? "is-on" : ""} aria-pressed={liveActive} disabled={!bridgeReady || loading || liveBusy}
             title={liveActive ? (fa ? "پایان مکالمه‌ی زنده" : "End live conversation") : (fa ? "شروع مکالمه‌ی زنده (Gemini Live)" : "Start live conversation (Gemini Live)")}
             onClick={() => void toggleLive()}><Icon name="voice" /><span>{fa ? "مکالمه" : "Live"}</span></button>
-          <button type="button" className={autoSpeak && !liveActive ? "is-on" : ""} aria-pressed={autoSpeak} disabled={!bridgeReady || loading}
+          {IS_ANDROID && <button type="button" className={autoSpeak && !liveActive ? "is-on" : ""} aria-pressed={autoSpeak} disabled={!bridgeReady || loading}
             title={liveActive ? (fa ? "در مکالمه‌ی زنده، TTS محلی خاموش است" : "Local TTS is off during live conversation") : (fa ? "خواندن خودکار پاسخ‌ها با TTS" : "Read replies aloud with TTS")}
-            onClick={() => { lastSpokenRef.current = ""; setAutoSpeak(value => !value); }}><Icon name="wave" /><span>{fa ? "صدا" : "Voice"}</span></button>
+            onClick={() => { lastSpokenRef.current = ""; setAutoSpeak(value => !value); }}><Icon name="wave" /><span>{fa ? "صدا" : "Voice"}</span></button>}
           <button type="button" className={eyeEnabled ? "is-on" : ""} aria-pressed={eyeEnabled} disabled={!bridgeReady || loading || liveBusy}
             title={eyeEnabled ? (fa ? "خاموش کردن Eye Vision" : "Turn Eye Vision off") : (fa ? "Eye Vision: ببیند، حرف بزند و بخواند" : "Eye Vision: see, talk and read")}
             onClick={() => void toggleEye()}><Icon name="eye" /><span>Eye Vision</span></button>

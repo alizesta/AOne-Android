@@ -24,6 +24,7 @@ pub mod self_inspection;
 pub mod desktop;
 pub mod gamepad_tool;
 pub mod device;
+pub mod dictation;
 pub mod dispatch_watch;
 pub mod external_diagnostics;
 pub mod diagnostics;

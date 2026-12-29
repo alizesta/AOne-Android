@@ -14,6 +14,7 @@ import { classifyModelInstallEvent } from "./voice-install-events.js";
 import { submitVoiceTranscriptToChat } from "./voice-chat-submit.js";
 import { ttsEngineOptions, unavailableTtsEngines } from "./voice-tts-engines.js";
 import { call as callCore } from "../bridge/call.js";
+import { IS_ANDROID } from "../platform/is-android.js";
 import { useI18n } from "@aone/i18n";
 
 const WORDS = {
@@ -925,7 +926,8 @@ export default function VoicePage() {
     }
   }
 
-  const selectedRoute = String(settings.voice_engine || status?.route?.route || "gemini_live");
+  // On the PC offline recognition is for dictation only, so live is the one conversation route.
+  const selectedRoute = IS_ANDROID ? String(settings.voice_engine || status?.route?.route || "gemini_live") : "gemini_live";
   const activeRoute = String(status?.route?.route || selectedRoute);
   const asrEngine = String(settings.local_voice_asr_backend || "shenava");
   const selectedEngine = catalog.find(item => item.id === asrEngine);
@@ -986,9 +988,9 @@ export default function VoicePage() {
     <div className="aone-voice-grid">
       <GlassPanel tier="frost" className="aone-voice-card">
         <h2>{t.route}</h2>
-        <GlassSegmented label={t.route} value={selectedRoute}
+        {IS_ANDROID && <GlassSegmented label={t.route} value={selectedRoute}
           options={[{value:"local",label:t.local},{value:"gemini_live",label:t.live}]}
-          onChange={value => setSettings(previous => ({ ...previous, voice_engine: value }))} />
+          onChange={value => setSettings(previous => ({ ...previous, voice_engine: value }))} />}
         <p>{selectedRoute === "local" ? t.routeLocalHelp : t.routeLiveHelp}</p>
         <div className="aone-voice-route-state">
           <strong>{routeActive ? t.active : t.idle}</strong>
@@ -998,9 +1000,9 @@ export default function VoicePage() {
         <div className="aone-voice-actions">
           <GlassButton tone="accent" disabled={globalBusy || routeActive || micTestActive || status?.speaker_active} onClick={() => void setRoute(selectedRoute)}>{t.start}</GlassButton>
           <GlassButton tone="quiet" disabled={globalBusy || !routeActive} onClick={() => void stopRoute()}>{t.stop}</GlassButton>
-          <GlassButton tone="quiet" disabled={globalBusy || !routeActive || activeRoute !== "local"} aria-pressed={muted} onClick={() => void toggleMute()}>{muted ? t.unmute : t.mute}</GlassButton>
+          {IS_ANDROID && <GlassButton tone="quiet" disabled={globalBusy || !routeActive || activeRoute !== "local"} aria-pressed={muted} onClick={() => void toggleMute()}>{muted ? t.unmute : t.mute}</GlassButton>}
         </div>
-        {routeActive && activeRoute !== "local" && <small>{t.muteUnavailable}</small>}
+        {IS_ANDROID && routeActive && activeRoute !== "local" && <small>{t.muteUnavailable}</small>}
       </GlassPanel>
 
       <GlassPanel tier="frost" className="aone-voice-card">
@@ -1054,73 +1056,75 @@ export default function VoicePage() {
         {modelInstalling && <GlassButton tone="quiet" disabled={globalBusy} onClick={() => void cancelInstall()}>{t.cancelInstall}</GlassButton>}
       </GlassPanel>
 
-      <GlassPanel tier="frost" className="aone-voice-card">
-        <h2>{t.speech}</h2>
-        <GlassSelect value={String(!settings.default_tts_backend || settings.default_tts_backend === "piper" ? "gemini_cloud" : settings.default_tts_backend)}
-          options={ttsOptions}
-          label={t.ttsEngine} dir="ltr" disabled={globalBusy}
-          onChange={value => {
-            const values = { default_tts_backend: value };
-            if (value === "kitten") values.tts_engine = value;
-            void saveMany(values);
-          }} />
-        {unavailableTts.length > 0 && <small>{t.ttsUnavailable} {unavailableTts.map(item => `${item.label} (${item.reason || "unavailable"})`).join("، ")}</small>}
-        <div className="aone-voice-field">
-          <span>{t.rate} · {Number(settings.voice_rate ?? 0)}</span>
-          <GlassSlider min={-30} max={30} step={1} value={Number(settings.voice_rate ?? 0)}
-            label={t.rate} disabled={globalBusy} onChange={value => void save("voice_rate", value)} />
-        </div>
-        <div className="aone-voice-field">
-          <span>{t.volume} · {Number(settings.voice_volume ?? 0.9).toFixed(2)}</span>
-          <GlassSlider min={0} max={1} step={0.05} value={Number(settings.voice_volume ?? 0.9)}
-            label={t.volume} disabled={globalBusy} onChange={value => void save("voice_volume", value)} />
-        </div>
-        <div className="aone-voice-field">
-          <span>{t.testText}</span>
-          <GlassField aria-label={t.testText} value={sampleText} disabled={globalBusy} onChange={event => setSampleText(event.target.value)} />
-        </div>
-        <GlassButton tone="accent" disabled={globalBusy || !sampleText.trim()} onClick={() => void testVoice()}>{t.testVoice}</GlassButton>
-        {settingSwitch("speak_replies", t.speakReplies)}
-        {settingSwitch("stream_speech", t.streamSpeech)}
-        {settingSwitch("local_voice_tts", t.localTTS)}
-      </GlassPanel>
+      {IS_ANDROID && <>
+        <GlassPanel tier="frost" className="aone-voice-card">
+          <h2>{t.speech}</h2>
+          <GlassSelect value={String(!settings.default_tts_backend || settings.default_tts_backend === "piper" ? "gemini_cloud" : settings.default_tts_backend)}
+            options={ttsOptions}
+            label={t.ttsEngine} dir="ltr" disabled={globalBusy}
+            onChange={value => {
+              const values = { default_tts_backend: value };
+              if (value === "kitten") values.tts_engine = value;
+              void saveMany(values);
+            }} />
+          {unavailableTts.length > 0 && <small>{t.ttsUnavailable} {unavailableTts.map(item => `${item.label} (${item.reason || "unavailable"})`).join("، ")}</small>}
+          <div className="aone-voice-field">
+            <span>{t.rate} · {Number(settings.voice_rate ?? 0)}</span>
+            <GlassSlider min={-30} max={30} step={1} value={Number(settings.voice_rate ?? 0)}
+              label={t.rate} disabled={globalBusy} onChange={value => void save("voice_rate", value)} />
+          </div>
+          <div className="aone-voice-field">
+            <span>{t.volume} · {Number(settings.voice_volume ?? 0.9).toFixed(2)}</span>
+            <GlassSlider min={0} max={1} step={0.05} value={Number(settings.voice_volume ?? 0.9)}
+              label={t.volume} disabled={globalBusy} onChange={value => void save("voice_volume", value)} />
+          </div>
+          <div className="aone-voice-field">
+            <span>{t.testText}</span>
+            <GlassField aria-label={t.testText} value={sampleText} disabled={globalBusy} onChange={event => setSampleText(event.target.value)} />
+          </div>
+          <GlassButton tone="accent" disabled={globalBusy || !sampleText.trim()} onClick={() => void testVoice()}>{t.testVoice}</GlassButton>
+          {settingSwitch("speak_replies", t.speakReplies)}
+          {settingSwitch("stream_speech", t.streamSpeech)}
+          {settingSwitch("local_voice_tts", t.localTTS)}
+        </GlassPanel>
 
-      <GlassPanel tier="flat" className="aone-voice-card aone-voice-character-profiles">
-        <h2>{t.characterVoices}</h2>
-        <p className="aone-voice-note">{t.profileNote}</p>
-        <GlassSelect value={selectedCharacterId}
-          options={characters.map(character => ({ value: character.id, label: String(character.name || character.id) }))}
-          label={t.character} dir="auto" disabled={globalBusy || profileBusy || !characters.length}
-          onChange={value => setSelectedCharacterId(value)} />
-        <GlassSelect value={profileDraft.engine || "__global__"}
-          options={[
-            { value: "__global__", label: t.inheritGlobal },
-            ...ttsOptions
-          ]}
-          label={t.engine} dir="ltr" disabled={globalBusy || profileBusy || !selectedCharacterId}
-          onChange={value => setProfileDraft(previous => ({ ...previous, engine: value === "__global__" ? "" : value }))} />
-        <div className="aone-voice-field">
-          <span>{t.voiceId}</span>
-          <GlassField value={profileDraft.voice_id} disabled={globalBusy || profileBusy || !selectedCharacterId}
-            placeholder={fa ? "مثلاً mana یا مسیر فایل مدل" : "e.g. mana or a model file path"} aria-label={t.voiceId} dir="ltr"
-            onChange={event => setProfileDraft(previous => ({ ...previous, voice_id: event.target.value }))} />
-        </div>
-        {profileDraft.engine === "kitten" && <div className="aone-voice-field">
-          <span>{t.model}</span>
-          <GlassField value={profileDraft.model} disabled={globalBusy || profileBusy || !selectedCharacterId}
-            placeholder="mini" aria-label={t.model} dir="ltr"
-            onChange={event => setProfileDraft(previous => ({ ...previous, model: event.target.value }))} />
-        </div>}
-        <div className="aone-voice-actions">
-          <GlassButton tone="accent" disabled={globalBusy || profileBusy || !selectedCharacterId}
-            onClick={() => void saveCharacterProfile(profileDraft)}>{t.saveProfile}</GlassButton>
-          <GlassButton tone="quiet" disabled={globalBusy || profileBusy || !selectedCharacterId}
-            onClick={() => void saveCharacterProfile({})}>{t.useGlobal}</GlassButton>
-        </div>
-        {profileBusy && <small>{t.profileLoading}</small>}
-        {profileMessage && <small role="status">{profileMessage}</small>}
-        {profileError && <small role="alert" className="aone-voice-error">{profileError}</small>}
-      </GlassPanel>
+        <GlassPanel tier="flat" className="aone-voice-card aone-voice-character-profiles">
+          <h2>{t.characterVoices}</h2>
+          <p className="aone-voice-note">{t.profileNote}</p>
+          <GlassSelect value={selectedCharacterId}
+            options={characters.map(character => ({ value: character.id, label: String(character.name || character.id) }))}
+            label={t.character} dir="auto" disabled={globalBusy || profileBusy || !characters.length}
+            onChange={value => setSelectedCharacterId(value)} />
+          <GlassSelect value={profileDraft.engine || "__global__"}
+            options={[
+              { value: "__global__", label: t.inheritGlobal },
+              ...ttsOptions
+            ]}
+            label={t.engine} dir="ltr" disabled={globalBusy || profileBusy || !selectedCharacterId}
+            onChange={value => setProfileDraft(previous => ({ ...previous, engine: value === "__global__" ? "" : value }))} />
+          <div className="aone-voice-field">
+            <span>{t.voiceId}</span>
+            <GlassField value={profileDraft.voice_id} disabled={globalBusy || profileBusy || !selectedCharacterId}
+              placeholder={fa ? "مثلاً mana یا مسیر فایل مدل" : "e.g. mana or a model file path"} aria-label={t.voiceId} dir="ltr"
+              onChange={event => setProfileDraft(previous => ({ ...previous, voice_id: event.target.value }))} />
+          </div>
+          {profileDraft.engine === "kitten" && <div className="aone-voice-field">
+            <span>{t.model}</span>
+            <GlassField value={profileDraft.model} disabled={globalBusy || profileBusy || !selectedCharacterId}
+              placeholder="mini" aria-label={t.model} dir="ltr"
+              onChange={event => setProfileDraft(previous => ({ ...previous, model: event.target.value }))} />
+          </div>}
+          <div className="aone-voice-actions">
+            <GlassButton tone="accent" disabled={globalBusy || profileBusy || !selectedCharacterId}
+              onClick={() => void saveCharacterProfile(profileDraft)}>{t.saveProfile}</GlassButton>
+            <GlassButton tone="quiet" disabled={globalBusy || profileBusy || !selectedCharacterId}
+              onClick={() => void saveCharacterProfile({})}>{t.useGlobal}</GlassButton>
+          </div>
+          {profileBusy && <small>{t.profileLoading}</small>}
+          {profileMessage && <small role="status">{profileMessage}</small>}
+          {profileError && <small role="alert" className="aone-voice-error">{profileError}</small>}
+        </GlassPanel>
+      </>}
 
       <GlassPanel tier="frost" className="aone-voice-card">
         <h2>{t.gemini}</h2>
@@ -1139,7 +1143,7 @@ export default function VoicePage() {
         <GlassSelect value={String(settings.gemini_voice || "Zephyr")}
           options={GEMINI_VOICES.map(value => ({value,label:value}))}
           label={t.geminiVoice} dir="ltr" disabled={globalBusy} onChange={value => void save("gemini_voice", value)} />
-        {settingSwitch("voice_local_fallback", t.fallback)}
+        {IS_ANDROID && settingSwitch("voice_local_fallback", t.fallback)}
         {settingSwitch("gemini_live_proactive_audio", t.proactive)}
       </GlassPanel>
 

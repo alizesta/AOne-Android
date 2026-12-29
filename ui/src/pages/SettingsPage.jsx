@@ -22,7 +22,11 @@ const copy = {
 const VISIBLE_GROUPS = ["appearance", "assistant", "connections", "eye", "skills", "voice", "shortcuts", "help"];
 // PC: language is in Appearance and there is no text-size choice. Android keeps its own language control.
 const IS_ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
-const HIDDEN_KEYS = new Set(["ui_font_scale", ...(IS_ANDROID ? ["ui_lang"] : []),
+// The PC app has no text-to-speech and uses offline recognition only for dictation.
+const PC_HIDDEN = ["speak_replies", "stream_speech", "voice_rate", "voice_volume", "tts_engine", "default_tts_backend",
+  "kitten_model", "local_voice_tts", "local_voice_tts_model", "gemini_tts_model", "character_voice",
+  "voice_local_fallback", "voice_engine"];
+const HIDDEN_KEYS = new Set(["ui_font_scale", ...(IS_ANDROID ? ["ui_lang"] : PC_HIDDEN),
   "appearance.background_color", "appearance.brightness", "appearance.glow", "appearance.transparency", "appearance.glass_tier",
   "ui_high_contrast", "ui_reduce_transparency", "ui_reduce_motion", "ui_engine", "window_effect",
   "assistant_name", "ollama_url", "model", "persona", "web_fallback", "web_depth",

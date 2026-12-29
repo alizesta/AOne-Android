@@ -481,6 +481,28 @@ impl AudioPlaybackRuntime {
     }
 }
 
+/// Input-only device owner for dictation: no speaker is opened, and the shared owner guard keeps it from
+/// running beside a live conversation. Dropping it releases the microphone.
+pub struct AudioCaptureRuntime {
+    _input_stream: Stream,
+    pub capture: CaptureReceiver,
+    pub input_spec: crate::AudioSpec,
+    metrics: Arc<SharedMetrics>,
+    _owner_guard: DeviceOwnerGuard,
+}
+impl AudioCaptureRuntime {
+    pub fn open(input: Option<EndpointId>) -> AudioResult<Self> {
+        let owner_guard = DeviceOwnerGuard::acquire()?;
+        let _ = monotonic_now_ns();
+        let host = cpal::default_host();
+        let metrics = Arc::new(SharedMetrics::default());
+        let (input_stream, capture, _, input_spec) =
+            open_input(&host, input.as_ref(), Arc::new(AtomicU64::new(1)), Arc::clone(&metrics))?;
+        Ok(Self { _input_stream: input_stream, capture, input_spec, metrics, _owner_guard: owner_guard })
+    }
+    pub fn input_failed(&self) -> bool { self.metrics.input_failed.load(Ordering::Acquire) }
+}
+
 pub struct AudioDeviceRuntime {
     input_stream: Stream,
     output_stream: Stream,

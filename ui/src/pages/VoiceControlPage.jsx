@@ -3,6 +3,7 @@ import { GlassButton, GlassPanel, GlassSelect } from "@aone/glass";
 import { ensureGeminiLiveSession, isGeminiLiveReady } from "@aone/settings";
 import { call as callCore } from "../bridge/call.js";
 import { useI18n } from "@aone/i18n";
+import { IS_ANDROID } from "../platform/is-android.js";
 
 const AdvancedVoicePage = lazy(() => import("./VoicePage.jsx"));
 
@@ -29,7 +30,7 @@ const WORDS = {
     busy: "در حال اجرا…",
     error: "خطا",
     advanced: "تنظیمات پیشرفته",
-    advancedHint: "تنظیمات محلی، موتورهای ASR و TTS، پروفایل صدا و Diagnostics"
+    advancedHint: IS_ANDROID ? "تنظیمات محلی، موتورهای ASR و TTS، پروفایل صدا و Diagnostics" : "مدل تشخیص گفتار (دیکته) و Diagnostics"
   },
   en: {
     title: "Voice",
@@ -53,7 +54,7 @@ const WORDS = {
     busy: "Working…",
     error: "Error",
     advanced: "Advanced settings",
-    advancedHint: "Local engines, ASR/TTS, voice profiles and diagnostics"
+    advancedHint: IS_ANDROID ? "Local engines, ASR/TTS, voice profiles and diagnostics" : "Speech recognition model (dictation) and diagnostics"
   }
 };
 

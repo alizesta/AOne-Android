@@ -33,7 +33,7 @@ pub use lifecycle::RuntimeState;
 pub use local::{LocalVoiceConfig, LocalVoiceEvent, LocalVoiceMetrics, LocalVoiceRuntime};
 pub use routing::{resolve_voice_route, RouteCapabilities, RouteDecision, VoiceRoute, VoiceSettingsSnapshot, VOICE_SETTINGS_SCHEMA_VERSION};
 
-pub use devices::{enumerate_devices, AudioDeviceRuntime, AudioPlaybackRuntime, CaptureReceiver, DeviceDescriptor, DeviceDiagnosticsHandle, DeviceMetrics, DeviceMonitor, EndpointDirection, EndpointId, PlaybackLevelSnapshot, PlaybackSender};
+pub use devices::{enumerate_devices, AudioCaptureRuntime, AudioDeviceRuntime, AudioPlaybackRuntime, CaptureReceiver, DeviceDescriptor, DeviceDiagnosticsHandle, DeviceMetrics, DeviceMonitor, EndpointDirection, EndpointId, PlaybackLevelSnapshot, PlaybackSender};
 pub use diagnostics::{DeviceDiagnosticRing, DiagnosticRing, MetricQuantiles};
 
 pub use dsp::{duplicate_mono, f32_to_i16, i16_to_f32, mix_to_mono, normalize_f32, resample_linear, resampled_frame_count, LinearResampler, PcmFramer};

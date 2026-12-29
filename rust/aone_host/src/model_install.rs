@@ -685,12 +685,14 @@ fn stop_transcription_child(
             child.wait().ok()
         }
     };
-    report_transcription_exit(
-        observer,
-        ProcessExitKind::ChildProcess,
-        "file_asr_host",
-        status.and_then(|status| status.code()),
-    );
+    if !status.is_some_and(|status| status.success()) {
+        report_transcription_exit(
+            observer,
+            ProcessExitKind::ChildProcess,
+            "file_asr_host",
+            status.and_then(|status| status.code()),
+        );
+    }
 }
 
 pub fn transcribe_with_host_and_exit_observer(
@@ -736,72 +738,126 @@ pub fn transcribe_cancellable(
     observer: ProcessExitObserver,
     cancel: &AtomicBool,
 ) -> Result<String, String> {
-    use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
-    let mut command = Command::new(host);
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
-    let mut child = command
-        .arg("--model").arg(model).arg("--tokens").arg(tokens).arg("--threads").arg("4")
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
-        .spawn().map_err(|_| "host_spawn_failed".to_owned())?;
-    let Some(mut stdin) = child.stdin.take() else {
-        stop_transcription_child(&mut child, &observer);
-        return Err("host_io".to_owned());
-    };
-    let Some(stdout) = child.stdout.take() else {
-        stop_transcription_child(&mut child, &observer);
-        return Err("host_io".to_owned());
-    };
-    let (tx, rx) = std::sync::mpsc::channel::<String>();
-    let reader_observer = Arc::clone(&observer);
-    let reader = std::thread::Builder::new()
-        .name("aone-file-asr-stdout".to_owned())
-        .spawn(move || {
-            let _exit_guard = TranscriptionReaderExitGuard(reader_observer);
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if tx.send(line).is_err() {
-                    break;
+    AsrHostSession::spawn(host, model, tokens, observer)?
+        .transcribe(samples, Duration::from_secs(timeout_secs), cancel)
+}
+
+/// Longest audio the host accepts in one request (25 s at 16 kHz).
+const MAX_CHUNK_SAMPLES: usize = 16_000 * 25;
+
+/// One running ASR host process. It loads the model as soon as it starts; dropping it stops the process.
+pub struct AsrHostSession {
+    child: std::process::Child,
+    stdin: Option<std::process::ChildStdin>,
+    lines: std::sync::mpsc::Receiver<String>,
+    reader: Option<std::thread::JoinHandle<()>>,
+    observer: ProcessExitObserver,
+    ready: bool,
+    jobs: u64,
+}
+
+impl AsrHostSession {
+    pub fn spawn(host: &Path, model: &Path, tokens: &Path, observer: ProcessExitObserver) -> Result<Self, String> {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        let mut command = Command::new(host);
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+        let mut child = command
+            .arg("--model").arg(model).arg("--tokens").arg(tokens).arg("--threads").arg("4")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .spawn().map_err(|_| "host_spawn_failed".to_owned())?;
+        let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
+        let (tx, lines) = std::sync::mpsc::channel::<String>();
+        // From here on, any early return drops the session and stops the child.
+        let mut session = Self { child, stdin, lines, reader: None, observer, ready: false, jobs: 0 };
+        let stdout = stdout.ok_or_else(|| "host_io".to_owned())?;
+        let reader_observer = Arc::clone(&session.observer);
+        let reader = std::thread::Builder::new()
+            .name("aone-file-asr-stdout".to_owned())
+            .spawn(move || {
+                let _exit_guard = TranscriptionReaderExitGuard(reader_observer);
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if tx.send(line).is_err() {
+                        break;
+                    }
                 }
+            })
+            .map_err(|_| "host_io".to_owned())?;
+        session.reader = Some(reader);
+        Ok(session)
+    }
+
+    fn reply(&self, wait: Duration, cancel: &AtomicBool) -> Result<serde_json::Value, String> {
+        let line = recv_line(&self.lines, wait, cancel)?;
+        serde_json::from_str(&line).map_err(|_| "protocol_error".to_owned())
+    }
+
+    /// Transcribes 16 kHz mono audio of any length.
+    pub fn transcribe(&mut self, samples: &[f32], wait: Duration, cancel: &AtomicBool) -> Result<String, String> {
+        if !self.ready {
+            if self.reply(wait, cancel)?["ok"] != true {
+                return Err("host_not_ready".into());
             }
-        });
-    let reader = match reader {
-        Ok(reader) => reader,
-        Err(_) => {
-            stop_transcription_child(&mut child, &observer);
-            return Err("host_io".to_owned());
-        }
-    };
-    let wait = Duration::from_secs(timeout_secs);
-    let result = (|| -> Result<String, String> {
-        let ready = recv_line(&rx, wait, cancel)?;
-        let v: serde_json::Value = serde_json::from_str(&ready).map_err(|_| "protocol_error".to_owned())?;
-        if v["ok"] != true {
-            return Err("host_not_ready".into());
+            self.ready = true;
         }
         let mut parts = Vec::new();
-        for (i, chunk) in samples.chunks(16_000 * 25).enumerate() {
-            let req = serde_json::json!({"op":"transcribe","job_id":i as u64 + 1,"turn_epoch":1,"sample_rate":16000,"samples":chunk});
-            writeln!(stdin, "{req}").map_err(|_| "host_io".to_owned())?;
-            stdin.flush().map_err(|_| "host_io".to_owned())?;
-            let line = recv_line(&rx, wait, cancel)?;
-            let r: serde_json::Value = serde_json::from_str(&line).map_err(|_| "protocol_error".to_owned())?;
-            if r["ok"] != true {
+        for chunk in split_at_quiet(samples, MAX_CHUNK_SAMPLES) {
+            self.jobs += 1;
+            let request = serde_json::json!({"op":"transcribe","job_id":self.jobs,"turn_epoch":1,"sample_rate":16000,"samples":chunk});
+            let stdin = self.stdin.as_mut().ok_or_else(|| "host_io".to_owned())?;
+            writeln!(stdin, "{request}").and_then(|()| stdin.flush()).map_err(|_| "host_io".to_owned())?;
+            let reply = self.reply(wait, cancel)?;
+            if reply["ok"] != true {
                 return Err("transcription_failed".into());
             }
-            if let Some(t) = r["text"].as_str() {
-                if !t.trim().is_empty() {
-                    parts.push(t.trim().to_owned());
-                }
+            if let Some(text) = reply["text"].as_str().map(str::trim).filter(|text| !text.is_empty()) {
+                parts.push(text.to_owned());
             }
         }
         Ok(parts.join(" "))
-    })();
-    let _ = writeln!(stdin, "{{\"op\":\"shutdown\"}}");
-    drop(stdin);
-    stop_transcription_child(&mut child, &observer);
-    let _ = reader.join();
-    result
+    }
+}
+
+impl Drop for AsrHostSession {
+    fn drop(&mut self) {
+        if let Some(mut stdin) = self.stdin.take() {
+            let _ = writeln!(stdin, "{{\"op\":\"shutdown\"}}");
+        }
+        // Give the host a moment to leave by itself so a normal finish is not seen as a killed process.
+        for _ in 0..50 {
+            if !matches!(self.child.try_wait(), Ok(None)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        stop_transcription_child(&mut self.child, &self.observer);
+        if let Some(reader) = self.reader.take() {
+            let _ = reader.join();
+        }
+    }
+}
+
+/// Cuts 16 kHz audio into pieces of at most `max` samples, each break placed in the quietest 100 ms of the
+/// last five seconds before the limit so that a word is not split in two.
+pub fn split_at_quiet(mut samples: &[f32], max: usize) -> Vec<&[f32]> {
+    let window = max.clamp(1, 1_600);
+    let energy = |start: usize, audio: &[f32]| audio[start..start + window].iter().map(|s| s * s).sum::<f32>();
+    let mut parts = Vec::new();
+    while samples.len() > max.max(1) {
+        let cut = (max.saturating_sub(5 * 16_000)..=max.saturating_sub(window))
+            .step_by(window)
+            .min_by(|&a, &b| energy(a, samples).total_cmp(&energy(b, samples)))
+            .map_or(max, |start| start + window / 2)
+            .max(1);
+        let (part, rest) = samples.split_at(cut);
+        parts.push(part);
+        samples = rest;
+    }
+    if !samples.is_empty() {
+        parts.push(samples);
+    }
+    parts
 }
 
 #[cfg(test)]
@@ -824,6 +880,20 @@ mod wav_tests {
         v.extend((data.len() as u32).to_le_bytes());
         v.extend(data);
         v
+    }
+
+    #[test]
+    fn long_audio_is_cut_in_the_quiet_part() {
+        let mut audio = vec![0.5f32; 16_000 * 40];
+        let pause = 16_000 * 22;
+        audio[pause..pause + 1_600].fill(0.0);
+        let parts = split_at_quiet(&audio, 16_000 * 25);
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].len(), pause + 800);
+        assert_eq!(parts.iter().map(|p| p.len()).sum::<usize>(), audio.len());
+        assert_eq!(split_at_quiet(&audio[..10], 16_000).len(), 1);
+        assert!(split_at_quiet(&[], 16_000).is_empty());
+        assert!(split_at_quiet(&audio, 16_000).iter().all(|p| !p.is_empty() && p.len() <= 16_000));
     }
 
     #[test]
