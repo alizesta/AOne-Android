@@ -129,4 +129,9 @@ gradle_path.write_text(gradle_source, encoding="utf-8")
 print(f"[Android] Generated Gradle versionCode={version_code}")
 
 from signing import configure_release_signing
-configure_release_signing(app_dir)
+try:
+    configure_release_signing(app_dir)
+except RuntimeError as error:
+    # The chained keytool command carries the store password, and this log is committed to
+    # android/BUILD.md in a public repository, so print the message alone.
+    raise SystemExit(f"Android Release signing failed: {error}")
