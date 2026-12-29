@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '17 */3 * * *'
   push:
-    paths: ['.github/workflows/sync-from-kira.yml', 'ui/src/App.jsx', 'ui/src/pages/SettingsPage.jsx', 'ui/packages/settings/src/index.tsx', 'ui/src/ui-fixes.css']
+    paths: ['.github/workflows/sync-from-kira.yml', 'android/apply-ui-overlays.py']
 permissions:
   contents: write
 concurrency:
@@ -42,7 +42,7 @@ jobs:
             mkdir legacy-android
             find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name legacy-android -exec mv {} legacy-android/ \;
           fi
-          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md --exclude /ui/src/android.css --exclude /ui/src/platform/android-shell.js --exclude /ui/src/platform/android-live.js --exclude /ui/src/App.jsx --exclude /ui/src/pages/SettingsPage.jsx --exclude /ui/packages/settings/src/index.tsx --exclude /ui/src/ui-fixes.css --exclude /rust/aone_host/src/vision_live.rs --exclude /rust/aone_host/src/vision_runtime.rs --exclude /rust/aone_host/src/device.rs --exclude /rust/aone_host/src/provider_test.rs --exclude /ui/packages/settings/src/KeysPanel.tsx --exclude /ui/src/bridge/tauri-ipc.js --exclude /ui/src/bridge/call.test.js /tmp/kira/ ./
+          rsync -a --delete --exclude .git --exclude .github --exclude /legacy-android --exclude /android --exclude /UPSTREAM --exclude /AGENTS.md --exclude /Bugsbunny.md --exclude /PROJECT_TRACKER.md --exclude /LOCAL_TESTER.md --exclude /LOCAL_TESTER_ANDROID.md --exclude /ui/src/android.css --exclude /ui/src/platform/android-shell.js --exclude /ui/src/platform/android-live.js --exclude /rust/aone_host/src/vision_live.rs --exclude /rust/aone_host/src/vision_runtime.rs --exclude /rust/aone_host/src/device.rs --exclude /rust/aone_host/src/provider_test.rs --exclude /ui/packages/settings/src/KeysPanel.tsx --exclude /ui/src/bridge/tauri-ipc.js --exclude /ui/src/bridge/call.test.js /tmp/kira/ ./
           git -C /tmp/kira rev-parse HEAD > UPSTREAM
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

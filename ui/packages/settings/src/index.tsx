@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { GlassButton, GlassField, GlassPanel, GlassSelect, GlassSlider, GlassSwitch, GlassTabs } from "@aone/glass";
 import { useI18n, type FontScale } from "@aone/i18n";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { DomainSettingsPanel } from "./domain-panels";
 import { shouldApplySettingsSnapshot } from "./settings-generation.js";
 import type { SettingsDomainClient } from "./domain-client";
@@ -511,11 +511,10 @@ export interface SettingsWorkspaceProps {
   initialGroup?: SettingGroup | "help";
   visibleGroups?: Array<SettingGroup | "help">;
   domainClient?: SettingsDomainClient;
-  navigationActions?: ReactNode;
 }
 
 export function SettingsWorkspace({
-  client, characterId, initialGroup = "appearance", visibleGroups, domainClient, navigationActions
+  client, characterId, initialGroup = "appearance", visibleGroups, domainClient
 }: SettingsWorkspaceProps) {
   const { locale, direction, setLocale, setHighContrast, setReduceTransparency, setReduceMotion, setFontScale } = useI18n();
   const fa = locale === "fa";
@@ -757,12 +756,9 @@ export function SettingsWorkspace({
       </div>
     </header>
 
-    <div className="aone-settings__navigation-frame">
-      <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
-        onChange={next => setGroup(next as SettingGroup | "help")}
-        items={tabs} />
-      {navigationActions}
-    </div>
+    <GlassTabs label={fa ? "بخش‌های تنظیمات" : "Settings sections"} value={group}
+      onChange={next => setGroup(next as SettingGroup | "help")}
+      items={tabs} />
 
     {(group as string) === "shortcuts" ? <GlassPanel className="aone-settings__panel">
       <h2>{fa ? "کلیدهای میانبر" : "Keyboard shortcuts"}</h2>
