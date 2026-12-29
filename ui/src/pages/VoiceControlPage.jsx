@@ -30,7 +30,7 @@ const WORDS = {
     busy: "در حال اجرا…",
     error: "خطا",
     advanced: "تنظیمات پیشرفته",
-    advancedHint: IS_ANDROID ? "تنظیمات محلی، موتورهای ASR و TTS، پروفایل صدا و Diagnostics" : "مدل تشخیص گفتار (دیکته) و Diagnostics"
+    advancedHint: IS_ANDROID ? "تنظیمات محلی، موتورهای ASR و TTS، پروفایل صدا و Diagnostics" : "مدل تشخیص گفتار (دیکته) و عیب‌یابی"
   },
   en: {
     title: "Voice",
@@ -248,11 +248,11 @@ export default function VoiceControlPage() {
     <header className="aone-voice-header">
       <div>
         <h1>{t.title}</h1>
-        <p>{t.subtitle}</p>
+        {IS_ANDROID && <p>{t.subtitle}</p>}
       </div>
       <div className="aone-voice-actions">
-        <span className={liveReady ? "aone-voice-dot is-active" : "aone-voice-dot"} />
-        <small>{connected ? t.connected : t.connectingCore}</small>
+        {IS_ANDROID && <span className={liveReady ? "aone-voice-dot is-active" : "aone-voice-dot"} />}
+        {(IS_ANDROID || !connected) && <small>{connected ? t.connected : t.connectingCore}</small>}
         <GlassButton disabled={Boolean(busy)} onClick={() => void refresh()}>{t.refresh}</GlassButton>
       </div>
     </header>
@@ -266,7 +266,7 @@ export default function VoiceControlPage() {
         <h2>{t.live}</h2>
         <div className="aone-voice-route-state">
           <strong>{statusLabel}</strong>
-          <span>{t.live}</span>
+          {IS_ANDROID && <span>{t.live}</span>}
         </div>
         {!liveReady && !opening && Boolean(status?.last_error_detail || status?.last_error_message || status?.last_error_code) &&
           <p className="aone-voice-error">{String(status?.last_error_detail || status?.last_error_message || status?.last_error_code)}</p>}
@@ -280,22 +280,22 @@ export default function VoiceControlPage() {
 
       <GlassPanel tier="frost" className="aone-voice-card">
         <h2>{t.microphone} / {t.speaker}</h2>
-        <label className="aone-voice-field">
-          <span>{t.microphone}</span>
+        <div className="aone-voice-field">
+          {IS_ANDROID && <span>{t.microphone}</span>}
           <GlassSelect value={inputValue}
             options={inputDevices.map(item => ({ value: String(item.setting_value), label: deviceLabel(item) }))}
-            label={t.chooseDevice} dir="auto"
+            label={IS_ANDROID ? t.chooseDevice : t.microphone} dir="auto"
             disabled={!connected || Boolean(busy) || hasSession || !inputDevices.length}
             onChange={value => void selectDevice("input", value)} />
-        </label>
-        <label className="aone-voice-field">
-          <span>{t.speaker}</span>
+        </div>
+        <div className="aone-voice-field">
+          {IS_ANDROID && <span>{t.speaker}</span>}
           <GlassSelect value={outputValue}
             options={outputDevices.map(item => ({ value: String(item.setting_value), label: deviceLabel(item) }))}
-            label={t.chooseDevice} dir="auto"
+            label={IS_ANDROID ? t.chooseDevice : t.speaker} dir="auto"
             disabled={!connected || Boolean(busy) || hasSession || !outputDevices.length}
             onChange={value => void selectDevice("output", value)} />
-        </label>
+        </div>
         {!inputDevices.length && !outputDevices.length &&
           <small>{connected ? t.noDevices : t.deviceUnavailable}</small>}
       </GlassPanel>

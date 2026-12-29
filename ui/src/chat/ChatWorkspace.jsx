@@ -1691,10 +1691,11 @@ export default function ChatWorkspace({ locale = "fa" }) {
             </div>
           </header>
           <div className="aone-chat-toolbar">
-            <span className="aone-today">{fa ? "امروز" : "Today"}</span>
+            {IS_ANDROID && <span className="aone-today">{fa ? "امروز" : "Today"}</span>}
             {findOpen && <input autoFocus value={find} onChange={event => setFind(event.target.value)} onKeyDown={event => { if (event.key === "Escape") { setFindOpen(false); setFind(""); } }} placeholder={fa ? "جستجو در پیام‌ها" : "Search messages"} />}
             <button type="button" title={text.companion} aria-label={text.companion} onClick={() => void callShell("toggleCompanion").catch(() => setError(text.companionFailed))}><Icon name="person" /></button>
-            <span className="aone-ready"><Icon name="sparkle" /> {isBusy && viewingRun ? text.responding : (bridgeReady ? text.statusReady : text.disconnected)}</span>
+            {(IS_ANDROID || (isBusy && viewingRun) || !bridgeReady) &&
+              <span className="aone-ready"><Icon name="sparkle" /> {isBusy && viewingRun ? text.responding : (bridgeReady ? text.statusReady : text.disconnected)}</span>}
             <button type="button" title={(fa ? "جستجو" : "Search") + " (Ctrl+F)"} aria-label={fa ? "جستجو" : "Search"} onClick={() => { setFindOpen(open => !open); setFind(""); }}><Icon name="search" /></button>
             <button type="button" title={fa ? "فیلتر فرستنده" : "Filter by sender"} aria-label={fa ? "فیلتر فرستنده" : "Filter by sender"} onClick={() => setRoleFilter(value => value === "" ? "assistant" : value === "assistant" ? "user" : "")}><Icon name="filter" />{roleFilter && <small> {roleFilter === "user" ? (fa ? "من" : "You") : "AOne"}</small>}</button>
           </div>

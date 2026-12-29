@@ -250,7 +250,7 @@ function AppContent() {
     <ShellFeedbackRegion locale={locale} />
     <div className={"layout aone-ref-layout" + (activePage === "chat" ? " layout--chat" : "")} dir="ltr">
       <GlassSurface className="nav aone-side" style={sidebarStyle} role="navigation" aria-label={fa ? "ناوبری اصلی" : "Main navigation"}>
-        <div className="aone-side-brand"><strong><Icon name="cat" size={34} /> AONE <Icon name="sparkle" size={18} /></strong><small>Your AI Companion</small></div>
+        <div className="aone-side-brand"><strong><Icon name="cat" size={34} /> AONE <Icon name="sparkle" size={18} /></strong><small>{fa && !IS_ANDROID ? "همراه هوش مصنوعی تو" : "Your AI Companion"}</small></div>
         {NAVIGATION_ITEMS.map(item =>
           <button key={item.id} type="button"
             className={item.kind === "page" && activeNavigationPage === item.id ? "selected" : ""}

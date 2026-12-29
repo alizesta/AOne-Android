@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { GlassDialog } from "@aone/glass";
 import { Icon } from "../components/Icon.jsx";
 import { call as callCore, isTauriAvailable } from "../bridge/call.js";
+import { IS_ANDROID } from "../platform/is-android.js";
 
 /** @typedef {{ id: string, captured_at_ms: number, size_bytes: number }} LibraryScreenshot */
 /** @typedef {{ items?: LibraryScreenshot[] }} ScreenshotListResponse */
@@ -74,13 +75,14 @@ export default function GalleryPage({ lang }) {
         <h1><Icon name="gallery" /> {fa ? "کتابخانه" : "Library"}</h1>
         <p>{fa ? "اسکرین‌شات‌های ذخیره‌شده" : "Saved screenshots"}</p>
       </div>
-      <span>{screenshots.length} {fa ? "تصویر ذخیره‌شده" : "saved screenshots"}</span>
+      {(IS_ANDROID || screenshots.length > 0) && <span>{screenshots.length} {fa ? "تصویر ذخیره‌شده" : "saved screenshots"}</span>}
     </header>
 
-    <section aria-labelledby="aone-screenshot-library-title">
-      <h2 id="aone-screenshot-library-title">{fa ? "اسکرین‌شات‌ها" : "Screenshots"}</h2>
+    <section aria-label={fa ? "اسکرین‌شات‌ها" : "Screenshots"}>
+      {IS_ANDROID && <h2>{fa ? "اسکرین‌شات‌ها" : "Screenshots"}</h2>}
       {loading ? <p role="status">{fa ? "در حال بارگذاری…" : "Loading…"}</p> :
-        screenshots.length === 0 ? <p>{fa ? "هنوز اسکرین‌شاتی ذخیره نشده." : "No screenshots saved yet."}</p> :
+        screenshots.length === 0 ? <p>{fa ? "هنوز اسکرین‌شاتی ذخیره نشده." : "No screenshots saved yet."}
+          {!IS_ANDROID && (fa ? " از ای‌وان بخواه از صفحه عکس بگیرد تا اینجا ذخیره شود." : " Ask AOne to take a screenshot and it is saved here.")}</p> :
         <div className="aone-gallery-grid">
           {screenshots.map(item => <button key={item.id} type="button"
             className="aone-gallery-card" onClick={() => void openScreenshot(item)}

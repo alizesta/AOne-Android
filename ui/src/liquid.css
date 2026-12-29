@@ -56,7 +56,12 @@ html,body{background:light-dark(#dfe3ec,#000000)}
 .aone-app button:not(:disabled):active{transform:scale(.94);transition-duration:.08s}
 .aone-app .nav.aone-side>button:not(:disabled):hover{transform:none}
 .aone-app .aone-settings-wrap,.aone-app .layout>:not(.nav){animation:ios-enter .55s var(--ios-spring) both}
-.aone-app .aone-chat-main .aone-message{animation:ios-pop .5s var(--ios-spring) both}
+/* Android only: the virtual list remounts rows while scrolling, so on the desktop every row popped again.
+   The newest message still arrives with aone-arrive (chat.css). */
+html.aone-android .aone-app .aone-chat-main .aone-message{animation:ios-pop .5s var(--ios-spring) both}
+html:not(.aone-android) .aone-app :is(.aone-settings-wrap,.layout>:not(.nav)){animation-duration:.28s}
+html:not(.aone-android) .aone-app .aone-voice-field .aone-glass-select{display:grid;gap:6px}
+html:not(.aone-android) .aone-app .aone-voice-field select{width:100%}
 @keyframes ios-enter{from{opacity:0;translate:0 14px}}
 @keyframes ios-pop{from{opacity:0;translate:0 10px;scale:.96}}
 

@@ -1,5 +1,5 @@
 // Transcript rendering and attachment helpers for ChatWorkspace.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AOneMark } from "../components/AOneMark.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { stripInternalEmotionPrefix } from "./display-text.js";
@@ -142,6 +142,43 @@ export function formatTime(value, locale) {
   }).format(date);
 }
 
+// Memoized: typing in the composer and every streamed token re-render the list, and re-parsing
+// each visible message there cost a frame. `text` only changes with `locale`.
+const MessageRow = React.memo(/** @param {any} props */ function MessageRow({ message, index, locale, text, act }) {
+  return <article className={"aone-message aone-message--" + message.role + (message.streaming ? " is-streaming" : "")}
+    data-virtual-index={index}>
+    {message.role === "assistant" && <AOneMark size="small" />}
+    <div className="aone-message__body">
+      <div className="aone-message__bubble">
+        {message.kind && message.kind !== "assistant" && <div className="aone-message__meta">
+          <span className={"aone-message-kind aone-message-kind--" + message.kind}>{message.kind === "error" ? (locale === "fa" ? "خطا" : "Error") : message.kind === "local" ? (locale === "fa" ? "محلی" : "Local") : (locale === "fa" ? "پیام سیستم" : "System")}</span>
+        </div>}
+        {messageBody(message.role === "assistant" ? stripInternalEmotionPrefix(message.text) : message.text)}
+        {message.attachments?.length > 0 ? <div className="aone-message-attachments">
+          {message.attachments.map((attachment, attachmentIndex) =>
+            attachment.kind === "image" && attachment.mime === "image/png" && typeof attachment.b64 === "string" && attachment.b64.length > 0
+              ? <img className="aone-message-screenshot" key={message.id + "-image-" + attachmentIndex}
+                src={"data:image/png;base64," + attachment.b64} alt={attachment.name || "Screen capture"} />
+              : <span key={attachment.name + attachmentIndex}><Icon name="clip" /> {attachment.name}</span>
+          )}
+        </div> : message.attachmentCount > 0 ? <div className="aone-message-attachments"><span><Icon name="clip" /> {message.attachmentCount} {text.attachment}</span></div> : null}
+        <div className="aone-message__foot">
+          {message.createdAt && <time>{formatTime(message.createdAt, locale)}{message.role === "user" ? " ✓✓" : ""}</time>}
+          {!message.streaming && <div className="aone-message-actions">
+            <button type="button" onClick={() => void act("copy", message)} title={text.actionCopy} aria-label={text.actionCopy}><Icon name="copy" /></button>
+            {message.role === "user" && message.turnId &&
+              <button type="button" onClick={() => void act("edit", message)} title={text.actionEdit} aria-label={text.actionEdit}><Icon name="edit" /></button>}
+            {message.role === "assistant" && message.turnId && !message.threadOnly &&
+              <button type="button" onClick={() => void act("regenerate", message)} title={text.actionRegenerate} aria-label={text.actionRegenerate}><Icon name="refresh" /></button>}
+            {IS_ANDROID && message.role === "assistant" && <button type="button" onClick={() => void act("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
+          </div>}
+        </div>
+      </div>
+    </div>
+    {message.role === "user" && <span className="aone-user-avatar" aria-hidden="true">●</span>}
+  </article>;
+}, (a, b) => a.message === b.message && a.index === b.index && a.locale === b.locale);
+
 export function VirtualMessageList({ messages, supplementalMessages = [], streamingText, locale, onNearBottom, onMessageAction, text, conversationId }) {
   const viewportRef = useRef(null);
   const previousConversationRef = useRef(conversationId);
@@ -150,6 +187,9 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
   const [measureVersion, setMeasureVersion] = useState(0);
   const stickToBottom = useRef(true);
   const didInitialScroll = useRef(false);
+  const actionRef = useRef(onMessageAction);
+  actionRef.current = onMessageAction;
+  const act = useCallback((action, message) => actionRef.current?.(action, message), []);
   // Keep the persisted/supplemental transcript stable while stream chunks arrive.
   // Rebuilding this array and its text Set for every token made long chats O(history) per frame.
   const rendered = useMemo(
@@ -277,38 +317,7 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
           <span className="aone-compaction-event__line" />
         </article>;
       }
-      return <article className={"aone-message aone-message--" + message.role + (message.streaming ? " is-streaming" : "")}
-        key={message.id} data-virtual-index={index}>
-        {message.role === "assistant" && <AOneMark size="small" />}
-        <div className="aone-message__body">
-          <div className="aone-message__bubble">
-            {message.kind && message.kind !== "assistant" && <div className="aone-message__meta">
-              <span className={"aone-message-kind aone-message-kind--" + message.kind}>{message.kind === "error" ? (locale === "fa" ? "خطا" : "Error") : message.kind === "local" ? (locale === "fa" ? "محلی" : "Local") : (locale === "fa" ? "پیام سیستم" : "System")}</span>
-            </div>}
-            {messageBody(message.role === "assistant" ? stripInternalEmotionPrefix(message.text) : message.text)}
-            {message.attachments?.length > 0 ? <div className="aone-message-attachments">
-              {message.attachments.map((attachment, attachmentIndex) =>
-                attachment.kind === "image" && attachment.mime === "image/png" && typeof attachment.b64 === "string" && attachment.b64.length > 0
-                  ? <img className="aone-message-screenshot" key={message.id + "-image-" + attachmentIndex}
-                    src={"data:image/png;base64," + attachment.b64} alt={attachment.name || "Screen capture"} />
-                  : <span key={attachment.name + attachmentIndex}><Icon name="clip" /> {attachment.name}</span>
-              )}
-            </div> : message.attachmentCount > 0 ? <div className="aone-message-attachments"><span><Icon name="clip" /> {message.attachmentCount} {text.attachment}</span></div> : null}
-            <div className="aone-message__foot">
-              {message.createdAt && <time>{formatTime(message.createdAt, locale)}{message.role === "user" ? " ✓✓" : ""}</time>}
-              {!message.streaming && <div className="aone-message-actions">
-                <button type="button" onClick={() => void onMessageAction?.("copy", message)} title={text.actionCopy} aria-label={text.actionCopy}><Icon name="copy" /></button>
-                {message.role === "user" && message.turnId &&
-                  <button type="button" onClick={() => void onMessageAction?.("edit", message)} title={text.actionEdit} aria-label={text.actionEdit}><Icon name="edit" /></button>}
-                {message.role === "assistant" && message.turnId && !message.threadOnly &&
-                  <button type="button" onClick={() => void onMessageAction?.("regenerate", message)} title={text.actionRegenerate} aria-label={text.actionRegenerate}><Icon name="refresh" /></button>}
-                {IS_ANDROID && message.role === "assistant" && <button type="button" onClick={() => void onMessageAction?.("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
-              </div>}
-            </div>
-          </div>
-        </div>
-        {message.role === "user" && <span className="aone-user-avatar" aria-hidden="true">●</span>}
-      </article>;
+      return <MessageRow key={message.id} message={message} index={index} locale={locale} text={text} act={act} />;
     })}
     <div className="aone-message-spacer" style={{ height: Math.max(0, offsets[itemCount] - offsets[end]) }} />
   </div>;

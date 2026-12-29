@@ -368,6 +368,17 @@ fn level_config(model: &str, level: &str) -> Value {
     }
 }
 
+/// What "Default" effort means in AOne. Google's own default is HIGH for Helium and MEDIUM for 3.x
+/// Flash, which made every chat reply (and every tool step) wait; a level picked next to the chat
+/// box still wins.
+fn default_thinking_config(model: &str) -> Option<Value> {
+    let model = model.trim().to_ascii_lowercase();
+    let flash = model.starts_with("gemini-3.")
+        && model.contains("-flash")
+        && !["lite", "tts", "live", "image"].iter().any(|part| model.contains(part));
+    (flash || model.starts_with("gemini-helium")).then(|| json!({"thinkingLevel": "LOW"}))
+}
+
 /// Choose a thinking control supported by the selected Gemini model generation.
 fn minimal_thinking_config(model: &str) -> Option<Value> {
     let model = model.trim().to_ascii_lowercase();
@@ -777,11 +788,13 @@ impl ModelProvider for GeminiProvider {
             let decls: Vec<Value> = tools.iter().map(gemini_function_declaration).collect();
             body["tools"] = json!([{"functionDeclarations": decls}]);
         }
-        let thinking = picked_thinking_config(&model).or_else(|| {
-            (q.minimal_thinking || route.minimal_thinking)
-                .then(|| minimal_thinking_config(&model))
-                .flatten()
-        });
+        let thinking = picked_thinking_config(&model)
+            .or_else(|| {
+                (q.minimal_thinking || route.minimal_thinking)
+                    .then(|| minimal_thinking_config(&model))
+                    .flatten()
+            })
+            .or_else(|| default_thinking_config(&model));
         if let Some(thinking_config) = thinking {
             body["generationConfig"] = json!({"thinkingConfig": thinking_config});
         }
@@ -1396,5 +1409,11 @@ mod picked_thinking_tests {
         assert_eq!(picked_thinking_config("gemini-flash-lite-latest"), None);
         set_picked_thinking(None);
         assert_eq!(level_config("gemini-2.5-flash", "LOW"), json!({"thinkingBudget": 1024}));
+        for slow in ["gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"] {
+            assert_eq!(default_thinking_config(slow), Some(json!({"thinkingLevel": "LOW"})));
+        }
+        for other in ["gemini-3.5-flash-lite", "gemini-3.8-flash-tts", "gemini-flash-lite-latest", "gemini-2.5-flash"] {
+            assert_eq!(default_thinking_config(other), None);
+        }
     }
 }
