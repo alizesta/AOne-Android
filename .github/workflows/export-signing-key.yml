@@ -1,6 +1,7 @@
 name: Secure signing-key export
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/export-signing-key.yml']
