@@ -1,24 +1,16 @@
-# Android APK build: failure (upstream 8f56a7c, source d706c97)
+# Android APK build: failure (upstream 8f56a7c, source 5085be6)
 
 ```
 ---
-TAP version 13
-# Subtest: keeps a visible message at the same viewport offset after older history is prepended
-ok 1 - keeps a visible message at the same viewport offset after older history is prepended
-  ---
-  duration_ms: 0.62521
-  type: 'test'
-  ...
-# Subtest: compensates when measured rows above the anchor become taller
 ok 2 - compensates when measured rows above the anchor become taller
   ---
-  duration_ms: 0.112192
+  duration_ms: 0.102805
   type: 'test'
   ...
 # Subtest: rejects missing anchors and malformed offsets
 ok 3 - rejects missing anchors and malformed offsets
   ---
-  duration_ms: 0.106693
+  duration_ms: 0.101993
   type: 'test'
   ...
 1..3
@@ -29,9 +21,9 @@ ok 3 - rejects missing anchors and malformed offsets
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 50.064303
+# duration_ms 44.47332
 
-added 37 packages in 2s
+added 37 packages in 1s
 
 > @aone/ui-workspace@0.1.0 typecheck
 > npm run typecheck:ts && npm run typecheck:js
@@ -40,6 +32,14 @@ added 37 packages in 2s
 > @aone/ui-workspace@0.1.0 typecheck:ts
 > tsc --noEmit -p tsconfig.json
 
-packages/settings/src/KeysPanel.tsx(499,60): error TS18047: 'added' is possibly 'null'.
-packages/settings/src/KeysPanel.tsx(500,60): error TS18047: 'added' is possibly 'null'.
+
+> @aone/ui-workspace@0.1.0 typecheck:js
+> node scripts/typecheck-js.mjs
+
+JS typecheck: 5 new error(s), 78 known-debt error(s) in 9 files.
+src/android-vision.js(5,29): error TS2339: Property 'KiraAndroid' does not exist on type 'Window & typeof globalThis'.
+src/android-vision.js(63,17): error TS2345: Argument of type '"vision.android_frame"' is not assignable to parameter of type 'BridgeCommand'.
+src/android-vision.js(65,23): error TS2339: Property 'running' does not exist on type 'unknown'.
+src/android-vision.js(111,7): error TS2339: Property 'aoneAndroidVision' does not exist on type 'Window & typeof globalThis'.
+src/platform/android-live.js(32,43): error TS2339: Property 'KiraAndroid' does not exist on type 'Window & typeof globalThis'.
 ```
