@@ -1,10 +1,94 @@
-.aone-settings-sidenav{display:flex;flex-direction:column;gap:2px;width:100%;align-self:flex-start}
-.aone-settings-sidenav button{border:0;border-radius:10px;padding:8px 12px;background:none;color:var(--th-muted);text-align:start;font:inherit;font-size:.85rem;cursor:pointer}
-.aone-settings-sidenav button[aria-current="page"]{background:light-dark(#a89456,#c22e53);color:light-dark(#1f1803,#fff)}
-.aone-settings-sidenav.is-inline{flex:none;flex-direction:row;overflow-x:auto}
-.aone-settings-sidenav.is-inline button{flex:none;min-height:40px;white-space:nowrap}
+/* Loaded after the shell styles so the Settings navigation is not overridden by .nav button. */
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  gap:2px;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  align-self:stretch;
+  padding:2px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav button{
+  display:grid;
+  grid-template-columns:16px minmax(0,1fr);
+  align-items:center;
+  column-gap:7px;
+  width:100%;
+  min-width:0;
+  min-height:34px !important;
+  height:34px !important;
+  padding:4px 8px !important;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--th-muted);
+  font-family:AOneVazir,"Inter Variable","Segoe UI",sans-serif;
+  font-size:13px !important;
+  font-weight:500;
+  line-height:1.2;
+  text-align:start;
+  cursor:pointer;
+  transition:background-color .16s ease,color .16s ease;
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav button span{
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav .aone-settings-sidenav__icon{
+  display:block;
+  width:16px;
+  height:16px;
+  flex:none;
+  opacity:.92;
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav button:hover{
+  background:color-mix(in srgb,var(--aone-accent) 10%,transparent);
+  color:var(--aone-text);
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav button[aria-current="page"]{
+  background:light-dark(#a89456,#c22e53);
+  color:light-dark(#1f1803,#fff);
+}
+.aone-app .aone-side #aone-side-conversations .aone-settings-sidenav button:focus-visible{
+  outline:2px solid var(--aone-accent);
+  outline-offset:1px;
+}
+.aone-settings-sidenav.is-inline{
+  flex:0 0 auto;
+  flex-direction:row;
+  gap:4px;
+  width:100%;
+  max-width:100%;
+  min-height:0;
+  padding:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+.aone-settings-sidenav.is-inline button{
+  flex:0 0 auto;
+  width:auto;
+  min-height:34px !important;
+  height:34px !important;
+  white-space:nowrap;
+}
+.aone-settings-sidenav.is-inline button span{
+  overflow:visible;
+  text-overflow:clip;
+}
 .aone-app .aone-settings>.aone-glass-tabs{display:none!important}
 .aone-app .aone-settings.aone-settings{grid-template-columns:minmax(0,1fr)!important}
 .aone-app .aone-settings.aone-settings>*{grid-column:1!important}
 .aone-android-section{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .aone-android-section>:last-child{flex:1;min-height:0}
+@media(prefers-reduced-motion:reduce){
+  .aone-settings-sidenav button{transition:none}
+}
