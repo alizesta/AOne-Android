@@ -1,4 +1,4 @@
-# Android APK build: failure (upstream 8f56a7c, source ce2fe5c)
+# Android APK build: failure (upstream 10cffa1, source 88c9d2a)
 
 ```
 FAILURE: Build failed with an exception.
@@ -25,7 +25,7 @@ A problem occurred evaluating settings 'android'.
 [36mvite v8.4.1 [32mbuilding client environment for production...[36m[39m
 transforming...
 ✓ 121 modules transformed.
-[31m✗[39m Build failed in 97ms
+[31m✗[39m Build failed in 111ms
 node:internal/modules/run_main:122
     triggerUncaughtException(
     ^
