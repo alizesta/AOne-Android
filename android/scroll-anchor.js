@@ -9,3 +9,4 @@ export function scrollTopForAnchor(offsets, index, viewportTop) {
   if (!Number.isFinite(rowTop) || !Number.isFinite(top)) return null;
   return Math.max(0, rowTop - top);
 }
+// Rebuild: the previous APK run for the settings row sizes was cancelled.
