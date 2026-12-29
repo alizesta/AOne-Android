@@ -447,65 +447,20 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
 
   const save = async () => {
     const value = keysFromDraft(draft);
-    if (!value || !adding || busy) return;
-    const mode = adding;
-    const requestedCount = value.split("\n").length;
+    if (!value || !adding) return;
+    setDraft("");
     setBusy(true);
     setStatus("");
     try {
-      let expectedTotal: number;
-      let added: number | null = null;
-      if (mode === "add") {
-        // The Core reports how many entries were new (duplicates are intentionally ignored).
-        const result = await client.call("providers.add_google_keys", { value }) as {
-          added?: number; total?: number;
-        };
-        if (!Number.isSafeInteger(result.added) || !Number.isSafeInteger(result.total)
-          || (result.added as number) < 0 || (result.total as number) < 0) {
-          throw new Error("The secure store returned an invalid save confirmation.");
-        }
-        added = result.added as number;
-        expectedTotal = result.total as number;
+      if (adding === "add") {
+        // Appends to the keys already stored; the Core keeps existing keys and skips duplicates.
+        await client.call("providers.add_google_keys", { value });
       } else {
-        // Edit key: replaces every key already stored with exactly what is in the box.
-        const result = await client.call("providers.replace_google_keys", { value }) as { total?: number };
-        if (!Number.isSafeInteger(result.total) || (result.total as number) < 0) {
-          throw new Error("The secure store returned an invalid save confirmation.");
-        }
-        expectedTotal = result.total as number;
+        // Edit key: replaces every stored key with exactly what is in the box.
+        await client.call("providers.replace_google_keys", { value });
       }
-
-      // Verify persistence by reading the list back; do not infer success from the write IPC alone.
-      const listed = await client.call("providers.list_google_keys", {}) as {
-        keys?: KeyEntry[]; total?: number;
-      };
-      const storedKeys = Array.isArray(listed.keys) ? listed.keys : [];
-      const actualTotal = Number(listed.total);
-      if (!Number.isSafeInteger(actualTotal) || actualTotal !== expectedTotal
-        || storedKeys.length !== expectedTotal) {
-        throw new Error("The key write was acknowledged, but the saved key list could not be verified. Your input has been kept; reload the list before retrying.");
-      }
-
-      setKeys(storedKeys.map(toView));
-      setTotal(actualTotal);
-      setOpen(true);
-      setDraft("");
       setAdding(null);
-      setSeveral(false);
-      if (mode === "add" && added === 0) {
-        setStatus(fa ? "این کلید از قبل ثبت شده بود؛ فهرست کلیدها تأیید شد." : "This key was already saved; the key list has been verified.");
-      } else if (mode === "add" && added !== requestedCount) {
-        setStatus(fa
-          ? `${added} کلید جدید ثبت شد؛ ${requestedCount - added} کلید تکراری بود. مجموع: ${actualTotal}.`
-          : `${added} new key(s) saved; ${requestedCount - added} duplicate(s) skipped. Total: ${actualTotal}.`);
-      } else {
-        setStatus(fa ? `ذخیره و بررسی شد؛ مجموع کلیدها: ${actualTotal}.` : `Saved and verified; ${actualTotal} key(s) stored.`);
-      }
-      void loadModelCatalog().catch(() => {
-        setStatus(current => current + (fa
-          ? " فهرست مدل‌ها تازه نشد؛ خود کلیدها ذخیره و تأیید شده‌اند."
-          : " The model catalogue did not refresh; the keys themselves are saved and verified."));
-      });
+      await refresh();
     } catch (error) {
       setStatus(failure(error));
     } finally {
@@ -758,11 +713,10 @@ export function KeysPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
           : <input type="text" data-secret="true" value={draft} autoFocus aria-label="Google API key" autoComplete="off" spellCheck={false}
               placeholder="Paste API key…"
               onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value)} />}
-        {status && <p className="kk-error" role="alert"><Icon name="alert" />{status}</p>}
         <div>
-          <button type="button" className="kk-btn" disabled={busy} onClick={() => { setDraft(""); setAdding(null); setStatus(""); }}>Cancel</button>
+          <button type="button" className="kk-btn" onClick={() => { setDraft(""); setAdding(null); }}>Cancel</button>
           <button type="button" className="kk-btn is-primary" disabled={busy || !keysFromDraft(draft)}
-            onClick={() => void save()}>{busy ? "Saving…" : saveLabel}</button>
+            onClick={() => void save()}>{saveLabel}</button>
         </div>
       </div>
     </div>}
