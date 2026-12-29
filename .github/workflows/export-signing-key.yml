@@ -1,0 +1,67 @@
+name: Secure signing-key export
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-signing-key.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: signing-key-export
+  cancel-in-progress: false
+
+jobs:
+  export-encrypted:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore existing fixed signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+      - name: Encrypt keystore for the owner's phone
+        shell: bash
+        env:
+          OWNER_PUBLIC_KEY_B64: |
+                        MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA/NjdgDoFfowK50mIibne
+            P24pD2O2KKy7sIXs79SP0Lr8jV+CXw42JUfymGisetc+6mV2wFqMLw4bD8BgmNIa
+            tyM39+KV0SmN5IkOYhs6bTyiLvYWEZFnUjt6CaruKECmvrBLGx63pN7oueGIEmRV
+            BV/j2Anb+6j5Cwhs/8M8pMvbXa9ZDiSPhchP1pYRKYu8cptjkEI/V7pS0mzBfnds
+            0aRHtp8+x/jxAHHFdXZBAD4r88Z5oEFPYiUh+UGpELC+2TQPvqjaXQoV0JoHM+/w
+            JUsS6WYL+/fi9CtqBswLLu08qVHuptK6hs67veyAURCZigXWKDq9rcAEfriOWVVt
+            Tq7ODKwPKCKrwVkgMRnCiFWw4btJ2wqOF2qWDfZRHEeBi/wfrBCQDp/Z9288m/lV
+            OWTUayBFUxYk8uziJpli/jpemUORS8On9hd5L1fCAEZLcIYguh1rJwG63Og/L6bs
+            EW5RBTgxLxSCXgL0quZj23R4csohlU3ncs3uwoDKW5IrAgMBAAE=
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$HOME/.android/debug.keystore"
+          test -s "$key" || { echo "Signing-key cache is unavailable; no replacement will be generated." >&2; exit 1; }
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          {
+            echo "-----BEGIN PUBLIC KEY-----"
+            printf '%s' "$OWNER_PUBLIC_KEY_B64" | tr -d '[:space:]' | fold -w 64
+            echo
+            echo "-----END PUBLIC KEY-----"
+          } > "$work/owner-public.pem"
+          openssl pkey -pubin -in "$work/owner-public.pem" -noout
+          openssl rand -out "$work/aes.key" 32
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$key" -out "$work/keystore.enc" -pass file:"$work/aes.key"
+          openssl pkeyutl -encrypt -pubin -inkey "$work/owner-public.pem" -in "$work/aes.key" -out "$work/aes.key.enc" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          cp "$work/keystore.enc" encrypted-keystore.bin
+          cp "$work/aes.key.enc" encrypted-aes-key.bin
+          cert="$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | awk '{print toupper($1)}')"
+          echo "Encrypted keystore prepared for the supplied public key."
+          echo "Signing certificate SHA-256: $cert" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$work/aes.key" "$work/owner-public.pem"
+      - name: Upload encrypted keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-android-signing-key
+          path: |
+            encrypted-keystore.bin
+            encrypted-aes-key.bin
+          if-no-files-found: error
+          retention-days: 3
