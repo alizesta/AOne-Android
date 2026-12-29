@@ -1,4 +1,4 @@
-# Android APK build: failure (upstream 8f56a7c, source 06760a4)
+# Android APK build: failure (upstream 8f56a7c, source 160566d)
 
 ```
 FAILURE: Build failed with an exception.
@@ -36,9 +36,9 @@ dist/assets/index-CEJHfJnr.js                              106.21 kB │ gzip: 3
 dist/assets/glisse-vendor-B72nIFez.js                      167.15 kB │ gzip: 47.17 kB
 dist/assets/react-vendor-DCOlpqOh.js                       218.23 kB │ gzip: 68.14 kB
 
-[32m✓ built in 353ms[39m
+[32m✓ built in 181ms[39m
 [UI] Production output cached (33 files).
-[Android] Generated Gradle versionCode=1798511573
+[Android] Generated Gradle versionCode=1798511624
 Traceback (most recent call last):
   File "/home/runner/work/Kira-Android/Kira-Android/android/signing.py", line 157, in configure_release_signing
     keystore_bytes = base64.b64decode("".join(values["AVAN_RELEASE_KEYSTORE_BASE64"].split()), validate=True)
