@@ -8,34 +8,39 @@ permissions:
   actions: read
 jobs:
   publish:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - env:
+      - name: Download verified Release APK
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
         run: |
-          # The build keeps the APK as an artifact when it cannot replace android-latest in place.
-          gh run download "$RUN" -n android-apk-verification-failure -D out || exit 0
-          cp "$(find out -name '*.apk' | head -n 1)" Kira-android-small.apk
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          cert() { "$tools/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256' | awk '{print toupper($NF)}' | tr -d ':'; }
-          gh release download android-latest -p Kira-debug.apk -O old.apk
-          old_cert="$(cert old.apk)"
-          new_cert="$(cert Kira-android-small.apk)"
-          if [ -z "$old_cert" ] || [ -z "$new_cert" ]; then
-            echo "Could not verify APK signing certificate; refusing to publish." >&2
+          set -euo pipefail
+          gh run download "$RUN" -n android-release-apk -D out
+          test -s out/Kira-android-small.apk
+          test -s out/release-notes.txt
+      - name: Verify Release signature and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_CERTIFICATE: ${{ vars.AVAN_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          apk="out/Kira-android-small.apk"
+          tools=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          cert_output=$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)
+          cert=$(sed -n 's/.*certificate SHA-256 digest: *//Ip' <<< "$cert_output" | head -n 1 | tr '[:lower:]' '[:upper:]')
+          expected=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')
+          if [ -z "$cert" ] || [ "$cert" != "$expected" ]; then
+            echo "Refusing to publish: expected certificate=$expected actual=$cert" >&2
             exit 1
           fi
-          if [ "$old_cert" != "$new_cert" ]; then
-            echo "Small APK signing key differs from android-latest; publication skipped." >&2
-            printf 'Small APK not published: signing certificate mismatch (android-latest=%s, candidate=%s).\n' "$old_cert" "$new_cert" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          notes="Run $RUN. Signing certificate matches android-latest: $new_cert."
+          notes="$(cat out/release-notes.txt)"
           if gh release view android-small >/dev/null 2>&1; then
-            gh release upload android-small Kira-android-small.apk --clobber
-            gh release edit android-small --notes "$notes"
+            gh release upload android-small "$apk" --clobber
+            gh release edit android-small --title "Avan Android (Release · ARM64)" --notes "$notes"
           else
-            gh release create android-small Kira-android-small.apk --title "Kira Android (small)" --notes "$notes"
+            gh release create android-small "$apk" --title "Avan Android (Release · ARM64)" --notes "$notes"
           fi
