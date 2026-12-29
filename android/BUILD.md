@@ -1,19 +1,33 @@
-# Android APK build: success (upstream 8f56a7c, source a613c3d)
+# Android APK build: success (upstream 8f56a7c, source 116745e)
 
 ```
+FAILURE: Build failed with an exception.
+
+* Where:
+Settings file '/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/settings.gradle' line: 3
+
+* What went wrong:
+A problem occurred evaluating settings 'android'.
+> Could not read script '/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/tauri.settings.gradle' as it does not exist.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 ---
 [1m[94m26[0m [1m[94m|[0m     capture: CaptureHandle,
    [1m[94m|[0m     [1m[33m^^^^^^^[0m
 
 [1m[33mwarning[0m: `aone-host` (lib) generated 7 warnings
 [1m[92m   Compiling[0m tauri-plugin-fs v2.3.0
-[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
 [1m[92m   Compiling[0m tauri-plugin-clipboard-manager v2.2.3
+[1m[92m   Compiling[0m tauri-plugin-notification v2.2.3
 [1m[92m   Compiling[0m tauri-plugin-dialog v2.2.2
 [1m[92m   Compiling[0m aone-desktop-app v0.1.0 (/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri)
 [1m[92m   Compiling[0m tauri-runtime-wry v2.8.1
 w: file:///home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.8.0/mobile/android/src/main/java/app/tauri/plugin/PluginMethodData.kt:11:23 Parameter 'methodDecorator' is never used
-[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 23.46s
+[1m[92m    Finished[0m `dev` profile [optimized] target(s) in 25.52s
 [1m[32m        Info[0m symlinking lib "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" in jniLibs dir "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libandroid.so"
 [1m[32m        Info[0m "/home/runner/work/Kira-Android/Kira-Android/ui/src-tauri/target/aarch64-linux-android/debug/libkira_mobile.so" requires shared lib "libaaudio.so"
