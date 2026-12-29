@@ -195,7 +195,8 @@ def configure_release_signing(app_dir: pathlib.Path) -> None:
         "storePassword": values["AVAN_RELEASE_STORE_PASSWORD"],
         "storeFile": str(keystore_path.resolve()),
     }
-    # Gradle rootProject is gen/android, one level above the app module.\n    properties_path = app_dir.parent / "keystore.properties"
+    # Gradle rootProject is gen/android, one level above the app module.
+    properties_path = app_dir.parent / "keystore.properties"
     properties_path.write_text(
         "".join(f"{key}={_escape_property(value)}\n" for key, value in properties.items()),
         encoding="utf-8",
