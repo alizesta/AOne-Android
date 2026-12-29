@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apk:
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/google-key-save-ui') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'sync: AOne new-main') && !startsWith(github.event.head_commit.message, 'ci: repair Android APK pipeline')))
+    if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/google-key-save-ui') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'sync: AOne new-main') && !startsWith(github.event.head_commit.message, 'ci:'))) }}
     runs-on: ubuntu-latest
     env:
       AVAN_RELEASE_KEYSTORE_BASE64: ${{ secrets.AVAN_RELEASE_KEYSTORE_BASE64 }}
