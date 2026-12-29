@@ -24,7 +24,7 @@ jobs:
         shell: bash
         env:
           OWNER_PUBLIC_KEY_B64: |
-                        MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA/NjdgDoFfowK50mIibne
+            MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA/NjdgDoFfowK50mIibne
             P24pD2O2KKy7sIXs79SP0Lr8jV+CXw42JUfymGisetc+6mV2wFqMLw4bD8BgmNIa
             tyM39+KV0SmN5IkOYhs6bTyiLvYWEZFnUjt6CaruKECmvrBLGx63pN7oueGIEmRV
             BV/j2Anb+6j5Cwhs/8M8pMvbXa9ZDiSPhchP1pYRKYu8cptjkEI/V7pS0mzBfnds
