@@ -1,16 +1,16 @@
-# Android APK build: failure (upstream 8f56a7c, source 5085be6)
+# Android APK build: failure (upstream 8f56a7c, source 3125ed3)
 
 ```
 ---
 ok 2 - compensates when measured rows above the anchor become taller
   ---
-  duration_ms: 0.102805
+  duration_ms: 0.070196
   type: 'test'
   ...
 # Subtest: rejects missing anchors and malformed offsets
 ok 3 - rejects missing anchors and malformed offsets
   ---
-  duration_ms: 0.101993
+  duration_ms: 0.06619
   type: 'test'
   ...
 1..3
@@ -21,7 +21,7 @@ ok 3 - rejects missing anchors and malformed offsets
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 44.47332
+# duration_ms 36.630262
 
 added 37 packages in 1s
 
@@ -41,5 +41,5 @@ src/android-vision.js(5,29): error TS2339: Property 'KiraAndroid' does not exist
 src/android-vision.js(63,17): error TS2345: Argument of type '"vision.android_frame"' is not assignable to parameter of type 'BridgeCommand'.
 src/android-vision.js(65,23): error TS2339: Property 'running' does not exist on type 'unknown'.
 src/android-vision.js(111,7): error TS2339: Property 'aoneAndroidVision' does not exist on type 'Window & typeof globalThis'.
-src/platform/android-live.js(32,43): error TS2339: Property 'KiraAndroid' does not exist on type 'Window & typeof globalThis'.
+src/platform/android-live.js(109,43): error TS2339: Property 'KiraAndroid' does not exist on type 'Window & typeof globalThis'.
 ```
