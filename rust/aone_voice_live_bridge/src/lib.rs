@@ -22,7 +22,9 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 mod transport;
+mod video_queue;
 pub use transport::{probe_live_setup, set_screen_reactions, GeminiLiveTransport};
+pub use video_queue::VideoStats;
 
 const INPUT_RATE: u32 = 16_000;
 const OUTPUT_RATE: u32 = 24_000;

@@ -1,4 +1,5 @@
 use super::{LiveAudioRuntime, OUTPUT_PACKET_SAMPLES};
+use crate::video_queue::{VideoQueue, VideoStats};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -47,7 +48,6 @@ impl std::fmt::Debug for SecretString {
 
 const INPUT_PACKET_BYTES: usize = 640 * 2;
 const OUTPUT_PACKET_BYTES: usize = OUTPUT_PACKET_SAMPLES * 2;
-const MAX_VIDEO_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SERVER_MESSAGE_BYTES: usize = 8 * 1024 * 1024;
 const EVENT_CAPACITY: usize = 64;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -62,29 +62,9 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn video_mime_type(image: &[u8]) -> Option<&'static str> {
-    if image.len() < 8 || image.len() > MAX_VIDEO_BYTES {
-        return None;
-    }
-    if image.starts_with(&[0xff, 0xd8]) && image.ends_with(&[0xff, 0xd9]) {
-        Some("image/jpeg")
-    } else if image.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a])
-        && image.ends_with(&[b'I', b'E', b'N', b'D', 0xae, b'B', 0x60, 0x82])
-    {
-        Some("image/png")
-    } else {
-        None
-    }
-}
-
-struct VideoFrame {
-    mime_type: &'static str,
-    bytes: Vec<u8>,
-}
-
 struct TransportControl {
     stopped: Arc<AtomicBool>,
-    video: Mutex<Option<VideoFrame>>,
+    video: VideoQueue,
     /// Title of the window in the newest frame, told to the model with each screen check, and
     /// what earlier sessions noted about it.
     window: Mutex<(String, String)>,
@@ -110,7 +90,7 @@ impl TransportControl {
     ) -> Self {
         Self {
             stopped,
-            video: Mutex::new(None),
+            video: VideoQueue::default(),
             window: Mutex::default(),
             tool_responses: Mutex::new(VecDeque::new()),
             events: Mutex::new(VecDeque::with_capacity(EVENT_CAPACITY)),
@@ -150,14 +130,7 @@ impl TransportControl {
     }
 
     fn queue_video(&self, image: &[u8]) -> bool {
-        let Some(mime_type) = video_mime_type(image) else {
-            return false;
-        };
-        if self.stopped.load(Ordering::Acquire) {
-            return false;
-        }
-        *lock(&self.video) = Some(VideoFrame { mime_type, bytes: image.to_vec() });
-        true
+        !self.stopped.load(Ordering::Acquire) && self.video.queue(image)
     }
 
     /// Queue a `toolResponse` for the live session. `functionResponses` must be a
@@ -191,12 +164,20 @@ impl TransportControl {
         lock(&self.tool_responses).pop_front()
     }
 
-    fn take_video(&self) -> Option<VideoFrame> {
-        lock(&self.video).take()
-    }
-
-    fn clear_video(&self) {
-        lock(&self.video).take();
+    /// Records how the frames of the session that just ended were delivered.
+    fn report_video(&self, before: VideoStats, telemetry: &LiveTelemetryObserver) {
+        let after = self.video.stats();
+        if (after.written, after.replaced, after.failed) == (before.written, before.replaced, before.failed) {
+            return;
+        }
+        let status = if after.failed > before.failed { "failed" } else { "written" };
+        telemetry(video_event("video_session", status, &[
+            ("transport", after.transport),
+            ("session", after.session),
+            ("written", after.written - before.written),
+            ("replaced", after.replaced - before.replaced),
+            ("failed", after.failed - before.failed),
+        ]));
     }
 
     fn interrupt(&self) -> Result<u64, String> {
@@ -398,6 +379,11 @@ impl GeminiLiveTransport {
         self.control.queue_video(image)
     }
 
+    /// Video delivery counters; a queued frame is not yet a written one.
+    pub fn video_stats(&self) -> VideoStats {
+        self.control.video.stats()
+    }
+
     /// Why the last session ended or had to reconnect.
     pub fn last_failure(&self) -> Option<String> {
         lock(&self.control.last_failure).clone()
@@ -412,7 +398,7 @@ impl GeminiLiveTransport {
     }
 
     pub fn clear_video_frame(&self) {
-        self.control.clear_video();
+        self.control.video.clear();
     }
 
     /// Answer one or more model tool calls (`toolCall` events) in the live session.
@@ -525,6 +511,17 @@ fn next_fallback(
     lock(&control.fallbacks).pop_front()
 }
 
+fn video_event(operation: &str, status: &str, counts: &[(&str, u64)]) -> aone_core::telemetry::RuntimeEvent {
+    aone_core::telemetry::RuntimeEvent {
+        component: "voice_live".to_owned(),
+        operation: operation.to_owned(),
+        status: status.to_owned(),
+        duration_ms: None,
+        trace_id: None,
+        details: counts.iter().map(|(name, count)| ((*name).to_owned(), count.to_string())).collect(),
+    }
+}
+
 async fn run_transport(
     mut audio: LiveAudioRuntime,
     control: Arc<TransportControl>,
@@ -553,6 +550,7 @@ async fn run_transport(
             }
         }
         let had_resume_handle = resume_handle.is_some();
+        let video_before = control.video.stats();
         // A failed first handshake must be returned to the Host so it can try the next
         // credential/model. Reconnects after a session was established remain transport-owned.
         let initial_handshake = first_session.as_ref().is_some_and(Result::is_err);
@@ -586,6 +584,7 @@ async fn run_transport(
                 Err(exit) => exit,
             },
         };
+        control.report_video(video_before, &telemetry);
         if !initial_handshake && !control.stopped.load(Ordering::Acquire) {
             if let Some((key, setup)) = next_fallback(&control, &exit, reconnect_attempt) {
                 api_key = key;
@@ -913,6 +912,7 @@ async fn run_one_session(
     telemetry: &LiveTelemetryObserver,
 ) -> SessionExit {
     let (mut writer, mut reader) = socket.split();
+    control.video.connected();
     if resume_handle.is_some() {
         control.event("session_resumed", json!({}));
     } else {
@@ -998,7 +998,7 @@ async fn run_one_session(
                         return SessionExit::Reconnect("WebSocket tool response send failed or timed out".to_owned());
                     }
                 }
-                if let Some(frame) = control.take_video() {
+                if let Some(frame) = control.video.take() {
                     frame_size = frame.bytes.len();
                     if changed_at.is_none() && screen_changed(seen_size, frame_size) {
                         changed_at = Some(Instant::now());
@@ -1012,8 +1012,10 @@ async fn run_one_session(
                         }
                     });
                     if send_message(&mut writer, Message::Text(message.to_string().into())).await.is_err() {
+                        control.video.failed();
                         return SessionExit::Reconnect("WebSocket video send failed or timed out".to_owned());
                     }
+                    control.video.written();
                 }
                 let (window, notes) = lock(&control.window).clone();
                 if window != seen_window && changed_at.is_none() {
@@ -1414,421 +1416,6 @@ fn is_fatal_api_error(error: &Value) -> bool {
     (400..500).contains(&code) && code != 408 && code != 429
 }
 
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pcm_assembler_reframes_arbitrary_chunks_into_exact_40ms_packets() {
-        let mut assembler = PcmPacketAssembler::new();
-        assert!(assembler.push(&vec![1u8; 700]).expect("aligned chunk").is_empty());
-        let packets = assembler.push(&vec![2u8; 1_220]).expect("aligned chunk");
-        assert_eq!(packets.len(), 1);
-        assert_eq!(packets[0].len(), OUTPUT_PACKET_BYTES);
-        assert_eq!(&packets[0][..700], &vec![1; 700]);
-        assert_eq!(&packets[0][700..], &vec![2; 1_220]);
-        assert!(assembler.flush_padded().is_none());
-    }
-
-    #[test]
-    fn pcm_assembler_pads_only_the_final_partial_packet_and_can_clear_on_interrupt() {
-        let mut assembler = PcmPacketAssembler::new();
-        assembler.push(&[1, 2, 3, 4]).expect("aligned PCM");
-        let final_packet = assembler.flush_padded().expect("partial packet should flush");
-        assert_eq!(final_packet.len(), OUTPUT_PACKET_BYTES);
-        assert_eq!(&final_packet[..4], &[1, 2, 3, 4]);
-        assert!(final_packet[4..].iter().all(|sample| *sample == 0));
-
-        assembler.push(&[5, 6]).expect("aligned PCM");
-        assembler.clear();
-        assert!(assembler.flush_padded().is_none());
-        assert!(assembler.push(&[1]).is_err());
-    }
-
-    #[test]
-    fn secret_string_debug_never_discloses_credential_material() {
-        let secret = SecretString::new("canary-gemini-live-key".to_owned());
-        assert_eq!(format!("{secret:?}"), "SecretString([REDACTED])");
-        assert!(!format!("{secret:?}").contains("canary-gemini-live-key"));
-    }
-
-    #[test]
-    fn websocket_url_encodes_api_key_as_a_query_value() {
-        let endpoint = build_live_url("a+b/c?d&x");
-        let url = url::Url::parse(endpoint.as_str()).expect("URL should parse");
-        let value = url.query_pairs()
-            .find(|(key, _)| key == "key")
-            .map(|(_, value)| value.into_owned());
-        assert_eq!(value.as_deref(), Some("a+b/c?d&x"));
-    }
-
-    #[test]
-    fn setup_always_enables_resumption_and_uses_only_the_latest_handle() {
-        let base = json!({"setup": {"model": "models/test", "sessionResumption": {"transparent": false, "handle": "stale"}}});
-        let resumed = setup_with_resumption(&base, Some("fresh")).expect("setup should be valid");
-        assert_eq!(resumed["setup"]["sessionResumption"]["handle"], "fresh");
-        assert_eq!(resumed["setup"]["sessionResumption"]["transparent"], false);
-        assert_eq!(resumed["setup"]["contextWindowCompression"]["slidingWindow"], json!({}));
-
-        let fresh = setup_with_resumption(&base, None).expect("setup should be valid");
-        assert!(fresh["setup"]["sessionResumption"].get("handle").is_none());
-        let configured = json!({"setup": {"contextWindowCompression": {"triggerTokens": 8000}}});
-        let preserved = setup_with_resumption(&configured, None).expect("setup should be valid");
-        assert_eq!(preserved["setup"]["contextWindowCompression"]["triggerTokens"], 8000);
-    }
-
-    #[test]
-    fn go_away_duration_is_parsed_and_bounded_by_supervisor() {
-        assert_eq!(parse_duration_ms("60s"), 60_000);
-        assert_eq!(parse_duration_ms("0.5s"), 500);
-        assert_eq!(parse_duration_ms("invalid"), 250);
-    }
-
-    #[test]
-    fn api_error_text_redacts_raw_and_url_encoded_credentials() {
-        let key = "a+b/c?d&x";
-        let raw = json!({"code": 400, "status": "INVALID_ARGUMENT", "message": format!("bad key {key}")});
-        let rendered = safe_api_error(&raw, key);
-        assert!(!rendered.contains(key));
-        assert!(rendered.contains("[REDACTED]"));
-
-        let encoded = url::form_urlencoded::byte_serialize(key.as_bytes()).collect::<String>();
-        let encoded_error = json!({"code": 400, "status": "INVALID_ARGUMENT", "message": format!("bad key {encoded}")});
-        let rendered = safe_api_error(&encoded_error, key);
-        assert!(!rendered.contains(&encoded));
-        assert!(rendered.contains("[REDACTED]"));
-    }
-
-    #[test]
-    fn interrupted_turn_discards_only_the_partial_assistant_transcript() {
-        let mut transcripts = TurnTranscripts::default();
-        transcripts.push_input("سلام کاربر", Some("fa-IR"));
-        transcripts.push_output("جواب نیمه", Some("fa-IR"));
-        transcripts.push_output(" اول", None);
-
-        // Barge-in: the partial assistant answer is dropped, the user's input survives.
-        transcripts.clear_output();
-        assert!(transcripts.take_output().is_none());
-
-        transcripts.push_output("پاسخ کامل جدید", Some("en-US"));
-        transcripts.push_input(" ادامه", None);
-        assert_eq!(
-            transcripts.take_output(),
-            Some(("پاسخ کامل جدید".to_owned(), "en-US".to_owned())),
-        );
-        assert_eq!(
-            transcripts.take_input(),
-            Some(("سلام کاربر ادامه".to_owned(), "fa-IR".to_owned())),
-        );
-
-        // A second interruption with no new output cannot leak language or text either.
-        transcripts.push_output("old", Some("de-DE"));
-        transcripts.clear_output();
-        transcripts.push_output("fresh", None);
-        assert_eq!(
-            transcripts.take_output(),
-            Some(("fresh".to_owned(), String::new())),
-        );
-    }
-
-    #[test]
-    fn transcript_payload_accepts_nested_and_top_level_api_shapes() {
-        let nested = json!({
-            "serverContent": {
-                "inputTranscription": {"text": "hello"},
-                "outputTranscription": {"text": "world"}
-            }
-        });
-        let content = nested.get("serverContent");
-        assert_eq!(
-            transcription_payload(content, &nested, "inputTranscription")
-                .and_then(|value| value.get("text")).and_then(Value::as_str),
-            Some("hello"),
-        );
-
-        let top_level = json!({
-            "inputTranscription": {"text": "in"},
-            "outputTranscription": {"text": "out"}
-        });
-        assert_eq!(
-            transcription_payload(None, &top_level, "outputTranscription")
-                .and_then(|value| value.get("text")).and_then(Value::as_str),
-            Some("out"),
-        );
-    }
-
-    #[test]
-    fn authentication_and_bad_setup_errors_are_not_retried() {
-        assert!(is_fatal_api_error(&json!({"code": 401, "status": "UNAUTHENTICATED"})));
-        assert!(is_fatal_api_error(&json!({"code": 400, "status": "INVALID_ARGUMENT"})));
-        assert!(!is_fatal_api_error(&json!({"code": 429, "status": "RESOURCE_EXHAUSTED"})));
-        assert!(!is_fatal_api_error(&json!({"code": 503, "status": "UNAVAILABLE"})));
-    }
-}
-
-
-#[cfg(test)]
-mod video_frame_validation_tests {
-    use super::{video_mime_type, MAX_VIDEO_BYTES};
-
-    #[test]
-    fn validates_jpeg_and_native_png_frames_and_returns_the_exact_mime_type() {
-        let mut jpeg = vec![0xff, 0xd8, 1, 2, 3, 4, 0xff, 0xd9];
-        assert_eq!(video_mime_type(&jpeg), Some("image/jpeg"));
-
-        let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
-        png.extend_from_slice(&[b'I', b'E', b'N', b'D', 0xae, b'B', 0x60, 0x82]);
-        assert_eq!(video_mime_type(&png), Some("image/png"));
-
-        jpeg.pop();
-        assert_eq!(video_mime_type(&jpeg), None);
-        png.pop();
-        assert_eq!(video_mime_type(&png), None);
-    }
-
-    #[test]
-    fn rejects_empty_unknown_and_oversized_video_payloads() {
-        assert_eq!(video_mime_type(&[]), None);
-        assert_eq!(video_mime_type(b"not-an-image"), None);
-        let mut oversized = vec![0u8; MAX_VIDEO_BYTES + 1];
-        oversized[..2].copy_from_slice(&[0xff, 0xd8]);
-        let len = oversized.len();
-        oversized[len - 2..].copy_from_slice(&[0xff, 0xd9]);
-        assert_eq!(video_mime_type(&oversized), None);
-    }
-}
-
-#[cfg(test)]
-mod backlog_guard_tests {
-    use super::*;
-    use std::pin::Pin;
-    use std::task::{Context, Poll};
-
-    struct Stalled;
-    impl futures_util::Sink<Message> for Stalled {
-        type Error = String;
-        fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), String>> {
-            Poll::Pending
-        }
-        fn start_send(self: Pin<&mut Self>, _: Message) -> Result<(), String> {
-            Ok(())
-        }
-        fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), String>> {
-            Poll::Pending
-        }
-        fn poll_close(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), String>> {
-            Poll::Pending
-        }
-    }
-
-    #[test]
-    fn video_backlog_keeps_only_the_latest_frame() {
-        let audio = super::super::Shared::new(Arc::new(AtomicU64::new(0)));
-        let control = TransportControl::new(
-            Arc::new(audio), Arc::new(AtomicBool::new(false)), Instant::now(),
-        );
-        assert!(control.queue_video(&[0xff, 0xd8, 1, 2, 3, 4, 0xff, 0xd9]));
-        assert!(control.queue_video(&[0xff, 0xd8, 9, 2, 3, 4, 0xff, 0xd9]));
-        assert_eq!(control.take_video().map(|f| f.bytes[2]), Some(9));
-        assert!(control.take_video().is_none());
-    }
-
-    #[test]
-    fn missing_audio_at_start_does_not_end_the_session() {
-        let silent = json!({"type": "audio_unavailable", "message": "audio device failure: Access is denied."});
-        assert!(!is_fatal_audio_event(&silent.to_string()));
-        assert!(is_fatal_audio_event(&json!({"type": "error", "message": "device lost"}).to_string()));
-    }
-
-    #[test]
-    fn startup_and_active_transport_share_the_same_cancellation_token() {
-        let stopped = Arc::new(AtomicBool::new(false));
-        let shared = Arc::new(super::super::Shared::new(Arc::new(AtomicU64::new(0))));
-        let control = TransportControl::new(shared, Arc::clone(&stopped), Instant::now());
-
-        control.stopped.store(true, Ordering::Release);
-
-        assert!(stopped.load(Ordering::Acquire));
-        assert!(Arc::ptr_eq(&control.stopped, &stopped));
-    }
-
-    #[tokio::test]
-    async fn warm_session_expires_when_audio_activation_is_idle() {
-        let (_sender, receiver) = tokio::sync::oneshot::channel::<()>();
-        let stopped = AtomicBool::new(false);
-        assert!(wait_for_activation(receiver, Duration::from_millis(5), &stopped).await.is_none());
-    }
-
-    #[tokio::test]
-    async fn consent_revocation_wakes_the_pending_live_startup() {
-        let stopped = Arc::new(AtomicBool::new(false));
-        let shared = Arc::new(super::super::Shared::new(Arc::new(AtomicU64::new(0))));
-        let control = TransportControl::new(
-            shared, Arc::clone(&stopped), Instant::now(),
-        );
-        let revoke = Arc::clone(&stopped);
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-            revoke.store(true, Ordering::Release);
-        });
-
-        tokio::time::timeout(Duration::from_secs(1), wait_for_stopped(&control.stopped))
-            .await
-            .expect("consent revocation should wake startup");
-        assert!(stopped.load(Ordering::Acquire));
-    }
-
-    #[tokio::test]
-    async fn stalled_upload_fails_instead_of_waiting() {
-        let sent = send_message(&mut Stalled, Message::Text("x".into())).await;
-        assert_eq!(sent, Err("WebSocket send timed out".to_owned()));
-    }
-
-    #[test]
-    fn tool_responses_are_validated_bounded_and_wrapped_for_the_live_protocol() {
-        let control = TransportControl::new(
-            Arc::new(super::super::Shared::new(Arc::new(AtomicU64::new(0)))),
-            Arc::new(AtomicBool::new(false)),
-            Instant::now(),
-        );
-        assert!(!control.queue_tool_response("not json"));
-        assert!(!control.queue_tool_response("[]"));
-        assert!(!control.queue_tool_response(r#"[{"id":"","name":"a","response":{}}]"#));
-        assert!(!control.queue_tool_response(r#"[{"id":"1","name":"a","response":"text"}]"#));
-        assert!(control.queue_tool_response(r#"[{"id":"1","name":"desktop_screen","response":{"output":"ok"}}]"#));
-        let sent = control.take_tool_response().expect("queued");
-        assert_eq!(sent["toolResponse"]["functionResponses"][0]["id"], "1");
-        assert!(control.take_tool_response().is_none());
-        control.stopped.store(true, Ordering::Release);
-        assert!(!control.queue_tool_response(r#"[{"id":"1","name":"a","response":{}}]"#));
-    }
-}
-
-#[cfg(test)]
-mod close_detail_tests {
-    use super::close_detail;
-
-    #[test]
-    fn keeps_code_and_reason_without_the_api_key() {
-        let detail = close_detail(Some((1008, "bad key SECRET\nmore".to_owned())), "SECRET");
-        assert_eq!(detail, " (code 1008: bad key [redacted] more)");
-        assert_eq!(close_detail(Some((1011, String::new())), "SECRET"), " (code 1011)");
-        assert_eq!(close_detail(None, "SECRET"), " (no close code)");
-    }
-}
-
-#[cfg(test)]
-mod startup_budget_tests {
-    use super::*;
-
-    #[test]
-    fn startup_deadline_caps_each_phase_and_does_not_change_reconnect_policy() {
-        let now = Instant::now();
-        let deadline = now + Duration::from_secs(40);
-        assert_eq!(
-            bounded_phase_timeout(now, Some(deadline), CONNECT_TIMEOUT),
-            Some(CONNECT_TIMEOUT),
-        );
-        assert_eq!(
-            bounded_phase_timeout(deadline - Duration::from_secs(3), Some(deadline), SETUP_TIMEOUT),
-            Some(Duration::from_secs(3)),
-        );
-        assert_eq!(bounded_phase_timeout(deadline, Some(deadline), CONNECT_TIMEOUT), None);
-        assert_eq!(bounded_phase_timeout(now, None, SETUP_TIMEOUT), Some(SETUP_TIMEOUT));
-    }
-
-    #[test]
-    fn binary_json_frames_are_read_as_text() {
-        let frame = Message::Binary(br#"{"setupComplete":{}}"#.to_vec().into());
-        assert!(matches!(super::text_frame(frame), Message::Text(t) if t.as_str().contains("setupComplete")));
-        assert!(matches!(super::text_frame(Message::Binary(vec![0xff].into())), Message::Binary(_)));
-    }
-
-    /// The whole handshake against a local server that answers like Google does: binary JSON.
-    #[tokio::test]
-    async fn setup_completes_when_the_server_answers_in_binary_frames() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let url = format!("ws://{}", listener.local_addr().expect("addr"));
-        let server = tokio::spawn(async move {
-            let (tcp, _) = listener.accept().await.expect("accept");
-            let mut socket = tokio_tungstenite::accept_async(tcp).await.expect("upgrade");
-            let setup = socket.next().await.expect("setup").expect("frame");
-            socket.send(Message::Binary(br#"{"setupComplete":{}}"#.to_vec().into())).await.expect("reply");
-            setup.into_text().expect("text").to_string()
-        });
-        let connected = connect_live_endpoint(
-            SecretString::new(url), &AtomicBool::new(false), "key",
-            &json!({"setup": {"model": "models/m"}}), &mut None, None,
-        ).await;
-        assert!(connected.is_ok());
-        assert!(server.await.expect("server").contains("models/m"));
-    }
-}
-
-#[cfg(test)]
-mod proactive_tests {
-    use super::{clean_line, may_react, react_prompt, screen_changed};
-    use std::time::Duration;
-
-    #[test]
-    fn notes_are_added_only_for_a_known_window_and_stay_quoted() {
-        assert!(react_prompt("", "stuck").ends_with("Otherwise stay silent."));
-        let prompt = react_prompt("Elden Ring", &clean_line("stuck at \"Margit\"\nsince Friday", 600));
-        assert!(prompt.contains("earlier sessions of this game"));
-        assert!(prompt.contains("stuck at  Margit  since Friday"), "{prompt}");
-        assert!(!react_prompt("Elden Ring", "").contains("earlier sessions"));
-    }
-
-    #[test]
-    fn reacts_to_a_settled_change_when_nobody_is_talking() {
-        let (long, short) = (Duration::from_secs(20), Duration::from_secs(1));
-        assert!(screen_changed(0, 100) && screen_changed(100_000, 90_000));
-        assert!(!screen_changed(100_000, 101_000));
-        assert!(may_react(long, Some(long), false));
-        assert!(!may_react(short, Some(long), false));
-        assert!(!may_react(long, Some(short), false));
-        assert!(!may_react(long, None, false));
-        assert!(!may_react(long, Some(long), true));
-    }
-}
-
-#[cfg(test)]
-mod quota_tests {
-    use super::is_quota_error;
-
-    #[test]
-    fn quota_failures_are_recognised() {
-        assert!(is_quota_error("Gemini WebSocket handshake returned HTTP 429"));
-        assert!(is_quota_error("close frame (1011: You exceeded your current quota)"));
-        assert!(!is_quota_error("WebSocket receive failed"));
-    }
-
-    #[test]
-    fn a_fresh_session_gets_the_newest_turns() {
-        let mut history = std::collections::VecDeque::new();
-        for index in 0..20 {
-            super::remember_turn(&mut history, "user", &format!("{index} {}", "x".repeat(1_000)));
-        }
-        assert!(history.len() < 20 && history.back().unwrap().starts_with("user: 19 "));
-        let base = serde_json::json!({"setup":{"systemInstruction":{"parts":[{"text":"hi"}]}}});
-        let setup = super::setup_with_history(&base, &history);
-        assert!(setup["setup"]["systemInstruction"]["parts"][1]["text"].as_str().unwrap().contains("user: 19 "));
-    }
-}
-
-#[cfg(test)]
-mod grounding_tests {
-    use super::*;
-
-    #[test]
-    fn only_web_links_become_sources() {
-        let content = json!({"groundingMetadata": {"groundingChunks": [
-            {"web": {"uri": "https://a.example", "title": "A"}},
-            {"web": {"uri": "file:///c:/x"}},
-            {"retrievedContext": {}}
-        ]}});
-        assert_eq!(grounding_sources(Some(&content)), vec![json!({"title": "A", "url": "https://a.example"})]);
-        assert!(grounding_sources(None).is_empty());
-    }
-}
+#[path = "transport_tests.rs"]
+mod tests;
