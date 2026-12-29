@@ -125,8 +125,26 @@ gradle_source = version_pattern.sub(
     gradle_source,
     count=1,
 )
+# The native library was stored uncompressed and was 29 of the APK's 33 MB.
+gradle_source, count = re.subn(
+    r"(?m)^android[ \t]*\{[ \t]*$",
+    lambda match: match.group(0) + "\n    packaging { jniLibs { useLegacyPackaging = true } }",
+    gradle_source,
+    count=1,
+)
+if count != 1:
+    raise RuntimeError("Android Gradle app module has no android block")
 gradle_path.write_text(gradle_source, encoding="utf-8")
 print(f"[Android] Generated Gradle versionCode={version_code}")
+
+# Smaller native code for the phone. Cargo starts after this script, so it reads the profile.
+cargo_path = here.parent / "ui/src-tauri/Cargo.toml"
+cargo = cargo_path.read_text(encoding="utf-8")
+if "[profile.release]" not in cargo:
+    cargo_path.write_text(
+        cargo + '\n[profile.release]\nopt-level = "s"\nlto = true\ncodegen-units = 1\nstrip = true\n',
+        encoding="utf-8",
+    )
 
 from signing import configure_release_signing
 try:
