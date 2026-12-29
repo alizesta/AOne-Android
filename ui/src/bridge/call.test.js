@@ -136,3 +136,26 @@ test("fallback request IDs stay unique when clock and random entropy repeat", as
   assert.ok(requestIds.every(id => /^ui-[^-]+-[^-]+-[a-z0-9]+$/.test(id)));
   assert.ok(requestIds.every(id => id.endsWith("-i")), "Math.random fallback should be used when Web Crypto is absent");
 });
+
+test("preserves native Android invoke rejection details for startup diagnosis", async () => {
+  await withTauri({ core: { invoke: async () => {
+    throw "Android did not provide the Java VM.";
+  } } }, async () => {
+    await assert.rejects(call("providers.list_google_keys", {}), error => {
+      assert.equal(error.code, "bridge_invoke_failed");
+      assert.equal(error.message, "Android did not provide the Java VM.");
+      assert.equal(error.recoverable, true);
+      return true;
+    });
+  });
+});
+
+test("uses a safe fallback when native invoke rejects without a readable message", async () => {
+  await withTauri({ core: { invoke: async () => { throw null; } } }, async () => {
+    await assert.rejects(call("providers.list_google_keys", {}), error => {
+      assert.equal(error.code, "bridge_invoke_failed");
+      assert.match(error.message, /native invoke failed without a diagnostic/);
+      return true;
+    });
+  });
+});
