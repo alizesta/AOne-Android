@@ -169,17 +169,28 @@ body .aone-titlebar {
   }
 }
 
-/* Settings navigation: compact, equal-size tabs grouped inside one frame. */
-html .aone-app .aone-settings > .aone-glass-tabs {
+/* Settings tabs and the Memory/Voice shortcuts share one compact navigation frame. */
+html .aone-app .aone-settings__navigation-frame {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .25rem;
   width: 8.5rem;
   padding: .35rem;
-  gap: .25rem;
   border: 1px solid var(--aone-border, rgba(152,129,71,.35));
   border-radius: .8rem;
   background: color-mix(in srgb, var(--aone-surface, #111) 82%, transparent);
 }
-html .aone-app .aone-settings > .aone-glass-tabs button {
+html .aone-app .aone-settings__navigation-frame > .aone-glass-tabs {
+  width: 100%;
+  padding: 0;
+  gap: .25rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html .aone-app .aone-settings__navigation-frame button {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -198,13 +209,40 @@ html .aone-app .aone-settings > .aone-glass-tabs button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+html .aone-app .aone-settings-memory {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  margin: 0;
+}
+html .aone-app .aone-settings-memory button {
+  gap: .4rem;
+  border: 1px solid var(--aone-border, rgba(152,129,71,.25));
+  color: inherit;
+  background: color-mix(in srgb, var(--aone-surface, #111) 70%, transparent);
+  cursor: pointer;
+}
 @media (max-width: 860px) {
-  html .aone-app .aone-settings > .aone-glass-tabs {
+  html .aone-app .aone-settings__navigation-frame {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    width: 100%;
+    gap: .3rem;
+    padding: .35rem;
+  }
+  html .aone-app .aone-settings__navigation-frame > .aone-glass-tabs {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 2.2rem;
+    grid-column: 1 / -1;
     width: 100%;
-    padding: .35rem;
     gap: .3rem;
+  }
+  html .aone-app .aone-settings-memory {
+    display: contents;
+  }
+  html .aone-app .aone-settings-memory button {
+    width: 100% !important;
   }
 }
