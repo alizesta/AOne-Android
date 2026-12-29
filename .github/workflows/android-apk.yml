@@ -83,7 +83,7 @@ jobs:
               echo "ANDROID_DEBUG_CERT_SHA256 Actions variable is required when the signing secret is configured." >&2
               exit 1
             fi
-            expected="18B61065E01788D911B9339C2DE6FD63C34A7307D471F509624EBA66C261AC93"
+            expected="9C01E1ACCD44771FDBD7A0AAE67D9D809DF297BDCDF1D8FE0AAA3B0568FCFF38"
           fi
           echo "Signing certificate SHA-256: $actual"
           if [ "$actual" != "$expected" ]; then
@@ -114,6 +114,11 @@ jobs:
             # The CLI must match the crate's Tauri 2.8: newer templates use AGP 9, which its plugins reject.
             npm install --no-save --no-audit --no-fund @tauri-apps/cli@2.8.4
             npx tauri android init --ci
+            if (cd src-tauri/gen/android && ./gradlew :app:signingReport --no-daemon); then
+              echo "Gradle signing report completed." 
+            else
+              echo "Gradle signing report failed; continuing to the APK build for diagnostics." >&2
+            fi
             npx tauri icon "$(ls ../assets/*_icon.png | head -1)"
             npx tauri android build --apk --debug --target aarch64
           } 2>&1 | tee /tmp/build.log
@@ -122,6 +127,7 @@ jobs:
         if: success() && steps.sync.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          KEYSTORE_CERTIFICATE: ${{ steps.signing.outputs.certificate }}
         run: |
           set -euo pipefail
           apk=$(find ui/src-tauri/gen/android -name '*.apk' -print -quit)
@@ -146,6 +152,10 @@ jobs:
           fi
           if [ -z "$cert" ]; then
             echo "New APK signing certificate could not be verified." >&2
+            exit 1
+          fi
+          if [ "$cert" != "$KEYSTORE_CERTIFICATE" ]; then
+            echo "Gradle did not sign the APK with the pinned keystore: keystore=$KEYSTORE_CERTIFICATE apk=$cert" >&2
             exit 1
           fi
           previous_body=$(gh release view android-latest --json body -q .body 2>/dev/null || true)
@@ -220,9 +230,13 @@ jobs:
             echo "# Android APK build: ${{ steps.build.outcome }} (upstream $(cut -c1-7 UPSTREAM), source ${GITHUB_SHA::7})"
             echo
             echo '```'
-            grep -E -A8 '^(error|npm error)|FAILURE:|What went wrong|^ *Error ' /tmp/build.log | head -150
-            echo '---'
-            tail -n 40 /tmp/build.log
+            if [ -f /tmp/build.log ]; then
+              grep -E -A8 '^(error|npm error)|FAILURE:|What went wrong|^ *Error ' /tmp/build.log | head -150 || true
+              echo '---'
+              tail -n 40 /tmp/build.log
+            else
+              echo "Build did not start because fixed signing-key verification failed."
+            fi
             echo '```'
           } > android/BUILD.md
           git add -f android/BUILD.md
