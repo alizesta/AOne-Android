@@ -23,18 +23,10 @@ export function installThemePicker(doc = document) {
     select.replaceChildren(...MODES.map(([id, faName, en]) => new Option(fa ? faName : en, id)));
     select.value = chosen;
   };
-  // Sidebar button: one click flips between light and dark.
   const view = doc.defaultView;
   const system = view?.matchMedia?.("(prefers-color-scheme: dark)");
   const isDark = () => chosen === "dark" || (chosen === "auto" && Boolean(system?.matches));
-  const toggle = doc.createElement("button");
-  toggle.type = "button";
-  toggle.className = "aone-theme-toggle";
-  const icon = doc.createElement("span");
-  icon.className = "aone-icon";
-  icon.setAttribute("aria-hidden", "true");
-  toggle.append(icon);
-  // The portrait follows the theme.
+  // Keep the sidebar portrait in sync with the selected/system theme.
   const paintPortrait = () => {
     const image = /** @type {HTMLImageElement | null} */ (doc.querySelector(".aone-identity-portrait"));
     const wanted = `/avatars/aone-${isDark() ? "dark" : "light"}.jpg`;
@@ -42,32 +34,17 @@ export function installThemePicker(doc = document) {
     image.dataset.wanted = wanted;
     image.src = wanted;
   };
-  const paintToggle = () => {
-    paintPortrait();
-    const fa = doc.documentElement.lang === "fa";
-    const glyph = isDark() ? "\u2600" : "\u263E";
-    const label = isDark() ? (fa ? "حالت روشن" : "Light mode") : (fa ? "حالت تاریک" : "Dark mode");
-    // Write only on change: the observer below also sees these edits.
-    if (icon.textContent !== glyph) icon.textContent = glyph;
-    toggle.setAttribute("aria-label", label);
-    toggle.setAttribute("title", label);
-  };
   const choose = (mode) => {
     chosen = mode;
     try { localStorage.setItem(KEY, chosen); } catch { /* lasts until the app closes */ }
     apply();
     select.value = chosen;
-    paintToggle();
+    paintPortrait();
   };
-  toggle.addEventListener("click", () => choose(isDark() ? "light" : "dark"));
-  system?.addEventListener?.("change", paintToggle);
+  system?.addEventListener?.("change", paintPortrait);
   select.addEventListener("change", () => choose(select.value));
   const attach = () => {
-    const side = doc.querySelector(".aone-side");
-    if (side) {
-      if (!side.contains(toggle)) side.append(toggle);
-      paintToggle();
-    }
+    paintPortrait();
     const panel = [...doc.querySelectorAll(".aone-settings__panel")].find((node) =>
       ["Appearance", "ظاهر"].includes(node.querySelector("h2")?.textContent));
     if (!panel) { row.remove(); return; }
@@ -77,7 +54,7 @@ export function installThemePicker(doc = document) {
   };
   new MutationObserver(attach).observe(doc.body, { childList: true, subtree: true, characterData: true });
   doc.defaultView?.addEventListener("storage", (event) => {
-    if (event.key === KEY && event.newValue) { chosen = event.newValue; apply(); paint(); paintToggle(); }
+    if (event.key === KEY && event.newValue) { chosen = event.newValue; apply(); paint(); paintPortrait(); }
   });
   apply();
   attach();
