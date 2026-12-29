@@ -92,3 +92,72 @@
 @media(prefers-reduced-motion:reduce){
   .aone-settings-sidenav button{transition:none}
 }
+
+
+/* Android renders SettingsSidebar inline, outside the desktop side-rail.
+   Give the inline navigation its own compact tile layout and explicit icon sizing. */
+.aone-app .aone-settings-sidenav.is-inline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0;
+  overflow: visible;
+}
+.aone-app .aone-settings-sidenav.is-inline button {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 76px !important;
+  height: auto !important;
+  padding: 8px 4px !important;
+  border: 1px solid var(--aone-border, rgba(194,46,83,.22));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--aone-surface, #0b0b0b) 70%, transparent);
+  color: var(--aone-text-muted, #af999f);
+  font-family: inherit;
+  font-size: .75rem !important;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.aone-app .aone-settings-sidenav.is-inline button span {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+  text-align: center;
+}
+.aone-app .aone-settings-sidenav.is-inline .aone-settings-sidenav__icon {
+  display: block;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  max-width: 26px;
+  max-height: 26px;
+}
+.aone-app .aone-settings-sidenav.is-inline button[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--aone-accent, #c22e53) 55%, transparent);
+  background: color-mix(in srgb, var(--aone-accent, #c22e53) 18%, var(--aone-surface, #0b0b0b));
+  color: var(--aone-text, #e5dedf);
+}
+
+/* The inline SettingsSidebar is the sole group navigator on Android and desktop.
+   Match the mobile.css selector specificity so its later tab rule cannot re-enable GlassTabs. */
+html .aone-app .aone-settings > .aone-glass-tabs {
+  display: none !important;
+}
