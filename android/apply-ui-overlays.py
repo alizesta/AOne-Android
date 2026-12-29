@@ -98,7 +98,14 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
+def upstream_has_navigation(root: Path) -> bool:
+    """Upstream now ships Memory and Voice tabs itself, so no overlay is needed."""
+    return (root / "ui/src/SettingsSidebar.jsx").exists()
+
+
 def transform(root: Path) -> None:
+    if upstream_has_navigation(root):
+        return
     app_path = root / "ui/src/App.jsx"
     app = app_path.read_text(encoding="utf-8")
     app = replace_once(
@@ -173,6 +180,8 @@ def transform(root: Path) -> None:
 
 
 def check(root: Path) -> None:
+    if upstream_has_navigation(root):
+        return
     required = {
         "ui/src/App.jsx": ['<SettingsPage lang={locale} navigationActions={<div className="aone-settings-memory">', '</div>} /></div></Suspense> :'],
         "ui/src/pages/SettingsPage.jsx": ['navigationActions = null', 'navigationActions={navigationActions}'],
