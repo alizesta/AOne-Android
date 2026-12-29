@@ -103,6 +103,36 @@ function installChatSwipe() {
   }, { passive: true });
 }
 
+// The section tabs sit inside a frame that the drill-down script does not match, so open the section here.
+function installSettingsRows() {
+  document.addEventListener("click", event => {
+    const target = /** @type {Element} */ (event.target);
+    if (!event.isTrusted || !target.closest?.(".aone-settings__navigation-frame .aone-glass-tabs button")) return;
+    window.setTimeout(() => {
+      const root = document.documentElement;
+      if (root.classList.contains("aone-settings-detail")) return;
+      root.classList.add("aone-settings-detail");
+      window.history.pushState({ aone: "section" }, "");
+    }, 0);
+  }, true);
+}
+
+// Memory and Voice open from Settings, so they get the same way back.
+function installPageBack() {
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "aone-android-page-back";
+  back.addEventListener("click", () => window.history.back());
+  const sync = () => {
+    const page = document.querySelector(".aone-memories-page, .aone-voice-page");
+    if (!page || page.contains(back)) return;
+    back.textContent = document.documentElement.lang === "fa" ? "\u2039 \u062a\u0646\u0638\u06cc\u0645\u0627\u062a" : "\u2039 Settings";
+    page.prepend(back);
+  };
+  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
+  sync();
+}
+
 // Android only: tells the native shell when Live is on and what was answered, for the background
 // service and the floating island. Does nothing where window.KiraAndroid is absent.
 export function installAndroidLive() {
@@ -113,6 +143,8 @@ export function installAndroidLive() {
   installThemeIcon();
   installPlusMenu();
   installChatSwipe();
+  installSettingsRows();
+  installPageBack();
   const native = () => /** @type {any} */ (window).KiraAndroid;
   let live = false;
   listenLiveReplies(text => native()?.reply(String(text)));
