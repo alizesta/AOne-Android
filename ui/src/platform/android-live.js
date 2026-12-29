@@ -103,17 +103,26 @@ function installChatSwipe() {
   }, { passive: true });
 }
 
-// The section tabs sit inside a frame that the drill-down script does not match, so open the section here.
+// The Settings tab in the bottom bar.
+const settingsTab = () => /** @type {HTMLButtonElement | undefined} */ (
+  document.querySelectorAll(".aone-side > button:not(.aone-theme-toggle, .aone-mobile-chats)")[2]);
+const SUB_PAGE = ".aone-android-section .aone-memories-page, .aone-android-section .aone-voice-page";
+
+// The Android settings menu is a list above the page; a tap shows that section on its own.
 function installSettingsRows() {
+  const root = document.documentElement;
+  const open = "aone-settings-detail";
+  window.addEventListener("popstate", () => {
+    root.classList.remove(open);
+    if (document.querySelector(SUB_PAGE)) settingsTab()?.click();
+  });
   document.addEventListener("click", event => {
     const target = /** @type {Element} */ (event.target);
-    if (!event.isTrusted || !target.closest?.(".aone-settings__navigation-frame .aone-glass-tabs button")) return;
-    window.setTimeout(() => {
-      const root = document.documentElement;
-      if (root.classList.contains("aone-settings-detail")) return;
-      root.classList.add("aone-settings-detail");
-      window.history.pushState({ aone: "section" }, "");
-    }, 0);
+    if (target.closest?.(".aone-side > button")) { root.classList.remove(open); return; }
+    if (!event.isTrusted || !target.closest?.(".aone-android-section > .aone-settings-sidenav button")) return;
+    if (root.classList.contains(open)) return;
+    root.classList.add(open);
+    window.history.pushState({ aone: "section" }, "");
   }, true);
 }
 
@@ -122,7 +131,7 @@ function installPageBack() {
   const back = document.createElement("button");
   back.type = "button";
   back.className = "aone-android-page-back";
-  back.addEventListener("click", () => window.history.back());
+  back.addEventListener("click", () => settingsTab()?.click());
   const sync = () => {
     const page = document.querySelector(".aone-memories-page, .aone-voice-page");
     if (!page || page.contains(back)) return;
