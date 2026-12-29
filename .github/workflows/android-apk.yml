@@ -15,6 +15,9 @@ jobs:
   apk:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    env:
+      ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+      ANDROID_DEBUG_CERT_SHA256: ${{ vars.ANDROID_DEBUG_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,13 +53,44 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      # The same debug signing key on every build, so a new APK installs over the old one.
-      - name: Restore signing key
-        if: steps.sync.outputs.skip != 'true'
+      # Prefer an owner-managed Actions secret. The pinned cache is a fail-closed fallback.
+      - name: Restore fixed signing key from cache
+        if: steps.sync.outputs.skip != 'true' && env.ANDROID_DEBUG_KEYSTORE_BASE64 == ''
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: android-debug-keystore-v1
+          fail-on-cache-miss: true
+      - name: Install fixed signing key from Actions secret
+        if: steps.sync.outputs.skip != 'true' && env.ANDROID_DEBUG_KEYSTORE_BASE64 != ''
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.android
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
+      - name: Verify fixed signing key
+        id: signing
+        if: steps.sync.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          key="$HOME/.android/debug.keystore"
+          test -s "$key" || { echo "Fixed Android signing keystore is missing; refusing to generate a replacement." >&2; exit 1; }
+          actual="$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | awk '{print toupper($1)}')"
+          if [ -n "$ANDROID_DEBUG_CERT_SHA256" ]; then
+            expected="$(printf '%s' "$ANDROID_DEBUG_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          else
+            if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+              echo "ANDROID_DEBUG_CERT_SHA256 Actions variable is required when the signing secret is configured." >&2
+              exit 1
+            fi
+            expected="18B61065E01788D911B9339C2DE6FD63C34A7307D471F509624EBA66C261AC93"
+          fi
+          echo "Signing certificate SHA-256: $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "Fixed signing key mismatch: expected=$expected actual=$actual" >&2
+            exit 1
+          fi
+          echo "certificate=$actual" >> "$GITHUB_OUTPUT"
       - name: Build
         id: build
         if: steps.sync.outputs.skip != 'true'
@@ -65,8 +99,7 @@ jobs:
         run: |
           set -o pipefail
           {
-            mkdir -p ~/.android
-            [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            test -s ~/.android/debug.keystore
             rustup target add aarch64-linux-android
             export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
             python3 -m py_compile android/prepare.py android/native.py
@@ -84,12 +117,6 @@ jobs:
             npx tauri icon "$(ls ../assets/*_icon.png | head -1)"
             npx tauri android build --apk --debug --target aarch64
           } 2>&1 | tee /tmp/build.log
-      - name: Persist signing key
-        if: always() && steps.sync.outputs.skip != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
       - name: Verify upgrade-safe APK metadata
         id: verify
         if: success() && steps.sync.outputs.skip != 'true'
