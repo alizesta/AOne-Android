@@ -19,10 +19,20 @@ jobs:
           gh run download "$RUN" -n android-apk-verification-failure -D out || exit 0
           cp "$(find out -name '*.apk' | head -n 1)" Kira-android-small.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          cert() { "$tools/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256' | awk '{print $NF}'; }
+          cert() { "$tools/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256' | awk '{print toupper($NF)}' | tr -d ':'; }
           gh release download android-latest -p Kira-debug.apk -O old.apk
-          if [ "$(cert old.apk)" = "$(cert Kira-android-small.apk)" ]; then sign=same; else sign=different; fi
-          notes="Run $RUN. Signing key compared with android-latest: $sign."
+          old_cert="$(cert old.apk)"
+          new_cert="$(cert Kira-android-small.apk)"
+          if [ -z "$old_cert" ] || [ -z "$new_cert" ]; then
+            echo "Could not verify APK signing certificate; refusing to publish." >&2
+            exit 1
+          fi
+          if [ "$old_cert" != "$new_cert" ]; then
+            echo "Small APK signing key differs from android-latest; publication skipped." >&2
+            printf 'Small APK not published: signing certificate mismatch (android-latest=%s, candidate=%s).\\n' "$old_cert" "$new_cert" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          notes="Run $RUN. Signing certificate matches android-latest: $new_cert."
           if gh release view android-small >/dev/null 2>&1; then
             gh release upload android-small Kira-android-small.apk --clobber
             gh release edit android-small --notes "$notes"
