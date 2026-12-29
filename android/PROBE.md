@@ -1,6 +1,6 @@
 # Android probe (aone-host, aarch64)
 
-Upstream c82446b915cb979c8c2aee4c91f1fc6ad90e5ffe, exit code 0.
+Upstream 958dc6976d72c429dd42375a93073ef9eac9c76f, exit code 0.
 
 ```
 ---
@@ -33,5 +33,5 @@ warning: field `capture` is never read
    |     ^^^^^^^
 
 warning: `aone-host` (lib) generated 7 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.60s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.99s
 ```
