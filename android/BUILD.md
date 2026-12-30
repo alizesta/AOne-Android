@@ -1,15 +1,15 @@
-# Android APK build: failure (upstream 2263d17, source 9991226)
+# Android APK build: failure (upstream 19894ec, source 6673a69)
 
 ```
 ---
   ---
-  duration_ms: 0.137618
+  duration_ms: 0.116342
   type: 'test'
   ...
 # Subtest: rejects missing anchors and malformed offsets
 ok 3 - rejects missing anchors and malformed offsets
   ---
-  duration_ms: 0.163016
+  duration_ms: 0.105746
   type: 'test'
   ...
 1..3
@@ -20,9 +20,9 @@ ok 3 - rejects missing anchors and malformed offsets
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 54.715591
+# duration_ms 44.376316
 
-added 37 packages in 2s
+added 37 packages in 1s
 
 > @aone/ui-workspace@0.1.0 typecheck
 > npm run typecheck:ts && npm run typecheck:js
