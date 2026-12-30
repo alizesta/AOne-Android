@@ -1,0 +1,32 @@
+/* Loaded after ui/src/android.css. */
+.aone-android-latest{position:fixed;z-index:30;right:22px;width:38px;height:38px;padding:0;border:0;border-radius:50%;color:#fff0f4;background:#c22e53;font-size:18px}
+.aone-android-latest[hidden],html.aone-drawer .aone-android-latest,.aone-android-page-back{display:none}
+@media(max-width:760px),(max-height:520px){
+/* Bottom bar, left to right: Chats, Chat, Library, Settings. */
+html.aone-android.aone-android .aone-app .aone-side.nav>button.aone-mobile-chats{order:0}
+html.aone-android.aone-android .aone-app .aone-side.nav>button.aone-theme-toggle{display:none!important}
+html.aone-android.aone-drawer .aone-android-theme{display:block!important;flex:none;min-height:40px;margin:0 0 10px;border:1px solid rgba(194,46,83,.5);border-radius:999px;color:inherit;background:transparent}
+/* The bottom bar leaves while typing. */
+html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr)!important;gap:0!important}
+html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout>.aone-side{display:none!important}
+/* Mood bar where the greeting was; small Ready, search and filter at the top right. */
+html.aone-android.aone-android .aone-app .aone-chat-card{position:relative}
+html.aone-android.aone-android .aone-app .aone-chat-header{display:none!important}
+html.aone-android .aone-android-mood{flex:0 0 auto;min-width:0;margin:0 150px 6px 0}
+html.aone-android .aone-android-mood .aone-mood-card{margin:0;padding:4px 10px;border-radius:16px}
+html.aone-android .aone-android-mood canvas{display:block;width:100%;height:24px!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar{position:absolute!important;z-index:5;top:16px!important;right:12px!important;left:auto!important;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;margin:0!important;gap:2px!important;flex-wrap:nowrap!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar .aone-ready{gap:4px;padding:3px 8px!important;font-size:.7rem!important}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar>button{flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;padding:0}
+html.aone-android.aone-android .aone-app .aone-chat-toolbar>button svg{width:18px;height:18px}
+html.aone-android.aone-android .aone-app .aone-chat-empty{overflow:hidden}
+/* Settings: a list of sections, one open at a time. */
+html.aone-android.aone-android .aone-app .aone-settings>.aone-glass-tabs{flex-direction:column!important;align-items:stretch!important;overflow:visible!important;gap:8px;height:auto!important;max-height:none!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html.aone-android.aone-android .aone-app .aone-settings>.aone-glass-tabs>button,html.aone-android.aone-android .aone-app .aone-settings-memory>button{display:flex!important;flex:0 0 auto!important;width:100%!important;min-height:52px!important;align-items:center;justify-content:space-between!important;padding:0 16px!important;border:1px solid rgba(194,46,83,.28)!important;border-radius:16px!important;color:light-dark(#2b1c22,#e8dce0)!important;background:light-dark(#fff,#1d1216)!important;box-shadow:none!important;font-size:.95rem;text-align:start}
+html.aone-android .aone-app .aone-settings>.aone-glass-tabs>button::after,html.aone-android .aone-app .aone-settings-memory>button::after{content:"›";font-size:1.25rem;opacity:.6}
+html.aone-android.aone-android .aone-app .aone-settings-memory{order:2;flex-direction:column!important;gap:8px}
+html.aone-android:not(.aone-settings-detail) .aone-app .aone-settings>:not(.aone-settings__header,.aone-glass-tabs){display:none!important}
+html.aone-android.aone-settings-detail .aone-app .aone-settings>:is(.aone-settings__header,.aone-glass-tabs),html.aone-android.aone-settings-detail .aone-app .aone-settings-memory{display:none!important}
+html.aone-android.aone-settings-detail .aone-app .aone-android-page-back,
+html.aone-android .aone-android-section:has(.aone-memories-page,.aone-voice-page) .aone-android-page-back{display:block;flex:none;align-self:flex-start;min-height:44px;padding:0 14px;border:0;background:none;color:#e2839b;font-size:1.05rem}
+}

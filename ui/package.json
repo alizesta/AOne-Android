@@ -20,7 +20,8 @@
     "test": "node --test",
     "contracts:generate": "node scripts/generate-bridge-contracts.mjs",
     "contracts:check": "node scripts/generate-bridge-contracts.mjs --check",
-    "typecheck:ts": "tsc --noEmit -p tsconfig.json"
+    "typecheck:ts": "tsc --noEmit -p tsconfig.json",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.2.8",

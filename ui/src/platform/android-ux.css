@@ -1,0 +1,24 @@
+/* Chat box: + holds Live vision, Web search and Attach; model and effort sit inside it. */
+@media (max-width: 760px), (max-height: 520px) {
+  html.aone-android .aone-app .aone-chat-main .aone-composer > .aone-composer-tool[aria-pressed]:not(.aone-android-mic) { display: none !important; }
+  html.aone-android.aone-android .aone-app .aone-chat-main .aone-effort:not([hidden]) { position: relative; z-index: 3; display: flex !important; gap: 6px; height: 42px; align-items: center; margin: -52px 108px 8px 58px !important; padding: 0 !important; }
+  html.aone-android.aone-android .aone-app .aone-chat-main .aone-effort label:not([hidden]) { flex: 1 1 0; min-width: 0; }
+  html.aone-android .aone-app .aone-chat-main .aone-effort label > span { display: none; }
+  html.aone-android.aone-android .aone-app .aone-chat-main .aone-effort select { height: 30px; min-height: 30px !important; padding: 0 6px; font-size: .72rem; border-radius: 999px; border: 1px solid rgba(194,46,83,.35); }
+  html.aone-android .aone-app .aone-chat-main, html.aone-android .aone-app .aone-message-viewport { touch-action: pan-y; }
+}
+
+html.aone-android .aone-android-plus { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 16px; border: 1px solid rgba(194,46,83,.45); background: light-dark(#fbf8f9, #1b0e12); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+html.aone-android .aone-android-plus[hidden] { display: none; }
+html.aone-android .aone-android-plus button { min-height: 42px; padding: 0 16px; text-align: start; background: transparent; border: 0; color: inherit; }
+
+/* One round, icon-only theme button at the top of the chat list. */
+html.aone-android.aone-android.aone-drawer .aone-android-theme { display: grid !important; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; margin: 0 0 8px auto; border-radius: 50%; font-size: 0; }
+html.aone-android .aone-android-theme::before { content: attr(data-icon); font-size: 20px; }
+
+html.aone-android .aone-android-page-back { align-self: flex-start; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #e2839b; font-size: 1.05rem; }
+
+/* The section list and the opened section take turns. Memory and Voice are pages of their own. */
+html.aone-android.aone-android:not(.aone-settings-detail) .aone-app .aone-android-section:not(:has(.aone-memories-page, .aone-voice-page)) > :not(.aone-settings-sidenav) { display: none !important; }
+html.aone-android.aone-android.aone-settings-detail .aone-app .aone-android-section > .aone-settings-sidenav,
+html.aone-android.aone-android .aone-app .aone-android-section:has(.aone-memories-page, .aone-voice-page) > .aone-settings-sidenav { display: none !important; }

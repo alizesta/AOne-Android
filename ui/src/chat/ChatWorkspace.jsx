@@ -1208,14 +1208,87 @@ export default function ChatWorkspace({ locale = "fa" }) {
     cancelDictation();
     if (liveBusy) return;
     setLiveBusy(true);
+    const id = activeCharacterRef.current;
+    const androidVision = /** @type {any} */ (window).aoneAndroidVision;
     try {
       if (liveActive) {
-        if (eyeEnabled) { try { await call("vision.stop_live", {}, activeCharacterRef.current); } catch { /* not streaming */ } }
+        if (eyeEnabled) {
+          if (IS_ANDROID) androidVision?.stop();
+          try { await call("vision.stop_live", {}, id); } catch { /* Vision may already be stopped. */ }
+          if (IS_ANDROID) {
+            try { await call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, id); }
+            catch { /* Keep Live shutdown independent from a settings cleanup failure. */ }
+            setEyeEnabled(false);
+            setCaptureAvailable(false);
+          }
+        }
         await stopLive();
       } else await startLive();
     } catch (error) { failStatus(error); } finally { setLiveBusy(false); void refreshLive(); }
   };
+  useEffect(() => {
+    const paused = () => {
+      setEyeEnabled(false);
+      setCaptureAvailable(false);
+    };
+    window.addEventListener("aone-android-vision-paused", paused);
+    return () => window.removeEventListener("aone-android-vision-paused", paused);
+  }, []);
+
+  const toggleAndroidEye = async () => {
+    if (liveBusy) return;
+    const androidVision = /** @type {any} */ (window).aoneAndroidVision;
+    if (!androidVision?.available) {
+      failStatus(new Error(fa
+        ? "پل دوربین Android در این نسخه در دسترس نیست."
+        : "The Android camera bridge is unavailable in this build."));
+      return;
+    }
+    setLiveBusy(true);
+    const id = activeCharacterRef.current;
+    const turningOn = !eyeEnabled;
+    let startedLive = false;
+    try {
+      if (turningOn) {
+        await androidVision.requestPermission();
+        await call("vision.set_eye_enabled", { enabled: true, user_confirmed: true }, id);
+        if (!liveActive) {
+          startedLive = true;
+          await startLive(id, { requireGeminiLive: true });
+        } else {
+          await waitForLiveReady(id);
+        }
+        await call("vision.start_live", { user_confirmed: true }, id);
+        await androidVision.start();
+        setEyeEnabled(true);
+        setCaptureAvailable(true);
+      } else {
+        androidVision.stop();
+        try { await call("vision.stop_live", {}, id); } catch { /* Camera is already stopped. */ }
+        if (liveActive) await stopLive();
+        await call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, id);
+        setEyeEnabled(false);
+        setCaptureAvailable(false);
+      }
+    } catch (error) {
+      if (turningOn) {
+        try { androidVision.stop(); } catch { /* Camera may not have opened. */ }
+        try { await call("vision.stop_live", {}, id); } catch { /* Preserve the original failure. */ }
+        if (startedLive) { try { await stopLive(); } catch { /* Live may already have stopped. */ } }
+        try { await call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, id); }
+        catch { /* Preserve the original failure. */ }
+        setEyeEnabled(false);
+        setCaptureAvailable(false);
+      }
+      failStatus(error);
+    } finally {
+      setLiveBusy(false);
+      void refreshLive();
+    }
+  };
+
   const toggleEye = async () => {
+    if (IS_ANDROID) return toggleAndroidEye();
     if (liveBusy) return;
     setLiveBusy(true);
     const id = activeCharacterRef.current;

@@ -65,12 +65,33 @@ function SidebarIcon({ name }) {
 export default function SettingsSidebar({ fa, value, onSelect, inline }) {
   const [slot, setSlot] = useState(null);
   useEffect(() => { setSlot(document.getElementById("aone-side-conversations")); }, []);
-  const nav = <div className={"aone-settings-sidenav" + (inline ? " is-inline" : "")} dir={fa ? "rtl" : "ltr"}>
-    {TABS.map(([id, faLabel, enLabel]) => <button key={id} type="button"
-      aria-current={value === id ? "page" : undefined} onClick={() => onSelect(id)}>
-      <SidebarIcon name={id} />
-      <span>{fa ? faLabel : enLabel}</span>
-    </button>)}
+  const renderTab = ([id, faLabel, enLabel]) => <button key={id} type="button"
+    data-settings-section={id}
+    aria-current={value === id ? "page" : undefined} onClick={() => onSelect(id)}>
+    <SidebarIcon name={id} />
+    <span>{fa ? faLabel : enLabel}</span>
+  </button>;
+  const nav = <div className={"aone-settings-sidenav" + (inline ? " is-inline" : "")} dir={fa ? "rtl" : "ltr"}
+    role="navigation" aria-label={fa ? "بخش‌های تنظیمات" : "Settings sections"}>
+    {inline && <header className="aone-settings-sidenav__header">
+      <div className="aone-settings-sidenav__heading">
+        <span className="aone-settings-sidenav__eyebrow">AVAN</span>
+        <h1>{fa ? "تنظیمات" : "Settings"}</h1>
+        <p>{fa ? "شخصی‌سازی و مدیریت همراهت" : "Personalize your companion"}</p>
+      </div>
+      <span className="aone-settings-sidenav__mark" aria-hidden="true"><SidebarIcon name="assistant" /></span>
+    </header>}
+    {inline ? <>
+      <section className="aone-settings-sidenav__group" aria-label={fa ? "شخصی‌سازی" : "Personalization"}>
+        {[TABS[0], TABS[5], TABS[6]].map(renderTab)}
+      </section>
+      <section className="aone-settings-sidenav__group" aria-label={fa ? "هوش مصنوعی و تعامل" : "AI and interaction"}>
+        {[TABS[1], TABS[2], TABS[3]].map(renderTab)}
+      </section>
+      <section className="aone-settings-sidenav__group" aria-label={fa ? "ابزارها و پشتیبانی" : "Tools and support"}>
+        {[TABS[4], TABS[8]].map(renderTab)}
+      </section>
+    </> : TABS.map(renderTab)}
   </div>;
   if (inline) return nav;
   return slot ? createPortal(nav, slot) : null;

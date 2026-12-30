@@ -27,6 +27,11 @@ import "./companion.css";
 import "./chat.css";
 import "./mobile.css";
 import { installMobileShell } from "./mobile.js";
+import { IS_ANDROID } from "./platform/is-android.js";
+import { installAndroidFixes } from "./platform/android-fixes.js";
+import { installAndroidSpeech } from "./platform/android-speech.js";
+import { installAndroidVision } from "./platform/android-vision.js";
+import "./platform/android-ux.css";
 import "./neon-lilac.css";
 import "./liquid.css";
 import "./settings-sidebar.css";
@@ -47,6 +52,12 @@ installFontPicker(import.meta.glob("./fonts/*.{ttf,otf,woff,woff2}", { eager: tr
 if (document.documentElement.dataset.aoneCompanion !== "true") {
   installShortcuts();
   installMobileShell();
+  if (IS_ANDROID) {
+    // Bridge events are forwarded window → document before speech and camera listeners attach.
+    installAndroidFixes();
+    installAndroidSpeech();
+    installAndroidVision();
+  }
   keepFreeModelsEnabled((command, payload) => call(command, payload, "kira"));
   installEffortPicker((command, payload) => call(command, payload, "kira"));
   installPersonaEditor((command, payload) => call(command, payload, "kira"));

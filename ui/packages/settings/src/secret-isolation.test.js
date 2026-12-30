@@ -49,11 +49,14 @@ test("Google Gemini credentials stay in the built-in vault and the Keys panel ex
   assert.match(await read("./keys.css"), /-webkit-text-security: disc/);
 });
 
-test("the Keys panel clears the draft before both add and replace calls", async () => {
+test("the Keys panel retains the draft until add or replace is verified in the secure store", async () => {
   const source = await read("./KeysPanel.tsx");
   const save = source.indexOf("const save = async () => {");
-  const cleared = source.indexOf('setDraft("");', save);
-  const added = source.indexOf('client.call("providers.add_google_keys"', cleared);
-  const replaced = source.indexOf('client.call("providers.replace_google_keys"', cleared);
-  assert.ok(save >= 0 && cleared > save && added > cleared && replaced > added);
+  const added = source.indexOf('client.call("providers.add_google_keys"', save);
+  const replaced = source.indexOf('client.call("providers.replace_google_keys"', added);
+  const listed = source.indexOf('client.call("providers.list_google_keys"', replaced);
+  const verificationFailure = source.indexOf("the saved key list could not be verified", listed);
+  const cleared = source.indexOf('setDraft("");', listed);
+  assert.ok(save >= 0 && added > save && replaced > added && listed > replaced);
+  assert.ok(verificationFailure > listed && cleared > verificationFailure);
 });
