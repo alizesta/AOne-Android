@@ -38,7 +38,7 @@ export function installAndroidChat(doc = document) {
   style.textContent = CSS;
   doc.head.append(style);
   let tries = 0, last = 0, busy = false, scanned = false;
-  // Replace "Auto / Default" with a real model and level. An empty catalogue is scanned once.
+  // Replace "Auto" with a real model at medium effort; a chosen "Default" effort stays. An empty catalogue is scanned once.
   const ensure = async select => {
     busy = true; tries += 1; last = Date.now();
     try {
@@ -49,7 +49,7 @@ export function installAndroidChat(doc = document) {
         view = chatModels(await rpc("providers.list_models", {}));
       }
       const id = view.picked || preferred(view.ids);
-      if (id && (!view.picked || (!view.level && effortLevels(id).length))) await pickModel(rpc, id, "medium");
+      if (id && !view.picked) await pickModel(rpc, id, "medium");
       select.dispatchEvent(new Event("focus"));
     } catch { /* Core not ready yet: the next sync retries */ } finally { busy = false; }
   };
@@ -74,7 +74,7 @@ export function installAndroidChat(doc = document) {
       const empty = select.options[0];
       if (empty && !empty.value && select.options.length > 1 && !empty.hidden) empty.hidden = true;
     }
-    if ((!models.value || (!effort.value && effortLevels(models.value).length)) && !busy && tries < 20 && Date.now() - last > 3000) void ensure(models);
+    if (!models.value && !busy && tries < 20 && Date.now() - last > 3000) void ensure(models);
   };
   new MutationObserver(sync).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["placeholder"] });
   setInterval(sync, 2000);

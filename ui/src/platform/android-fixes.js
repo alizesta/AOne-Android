@@ -170,7 +170,10 @@ export function installAndroidFixes(doc = document) {
     const slot = doc.getElementById("aone-side-conversations");
     if (slot && !slot.contains(theme)) slot.prepend(theme);
     const toggle = one(".aone-theme-toggle");
-    const label = toggle ? [...toggle.children].map(node => node.textContent).join(" ") : "";
+    const [glyph, caption] = toggle ? toggle.children : [];
+    const icon = glyph?.textContent === "\u2600" ? "sun" : "moon";
+    if (theme.dataset.icon !== icon) theme.dataset.icon = icon;
+    const label = caption?.textContent ?? "";
     if (theme.textContent !== label) theme.textContent = label;
     const page = one(".aone-memories-page, .aone-voice-page, .aone-settings-wrap");
     if (page && !page.contains(back)) page.prepend(back);

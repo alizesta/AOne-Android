@@ -1,0 +1,2 @@
+/* Android: the decorative brain above Settings now sits beside the composer model name. */
+html.aone-android.aone-android .aone-app .aone-settings-sidenav__mark { display: none !important; }

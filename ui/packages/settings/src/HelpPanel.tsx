@@ -87,10 +87,13 @@ function toHealth(result: Dict): Health {
   return {
     checks: (Array.isArray(result.checks) ? result.checks : []).map(item => {
       const check = record(item);
-      return {
-        id: String(check.id ?? ""), status: String(check.status ?? ""), code: String(check.code ?? ""),
-        detail: String(check.detail ?? ""), ms: Number(check.ms ?? 0)
-      };
+      const detail = String(check.detail ?? "");
+      const id = String(check.id ?? ""), ms = Number(check.ms ?? 0);
+      // A platform without screen capture (Android uses the camera) is not a fault.
+      if (id === "screen" && detail.includes("unavailable on this platform")) {
+        return { id, status: "skip", code: "windows_only", detail: "", ms };
+      }
+      return { id, status: String(check.status ?? ""), code: String(check.code ?? ""), detail, ms };
     }),
     timings: (Array.isArray(result.timings) ? result.timings : []) as Step[]
   };

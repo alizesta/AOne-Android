@@ -34,11 +34,13 @@ import { installAndroidVision } from "./platform/android-vision.js";
 import { installAndroidChat } from "./platform/android-chat.js";
 import { installModelSheet } from "./platform/android-model-sheet.js";
 import "./platform/android-ux.css";
+import "./platform/android-settings.css";
 import "./neon-lilac.css";
 import "./liquid.css";
 import "./settings-sidebar.css";
 import "./conversation-rail.css";
 import { installThemePicker } from "./theme-picker.js";
+import { installWallpaperPicker } from "./wallpaper-picker.js";
 import { installPersonaEditor } from "./persona-editor.js";
 
 if (new URLSearchParams(window.location.search).get("window") === "companion") {
@@ -50,6 +52,7 @@ installErrorReporter((command, payload) => call(command, payload, "kira"));
 installTooltips();
 installScreenshotViewer();
 installThemePicker();
+installWallpaperPicker();
 installFontPicker(import.meta.glob("./fonts/*.{ttf,otf,woff,woff2}", { eager: true, query: "?url", import: "default" }));
 if (document.documentElement.dataset.aoneCompanion !== "true") {
   installShortcuts();

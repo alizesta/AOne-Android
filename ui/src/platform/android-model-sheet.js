@@ -2,10 +2,13 @@
 // that drives the (hidden) model and effort selects from effort-picker.js.
 const C = "html.aone-android.aone-android.aone-android .aone-app .aone-chat-main .aone-composer";
 const S = ".aone-sheet.aone-sheet";
+// The brain of the "Assistant & AI" tab in SettingsSidebar.jsx.
+const BRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.2A3.2 3.2 0 0 0 6 6.5a3.4 3.4 0 0 0-1 5.9 3.5 3.5 0 0 0 2 5.7A3.2 3.2 0 0 0 12 19.8m0-14.6A3.2 3.2 0 0 1 18 6.5a3.4 3.4 0 0 1 1 5.9 3.5 3.5 0 0 1-2 5.7A3.2 3.2 0 0 1 12 19.8m0-14.6v14.6"/><path d="m8.8 10.6 2.1 1.4m4.3-1.4-2.1 1.4M8.8 15.4l2.1-1.2m4.3 1.2-2.1-1.2"/></svg>')}") center/contain no-repeat`;
 const CSS = `
 ${C}{grid-template-columns:34px minmax(0,1fr) auto 34px!important}
 ${C}>.aone-effort{display:none!important}
-${C}>.aone-model-button{grid-area:1/3;width:max-content!important;max-width:160px!important;overflow:hidden;min-height:34px;margin:0;padding:0 4px;border:0;background:none;box-shadow:none;color:inherit;font-size:.8rem;white-space:nowrap}
+${C}>.aone-model-button{display:inline-flex;align-items:center;grid-area:1/3;width:max-content!important;max-width:160px!important;overflow:hidden;min-height:34px;margin:0;padding:0 4px;border:0;background:none;box-shadow:none;color:inherit;font-size:.8rem;white-space:nowrap}
+${C}>.aone-model-button::before{content:"";flex:none;width:18px;height:18px;margin-right:5px;background:var(--accent,currentColor);-webkit-mask:${BRAIN};mask:${BRAIN}}
 ${S}{position:fixed;inset:0;width:100%!important;z-index:1000;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.45);direction:ltr;--bg:#f4f3f7;--card:#fff;--fg:#26252c;--dim:#77737f}
 ${S}[data-dark]{--bg:#1a1a1a;--card:#242424;--fg:#eee;--dim:#999}
 ${S}>section{max-height:82%;overflow:auto;padding:14px 12px calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--bg);color:var(--fg)}
@@ -70,7 +73,7 @@ export function installModelSheet(doc = document) {
       if (page === "effort") {
         const levels = card();
         for (const o of effort.options) {
-          if (o.value) row(levels, o.text, "", o.value === effort.value ? "✓" : "", () => { choose(effort, o.value); show(""); }, o.value === effort.value);
+          row(levels, o.text, "", o.value === effort.value ? "✓" : "", () => { choose(effort, o.value); show(""); }, o.value === effort.value);
         }
         return;
       }
@@ -78,7 +81,7 @@ export function installModelSheet(doc = document) {
       for (const id of list) row(group, short(id), about(id), id === models.value ? "✓" : "", () => { bump(id); choose(models, id); sheet.remove(); }, id === models.value);
       if (!list.length) add("small", page ? "No other models." : "No models yet. Add a Google key in Settings.", box);
       if (page) return;
-      row(card(), "Effort", "", (effort.selectedOptions[0]?.text ?? "") + "  ›", () => show("effort"));
+      if (!effort.disabled) row(card(), "Effort", "", (effort.selectedOptions[0]?.text ?? "") + "  ›", () => show("effort"));
       row(card(), "More models", "", "›", () => show("more"));
     };
     sheet.onclick = event => { if (event.target === sheet) sheet.remove(); };
@@ -97,6 +100,8 @@ export function installModelSheet(doc = document) {
       button.onclick = open;
       box.append(button);
     }
+    const plus = box.querySelector(".aone-composer-attach");
+    if (plus) button.style.setProperty("--accent", getComputedStyle(plus).color);
     const value = selects()[0]?.value;
     const text = (value ? short(value) : "Model") + " ▾";
     if (button.textContent !== text) button.textContent = text;

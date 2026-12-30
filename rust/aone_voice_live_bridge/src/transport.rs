@@ -778,7 +778,7 @@ async fn connect_live_endpoint(
             }
             return Err(SessionExit::Reconnect(format!("Gemini WebSocket handshake returned HTTP {status}")));
         }
-        Ok(Err(_)) => return Err(SessionExit::Reconnect("WebSocket connection failed (credentials and URL redacted)".to_owned())),
+        Ok(Err(error)) => return Err(SessionExit::Reconnect(format!("WebSocket connection failed: {} (credentials and URL redacted)", match &error { tokio_tungstenite::tungstenite::Error::Io(e) => format!("{:?}", e.kind()), _ => "TLS or protocol".to_owned() }))),
         Ok(Ok(value)) => value,
     };
     drop(endpoint);
