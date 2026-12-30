@@ -31,6 +31,80 @@
     }
 
     #[test]
+    fn immutable_backup_uses_exclusive_file_fallback_without_hard_link_support() {
+        let directory = tempfile::tempdir().expect("backup directory");
+        let settings_path = directory.path().join("settings.json");
+        let backup_path = directory.path().join("settings.json.backup-fallback");
+        let bytes = br#"{"settings_version":17,"desktop_vision_enabled":true}"#;
+        let unsupported_link = |_: &Path, _: &Path| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "hard links are unavailable on this filesystem",
+            ))
+        };
+
+        write_backup_synced_with_linker(
+            &backup_path,
+            &settings_path,
+            bytes,
+            unsupported_link,
+        )
+        .expect("exclusive file fallback");
+
+        assert_eq!(
+            read_regular_file_bounded(&backup_path, 1024).expect("complete backup"),
+            bytes
+        );
+        assert!(
+            !fs::read_dir(directory.path()).expect("list staging").flatten()
+                .any(|entry| entry.file_name().to_string_lossy().ends_with(".tmp")),
+            "successful fallback must remove its staging file"
+        );
+
+        let denied_link = |_: &Path, _: &Path| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "hard links are unavailable on this filesystem",
+            ))
+        };
+        assert!(
+            write_backup_synced_with_linker(
+                &backup_path,
+                &settings_path,
+                b"must not replace the prior backup",
+                denied_link,
+            )
+            .is_err(),
+            "exclusive fallback must reject an existing destination"
+        );
+        assert_eq!(
+            read_regular_file_bounded(&backup_path, 1024).expect("prior backup survives"),
+            bytes
+        );
+    }
+
+    #[test]
+    fn interrupted_android_backup_fallback_is_repaired_from_live_settings() {
+        let directory = tempfile::tempdir().expect("backup directory");
+        let settings_path = directory.path().join("settings.json");
+        let bytes = br#"{"settings_version":17,"desktop_vision_enabled":true}"#;
+        let backup_path = directory.path().join(format!(
+            "settings.json.backup-{:016x}",
+            revision_of(bytes)
+        ));
+        fs::write(&backup_path, b"{partial backup").expect("simulate interrupted fallback");
+
+        ensure_immutable_backup(&backup_path, &settings_path, bytes)
+            .expect("rebuild from authoritative live bytes");
+
+        assert_eq!(
+            read_regular_file_bounded(&backup_path, 1024).expect("repaired backup"),
+            bytes
+        );
+        assert!(backup_bytes_are_verified(&backup_path, "settings.json", bytes));
+    }
+
+    #[test]
     fn backup_reader_rejects_oversized_and_non_regular_files() {
         let directory = tempfile::tempdir().expect("backup directory");
         let oversized = directory.path().join("oversized.backup");

@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Glass } from "glisse";
+import { IS_ANDROID } from "../platform/is-android.js";
+
+// Refraction runs an SVG lens over the whole backdrop; on a phone that stutters, so it keeps plain glass.
+const DEFAULT_TIER = IS_ANDROID ? "frost" : "refraction";
 
 /** Spike-only adapter. Refraction is enabled only for the selected owner measurement tier. */
 export function GlassSurface({ className = "", children, ...props }) {
-  const [tier, setTier] = useState(() => document.documentElement.dataset.aoneGlassTier || "refraction");
+  const [tier, setTier] = useState(() => document.documentElement.dataset.aoneGlassTier || DEFAULT_TIER);
 
   useEffect(() => {
     const updateTier = event => {

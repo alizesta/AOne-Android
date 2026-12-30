@@ -83,6 +83,8 @@ export function installEffortPicker(call, doc = document) {
     modelName.textContent = text().model;
     models.options[0].textContent = text().auto;
     name.textContent = text().label;
+    models.setAttribute("aria-label", text().model);
+    effort.setAttribute("aria-label", text().label);
     showLevels(effort.value);
   };
   const load = async () => {
@@ -115,8 +117,19 @@ export function installEffortPicker(call, doc = document) {
 
   const attach = () => {
     const composer = doc.querySelector(".aone-chat-main .aone-composer");
-    if (!composer || composer.nextElementSibling === row) return;
-    composer.after(row);
+    if (!composer) return;
+    const android = /Android/i.test(doc.defaultView?.navigator?.userAgent || "");
+    const alreadyMounted = android
+      ? row.parentElement === composer
+      : composer.nextElementSibling === row;
+    if (alreadyMounted) return;
+    if (android) {
+      // Keep Android's model and effort controls inside the same compact composer grid.
+      composer.append(row);
+    } else {
+      // Preserve the existing desktop placement beneath the composer.
+      composer.after(row);
+    }
     paint();
     void load();
   };

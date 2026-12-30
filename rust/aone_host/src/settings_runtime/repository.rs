@@ -324,18 +324,7 @@ impl JsonFileSettingsRepository {
                     self.file_name()
                 ))
             };
-            if !backup.exists() {
-                write_backup_synced(&backup, &self.path, bytes)?;
-            } else if let Ok(file) = OpenOptions::new().write(true).open(&backup) {
-                // A state the owner returned to: its old copy is the newest "previous" again,
-                // so recovery picks it and pruning keeps it.
-                let _ = file.set_modified(SystemTime::now());
-            }
-            let verified = read_regular_file_bounded(&backup, SETTINGS_FILE_MAX_BYTES)
-            .map_err(|_| SettingsError::Persistence)?;
-            if verified != bytes {
-                return Err(SettingsError::BackupVerification);
-            }
+            ensure_immutable_backup(&backup, &self.path, bytes)?;
             if is_migration {
                 self.begin_migration(from_version, &backup, bytes)?;
                 marker = Some(migration_marker_path(&self.path));
@@ -417,15 +406,7 @@ impl SettingsRepository for JsonFileSettingsRepository {
             return Ok(());
         };
         let backup = self.pre_migration_backup_path(u64::from(from_version), revision_of(&bytes));
-        if !backup.exists() {
-            write_backup_synced(&backup, &self.path, &bytes)?;
-        }
-        let verified = read_regular_file_bounded(&backup, SETTINGS_FILE_MAX_BYTES)
-            .map_err(|_| SettingsError::Persistence)?;
-        if verified != bytes {
-            return Err(SettingsError::BackupVerification);
-        }
-        Ok(())
+        ensure_immutable_backup(&backup, &self.path, &bytes)
     }
 
     fn recover_from_backup(&mut self) -> Result<Option<SettingsSnapshot>, SettingsError> {
@@ -499,8 +480,23 @@ pub(super) fn replace_file_atomically(source: &Path, destination: &Path) -> std:
 pub(super) fn sync_settings_directory(parent: &Path) -> Result<(), SettingsError> {
     #[cfg(unix)]
     {
-        let directory = fs::File::open(parent).map_err(|_| SettingsError::Persistence)?;
-        directory.sync_all().map_err(|_| SettingsError::Persistence)?;
+        let directory = match fs::File::open(parent) {
+            Ok(directory) => directory,
+            Err(_error) => {
+                #[cfg(target_os = "android")]
+                if android_directory_sync_is_unsupported(&_error) {
+                    return Ok(());
+                }
+                return Err(SettingsError::Persistence);
+            }
+        };
+        if let Err(_error) = directory.sync_all() {
+            #[cfg(target_os = "android")]
+            if android_directory_sync_is_unsupported(&_error) {
+                return Ok(());
+            }
+            return Err(SettingsError::Persistence);
+        }
     }
     #[cfg(not(unix))]
     {
@@ -509,24 +505,51 @@ pub(super) fn sync_settings_directory(parent: &Path) -> Result<(), SettingsError
     Ok(())
 }
 
+#[cfg(target_os = "android")]
+fn android_directory_sync_is_unsupported(error: &std::io::Error) -> bool {
+    error.kind() == std::io::ErrorKind::Unsupported
+        || error.kind() == std::io::ErrorKind::InvalidInput
+        || error.raw_os_error() == Some(libc::EINVAL)
+        || error.raw_os_error() == Some(libc::ENOTSUP)
+}
+
 pub(super) fn write_new_synced(path: &Path, bytes: &[u8]) -> Result<(), SettingsError> {
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)
         .map_err(|_| SettingsError::Persistence)?;
-    file.write_all(bytes).map_err(|_| SettingsError::Persistence)?;
-    file.sync_all().map_err(|_| SettingsError::Persistence)?;
+    let result = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    if result.is_err() {
+        // A failed write must not leave a partial final name that blocks the next safe retry.
+        let _ = fs::remove_file(path);
+        return Err(SettingsError::Persistence);
+    }
     Ok(())
 }
 
-/// Publishes immutable backups and migration markers without exposing a partially written
-/// final pathname. The staged file is flushed first; hard_link atomically creates the final
-/// name only if it does not already exist. The staging name matches startup temp cleanup.
+/// Publishes an immutable backup or migration marker. Hard links are preferred because
+/// they publish the already-synced staging inode atomically without replacement. Some Android
+/// app-data filesystems do not implement hard links, so the fallback creates the destination
+/// with O_EXCL and syncs it before the Settings transaction may continue. It never truncates an
+/// existing destination. A crash during that fallback leaves only an unverified backup copy;
+/// ensure_immutable_backup repairs that copy from the still-authoritative live Settings file.
 pub(super) fn write_backup_synced(
     path: &Path,
     settings_path: &Path,
     bytes: &[u8],
+) -> Result<(), SettingsError> {
+    write_backup_synced_with_linker(path, settings_path, bytes, |source, destination| {
+        fs::hard_link(source, destination)
+    })
+}
+
+pub(super) fn write_backup_synced_with_linker(
+    path: &Path,
+    settings_path: &Path,
+    bytes: &[u8],
+    link: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
 ) -> Result<(), SettingsError> {
     let settings_name = settings_path
         .file_name()
@@ -541,18 +564,22 @@ pub(super) fn write_backup_synced(
     let parent = settings_path.parent().unwrap_or_else(|| Path::new("."));
 
     let result = (|| {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp)
-            .map_err(|_| SettingsError::Persistence)?;
-        file.write_all(bytes).map_err(|_| SettingsError::Persistence)?;
-        file.sync_all().map_err(|_| SettingsError::Persistence)?;
-        drop(file);
+        write_new_synced(&temp, bytes)?;
 
-        // Hard-link creation is atomic and fails rather than replacing an existing backup or
-        // marker. The source and destination live in the same directory/filesystem.
-        fs::hard_link(&temp, path).map_err(|_| SettingsError::Persistence)?;
+        match link(&temp, path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                // Never replace an immutable backup/marker, even when the link operation says
+                // the filesystem does not support this publication mechanism.
+                return Err(SettingsError::Persistence);
+            }
+            Err(_) => {
+                // Portable Android fallback. O_EXCL prevents following or replacing an existing
+                // file (or symlink); the complete file is synced before it is considered durable.
+                write_new_synced(path, bytes)?;
+            }
+        }
+
         fs::remove_file(&temp).map_err(|_| SettingsError::Persistence)?;
         sync_settings_directory(parent)
     })();
@@ -561,6 +588,51 @@ pub(super) fn write_backup_synced(
         let _ = fs::remove_file(&temp);
     }
     result
+}
+
+/// Ensure a content-addressed immutable backup exists for the exact current Settings bytes.
+/// A valid existing copy is retained. An incomplete regular file from an interrupted Android
+/// fallback is safely rebuilt from the authoritative live document; symlinks and other path
+/// types fail closed and are never followed or removed.
+pub(super) fn ensure_immutable_backup(
+    path: &Path,
+    settings_path: &Path,
+    bytes: &[u8],
+) -> Result<(), SettingsError> {
+    match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return write_backup_synced(path, settings_path, bytes);
+        }
+        Err(_) => return Err(SettingsError::Persistence),
+        Ok(metadata) if !metadata.file_type().is_file() => {
+            return Err(SettingsError::BackupVerification);
+        }
+        Ok(_) => {}
+    }
+
+    let existing = read_regular_file_bounded(path, SETTINGS_FILE_MAX_BYTES)
+        .map_err(|_| SettingsError::Persistence)?;
+    if existing == bytes {
+        // A state the owner returned to: its old copy is the newest "previous" again,
+        // so recovery picks it and pruning keeps it.
+        if let Ok(file) = OpenOptions::new().write(true).open(path) {
+            let _ = file.set_modified(SystemTime::now());
+        }
+        return sync_settings_directory(settings_path.parent().unwrap_or_else(|| Path::new(".")));
+    }
+
+    let settings_name = settings_path.file_name().and_then(|name| name.to_str())
+        .unwrap_or("settings.json");
+    if backup_bytes_are_verified(path, settings_name, &existing) {
+        // A different, valid document under the same content-addressed name must never be
+        // replaced, even in the (extremely unlikely) event of a revision collision.
+        return Err(SettingsError::BackupVerification);
+    }
+
+    // The path is derived from the expected source revision. An unverified regular file is
+    // an interrupted/invalid publication, not a valid prior revision. Recreate it exclusively.
+    fs::remove_file(path).map_err(|_| SettingsError::Persistence)?;
+    write_backup_synced(path, settings_path, bytes)
 }
 
 /// Opaque content ETag for compare-and-swap only: the first 64 bits of the SHA-256 of the document.

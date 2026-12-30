@@ -1,17 +1,26 @@
-// Light, dark or follow Windows. Adds one row to the Appearance settings panel.
+// Light, dark or follow the system color scheme. Adds one row to Appearance settings.
 const KEY = "aone.ui.theme";
-const MODES = [["auto", "خودکار (ویندوز)", "Automatic (Windows)"], ["light", "روشن", "Light"], ["dark", "تاریک", "Dark"]];
+const MODES = [["auto", "خودکار (سیستم)", "Automatic (system)"], ["light", "روشن", "Light"], ["dark", "تاریک", "Dark"]];
 
 function stored() {
   try { return localStorage.getItem(KEY); } catch { return null; }
 }
 
+/** Apply the selected palette to both application CSS and browser-native controls. */
+export function applyTheme(doc, mode) {
+  const root = doc.documentElement;
+  if (mode === "light" || mode === "dark") {
+    root.dataset.aoneTheme = mode;
+    root.style.colorScheme = mode;
+    return;
+  }
+  delete root.dataset.aoneTheme;
+  root.style.colorScheme = "";
+}
+
 export function installThemePicker(doc = document) {
   let chosen = stored() ?? "auto";
-  const apply = () => {
-    if (chosen === "auto") delete doc.documentElement.dataset.aoneTheme;
-    else doc.documentElement.dataset.aoneTheme = chosen;
-  };
+  const apply = () => applyTheme(doc, chosen);
   const row = doc.createElement("label");
   row.className = "aone-setting-row aone-font-row";
   const name = doc.createElement("span");

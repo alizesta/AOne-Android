@@ -589,8 +589,16 @@
     },
     "mood.current": {
       "type": "object",
-      "properties": {"character_id": {"type": "string", "minLength": 1, "maxLength": 128}},
-      "required": ["character_id"],
+      "properties": {
+        "character_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "character_id"
+      ],
       "additionalProperties": false
     },
     "emotion.user_message": {
@@ -1792,7 +1800,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 1000
+          "maximum": 9005
         },
         "owner_allowed": {
           "type": "boolean"
@@ -2166,6 +2174,21 @@
       },
       "required": [
         "user_confirmed"
+      ],
+      "additionalProperties": false
+    },
+    "vision.android_frame": {
+      "description": "Submit one user-consented JPEG frame from the Android camera to the active Gemini Live session.",
+      "type": "object",
+      "properties": {
+        "frame_b64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5592421
+        }
+      },
+      "required": [
+        "frame_b64"
       ],
       "additionalProperties": false
     },

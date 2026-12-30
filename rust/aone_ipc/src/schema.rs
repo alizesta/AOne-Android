@@ -279,6 +279,27 @@ mod contract_regression_tests {
     }
 
     #[test]
+    fn android_camera_frame_command_is_part_of_the_v1_contract() {
+        let registry = Registry::load().expect("canonical IPC schema loads");
+        assert!(registry.has_command("vision.android_frame"));
+
+        let valid = json!({"frame_b64": "ZmFrZS1qcGVn"});
+        assert!(registry
+            .validate_payload("vision.android_frame", valid.as_object().expect("object"))
+            .is_ok());
+
+        let missing = json!({});
+        assert!(registry
+            .validate_payload("vision.android_frame", missing.as_object().expect("object"))
+            .is_err());
+
+        let unexpected = json!({"frame_b64": "ZmFrZS1qcGVn", "unexpected": true});
+        assert!(registry
+            .validate_payload("vision.android_frame", unexpected.as_object().expect("object"))
+            .is_err());
+    }
+
+    #[test]
     fn chat_compaction_command_and_events_are_in_the_canonical_contract() {
         let registry = Registry::load().expect("canonical IPC schema loads");
         assert!(registry.has_command("chat.compact_session"));

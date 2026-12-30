@@ -31,6 +31,8 @@ import { IS_ANDROID } from "./platform/is-android.js";
 import { installAndroidFixes } from "./platform/android-fixes.js";
 import { installAndroidSpeech } from "./platform/android-speech.js";
 import { installAndroidVision } from "./platform/android-vision.js";
+import { installAndroidChat } from "./platform/android-chat.js";
+import { installModelSheet } from "./platform/android-model-sheet.js";
 import "./platform/android-ux.css";
 import "./neon-lilac.css";
 import "./liquid.css";
@@ -57,6 +59,8 @@ if (document.documentElement.dataset.aoneCompanion !== "true") {
     installAndroidFixes();
     installAndroidSpeech();
     installAndroidVision();
+    installAndroidChat();
+    installModelSheet();
   }
   keepFreeModelsEnabled((command, payload) => call(command, payload, "kira"));
   installEffortPicker((command, payload) => call(command, payload, "kira"));

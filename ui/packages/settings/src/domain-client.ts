@@ -2,7 +2,7 @@ export type DomainCommand =
   | "usage.summary"
   | "providers.list_google_keys" | "providers.add_google_keys" | "providers.replace_google_keys" | "providers.remove_google_key" | "providers.set_google_key_enabled"
   | "providers.refresh_models" | "providers.list_models" | "providers.set_key_project" | "providers.set_model_pref"
-  | "vision.live_status" | "vision.start_live" | "vision.stop_live"
+  | "vision.live_status" | "vision.start_live" | "vision.stop_live" | "vision.android_frame"
   | "character.list" | "character.get" | "character.create" | "character.update"
   | "character.delete" | "character.set_active"
   | "providers.get_routes" | "providers.set_default_route" | "providers.set_manual_route"

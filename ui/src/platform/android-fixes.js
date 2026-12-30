@@ -1,4 +1,5 @@
 import "./android-fixes.css";
+import { resolveAndroidSwipe } from "./android-swipe.js";
 
 // Android additions on top of android-shell.js.
 export function installAndroidFixes(doc = document) {
@@ -117,16 +118,47 @@ export function installAndroidFixes(doc = document) {
   });
   let start = null;
   doc.addEventListener("touchstart", event => {
+    const target = /** @type {Element | null} */ (event.target);
     const touch = event.touches?.length === 1 ? event.touches[0] : null;
-    start = touch && { x: touch.clientX, y: touch.clientY };
+    const inDrawer = root.classList.contains("aone-drawer")
+      && Boolean(target?.closest?.("#aone-side-conversations"));
+    const inHistory = !root.classList.contains("aone-drawer")
+      && Boolean(target?.closest?.(".aone-message-viewport"));
+    const blockedChatTarget = target?.closest?.(
+      "input, textarea, select, button, a, [role=button], .aone-composer, .aone-glass-slider, .aone-emoji"
+    );
+    const area = inDrawer ? "drawer" : inHistory && !blockedChatTarget ? "chat" : "other";
+    start = touch ? { x: touch.clientX, y: touch.clientY, area } : null;
   }, { capture: true, passive: true });
   doc.addEventListener("touchend", event => {
+    const origin = start;
+    start = null;
     const touch = event.changedTouches?.[0];
     const target = /** @type {Element} */ (event.target);
-    if (!start || !touch || !one(".aone-settings") || target.closest?.("input, textarea, select, .aone-glass-slider")) return;
-    const dx = touch.clientX - start.x;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(touch.clientY - start.y)) return;
-    // The shell would switch hidden sections underneath; here a right swipe means "go back".
+    if (!origin || !touch) return;
+
+    if (origin.area === "chat" || origin.area === "drawer") {
+      const tabs = /** @type {HTMLButtonElement[]} */ (
+        Array.from(doc.querySelectorAll(".aone-side > button:not(.aone-theme-toggle, .aone-mobile-chats)"))
+      );
+      const currentTab = tabs.findIndex(button => button.classList.contains("selected"));
+      const action = resolveAndroidSwipe(
+        { x: origin.x, y: origin.y },
+        { x: touch.clientX, y: touch.clientY },
+        { area: origin.area, viewportWidth: Number(win.innerWidth) || 0, currentTab, tabCount: tabs.length }
+      );
+      if (!action) return;
+      event.stopPropagation();
+      if (action.type === "open-drawer") root.classList.add("aone-drawer");
+      else if (action.type === "close-drawer") root.classList.remove("aone-drawer");
+      else if (action.type === "navigate") tabs[action.index]?.click();
+      return;
+    }
+
+    if (!one(".aone-settings") || target.closest?.("input, textarea, select, .aone-glass-slider")) return;
+    const dx = touch.clientX - origin.x;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(touch.clientY - origin.y)) return;
+    // The settings shell switches hidden sections underneath; a right swipe means "go back".
     event.stopPropagation();
     if (dx < 0) return;
     if (root.classList.contains("aone-settings-detail")) back.click();
