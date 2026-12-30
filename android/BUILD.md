@@ -1,20 +1,15 @@
-# Android APK build: failure (upstream 0cf866a, source 6307977)
+# Android APK build: failure (upstream 02a2514, source b5c857a)
 
 ```
 ---
-  duration_ms: 0.553445
-  type: 'test'
-  ...
-# Subtest: compensates when measured rows above the anchor become taller
-ok 2 - compensates when measured rows above the anchor become taller
   ---
-  duration_ms: 0.124035
+  duration_ms: 0.070716
   type: 'test'
   ...
 # Subtest: rejects missing anchors and malformed offsets
 ok 3 - rejects missing anchors and malformed offsets
   ---
-  duration_ms: 0.104596
+  duration_ms: 0.065608
   type: 'test'
   ...
 1..3
@@ -25,7 +20,7 @@ ok 3 - rejects missing anchors and malformed offsets
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 44.669407
+# duration_ms 33.576205
 
 added 37 packages in 1s
 
@@ -40,6 +35,11 @@ added 37 packages in 1s
 > @aone/ui-workspace@0.1.0 typecheck:js
 > node scripts/typecheck-js.mjs
 
-JS typecheck: 1 new error(s), 78 known-debt error(s) in 9 files.
-src/chat/message-list.jsx(311,3): error TS2304: Cannot find name 'useLayoutEffect'.
+JS typecheck: 6 new error(s), 73 known-debt error(s) in 9 files.
+src/main.jsx(30,10): error TS2300: Duplicate identifier 'installAndroidFixes'.
+src/main.jsx(31,10): error TS2300: Duplicate identifier 'installAndroidSpeech'.
+src/main.jsx(32,10): error TS2300: Duplicate identifier 'installAndroidVision'.
+src/main.jsx(34,10): error TS2300: Duplicate identifier 'installAndroidFixes'.
+src/main.jsx(35,10): error TS2300: Duplicate identifier 'installAndroidSpeech'.
+src/main.jsx(36,10): error TS2300: Duplicate identifier 'installAndroidVision'.
 ```
