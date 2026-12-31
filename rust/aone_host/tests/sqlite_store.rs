@@ -139,6 +139,17 @@ fn history_commands_over_ipc() {
         json!({"character_id": "kira", "conversation_id": cid}),
     );
     assert_eq!(m["payload"]["messages"][0]["content"], json!("hey"));
+    // Live polls this conversation before the first spoken turn creates it.
+    let silent = call(
+        "chat.get_messages",
+        json!({"character_id": "kira", "conversation_id": "conv-live-voice", "limit": 1}),
+    );
+    assert_eq!(silent["payload"]["messages"], json!([]));
+    let unknown = call(
+        "chat.get_messages",
+        json!({"character_id": "kira", "conversation_id": "conv-nope"}),
+    );
+    assert_eq!(unknown["error"]["code"], json!("invalid_argument"));
     let foreign = call(
         "chat.get_messages",
         json!({"character_id": "ren", "conversation_id": cid}),

@@ -1217,7 +1217,7 @@ fn install_composite_tools(
                 let saved = store
                     .create_conversation(
                         "kira",
-                        "conv-live-voice",
+                        crate::history::LIVE_VOICE_CONVERSATION,
                         "Voice (Live)",
                         &serde_json::json!({}),
                     )

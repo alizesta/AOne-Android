@@ -28,8 +28,7 @@ html,body{background:light-dark(#e7e8ea,#0b0b0c)}
 
 /* Chat frames */
 .aone-app .aone-chat-main .aone-message--user .aone-message__bubble{background:light-dark(#dadadd,#090909)!important;border-color:var(--th-neon)!important;box-shadow:0 0 12px var(--th-glow)!important;color:var(--th-text)}
-.aone-app .aone-chat-main .aone-message--assistant .aone-message__bubble:not(:has(.aone-message-screenshot,.aone-message-kind--error,.aone-message-kind--system,.aone-message-kind--local)),
-.aone-app .aone-chat-main .aone-message .aone-message__bubble:has(.aone-message-screenshot):not(:has(.aone-message-kind--error))>p{background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 10px light-dark(rgba(152,129,71,0.14),rgba(194,46,83,0.14))!important}
+.aone-app .aone-chat-main .aone-message--user .aone-message__bubble:has(.aone-message-screenshot):not(:has(.aone-message-kind--error))>p{background:var(--th-raised)!important;border-color:var(--th-line)!important;box-shadow:0 0 10px light-dark(rgba(152,129,71,0.14),rgba(194,46,83,0.14))!important}
 .aone-app .aone-chat-main .aone-message__body p{color:var(--th-text)}
 
 /* Settings and buttons */

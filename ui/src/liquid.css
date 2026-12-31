@@ -30,7 +30,7 @@ html,body{background:light-dark(#dfe3ec,#000000)}
 .aone-app .layout .glass-surface,
 .aone-app .aone-settings .aone-settings__list,
 .aone-app .layout .aone-composer,
-.aone-app .layout .aone-chat-main .aone-message__bubble{
+.aone-app .layout .aone-chat-main .aone-message--user .aone-message__bubble{
   -webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);
 }
 :root:not([data-aone-contrast="high"]) .aone-app .layout .glass-surface{
@@ -89,7 +89,7 @@ html:not(.aone-android) .aone-app .aone-voice-field select{width:100%}
 [dir="rtl"] .aone-app .aone-glass-switch input:checked+.aone-glass-switch__track::after,.aone-app[dir="rtl"] .aone-glass-switch input:checked+.aone-glass-switch__track::after{transform:translateX(-1.25rem)}
 
 /* Thicker glass: colour behind it and a lit rim */
-:root:not([data-aone-contrast="high"]) .aone-app .layout :is(.glass-surface,.aone-composer,.aone-chat-main .aone-message__bubble){
+:root:not([data-aone-contrast="high"]) .aone-app .layout :is(.glass-surface,.aone-composer,.aone-chat-main .aone-message--user .aone-message__bubble){
   -webkit-backdrop-filter:blur(30px) saturate(2);backdrop-filter:blur(30px) saturate(2);
   background-image:linear-gradient(160deg,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07)),transparent 38%,transparent 72%,light-dark(rgba(255,255,255,.35),rgba(255,255,255,.03)))!important;
 }

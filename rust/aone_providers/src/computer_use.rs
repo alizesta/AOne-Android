@@ -281,6 +281,7 @@ pub fn generate_within(key: &str, model: &str, body: &Value, limit: Duration) ->
     let agent = AGENT.get_or_init(|| {
         ureq::AgentBuilder::new().redirects(0).timeout(Duration::from_secs(60)).build()
     });
+    let started = std::time::Instant::now();
     let sent = agent.post(&format!("{BASE_URL}/models/{model}:generateContent"))
         .timeout(limit)
         .set("x-goog-api-key", key)
@@ -292,6 +293,11 @@ pub fn generate_within(key: &str, model: &str, body: &Value, limit: Duration) ->
             message: format!("{model}: HTTP {status}"),
             // 400: a model without computer use must not stop the ones after it.
             try_next: matches!(status, 400 | 401 | 403 | 404 | 429 | 500 | 502 | 503),
+        }),
+        // A slow model is not a broken connection; say which one it was.
+        Err(ureq::Error::Transport(_)) if started.elapsed() >= limit => Err(Failure {
+            message: format!("{model}: no answer within {} s", limit.as_secs()),
+            try_next: true,
         }),
         Err(ureq::Error::Transport(_)) => Err(Failure { message: format!("{model}: network error"), try_next: true }),
     }

@@ -8,6 +8,9 @@ use std::sync::Arc;
 /// Upper bound for one `chat.export_transcript` reply (8 MiB of text).
 const MAX_EXPORT_TRANSCRIPT_BYTES: usize = 8 * 1024 * 1024;
 
+/// Spoken turns are saved here. The conversation exists only after the first one.
+pub const LIVE_VOICE_CONVERSATION: &str = "conv-live-voice";
+
 fn bad(m: &str) -> IpcError {
     IpcError::new("invalid_argument", m, true)
 }
@@ -143,7 +146,7 @@ pub fn register(d: &mut Dispatcher, store: Arc<SqliteChatStore>) -> Result<(), S
                 as usize;
             let character = character(r)?;
             let conversation = text(r, "conversation_id")?;
-            let msgs = (if let Some(before) = r.payload.get("before_id").and_then(Value::as_i64) {
+            let found = if let Some(before) = r.payload.get("before_id").and_then(Value::as_i64) {
                 store.messages_before(character, conversation, limit, before)
             } else {
                 let after = r
@@ -152,8 +155,14 @@ pub fn register(d: &mut Dispatcher, store: Arc<SqliteChatStore>) -> Result<(), S
                     .and_then(Value::as_i64)
                     .unwrap_or(0);
                 store.messages(character, conversation, limit, after)
-            })
-            .map_err(|_| bad("Unknown conversation"))?;
+            };
+            let msgs = match found {
+                Ok(msgs) => msgs,
+                // The UI watches the voice conversation while Live is on, also before anything
+                // was said. An error here filled the error log every two seconds.
+                Err(_) if conversation == LIVE_VOICE_CONVERSATION => Vec::new(),
+                Err(_) => return Err(bad("Unknown conversation")),
+            };
             Ok(json!({"messages": msgs}))
         }),
     )

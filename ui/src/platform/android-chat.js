@@ -23,6 +23,7 @@ ${P} .aone-message-viewport{display:flex!important;flex-direction:column}
 ${P} .aone-message-viewport>*{flex:0 0 auto}
 ${P} .aone-message-viewport>.aone-message-spacer:first-child{margin-top:auto}
 ${P} .aone-chat-main .aone-message{max-width:96%!important}
+${P} .aone-chat-main .aone-message.aone-message--assistant{max-width:100%!important}
 ${P} .aone-chat-main .aone-message :is(.aone-message__body,.aone-message__bubble,.aone-message__bubble>p){max-width:100%!important}
 `;
 

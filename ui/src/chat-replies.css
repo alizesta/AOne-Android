@@ -1,0 +1,30 @@
+/* AOne's answers read like ChatGPT or Claude: plain text across the chat column, no bubble.
+   Only the person's messages keep one. The copy / edit / regenerate row sits under the text
+   instead of floating over it. Imported last, after the theme layers. */
+.aone-app .aone-chat-main .aone-message { padding: 10px 8px; }
+
+.aone-app .aone-chat-main .aone-message.aone-message--assistant:not(:has(.aone-message-kind--system, .aone-message-kind--local, .aone-message-kind--error)) .aone-message__body { flex: 1 1 auto; max-width: 100%; }
+:root .aone-app .aone-chat-main .aone-message--assistant .aone-message__bubble {
+  border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0 4px; translate: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.aone-app .aone-chat-main .aone-message--assistant .aone-message__body p {
+  border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; text-align: start;
+}
+
+/* A short message stays as narrow as its text even when the action row under it is wider. */
+.aone-app .aone-chat-main .aone-message--user .aone-message__body { display: flex; flex-direction: column; align-items: flex-end; }
+
+.aone-app .aone-chat-main .aone-message .aone-message__foot {
+  position: static; min-height: 30px; margin: 6px 0 0; padding: 0; border-radius: 0; background: none;
+}
+.aone-app .aone-chat-main .aone-message__foot time { white-space: nowrap; }
+/* neon.css pushes the buttons right; an answer's buttons sit where its text starts. */
+.aone-app .aone-chat-main .aone-message--assistant .aone-message-actions { margin: 0; }
+.aone-app .aone-chat-main .aone-message--assistant .aone-message__bubble:has(p:dir(rtl)) + .aone-message__foot .aone-message-actions { margin-left: auto; }
+
+/* The newest answer always shows its buttons; touch screens have no hover, so all of them do. */
+.aone-app .aone-chat-main .aone-message.aone-message--assistant:nth-last-child(2) :is(.aone-message__foot, .aone-message-actions) { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .aone-app .aone-chat-main .aone-message :is(.aone-message__foot, .aone-message-actions) { opacity: 1; pointer-events: auto; }
+}

@@ -163,17 +163,17 @@ const MessageRow = React.memo(/** @param {any} props */ function MessageRow({ me
               : <span key={attachment.name + attachmentIndex}><Icon name="clip" /> {attachment.name}</span>
           )}
         </div> : message.attachmentCount > 0 ? <div className="aone-message-attachments"><span><Icon name="clip" /> {message.attachmentCount} {text.attachment}</span></div> : null}
-        <div className="aone-message__foot">
-          {message.createdAt && <time>{formatTime(message.createdAt, locale)}{message.role === "user" ? " ✓✓" : ""}</time>}
-          {!message.streaming && <div className="aone-message-actions">
-            <button type="button" onClick={() => void act("copy", message)} title={text.actionCopy} aria-label={text.actionCopy}><Icon name="copy" /></button>
-            {message.role === "user" && message.turnId &&
-              <button type="button" onClick={() => void act("edit", message)} title={text.actionEdit} aria-label={text.actionEdit}><Icon name="edit" /></button>}
-            {message.role === "assistant" && message.turnId && !message.threadOnly &&
-              <button type="button" onClick={() => void act("regenerate", message)} title={text.actionRegenerate} aria-label={text.actionRegenerate}><Icon name="refresh" /></button>}
-            {IS_ANDROID && message.role === "assistant" && <button type="button" onClick={() => void act("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
-          </div>}
-        </div>
+      </div>
+      <div className="aone-message__foot">
+        {message.createdAt && <time>{formatTime(message.createdAt, locale)}{message.role === "user" ? " ✓✓" : ""}</time>}
+        {!message.streaming && <div className="aone-message-actions">
+          <button type="button" onClick={() => void act("copy", message)} title={text.actionCopy} aria-label={text.actionCopy}><Icon name="copy" /></button>
+          {message.role === "user" && message.turnId &&
+            <button type="button" onClick={() => void act("edit", message)} title={text.actionEdit} aria-label={text.actionEdit}><Icon name="edit" /></button>}
+          {message.role === "assistant" && message.turnId && !message.threadOnly &&
+            <button type="button" onClick={() => void act("regenerate", message)} title={text.actionRegenerate} aria-label={text.actionRegenerate}><Icon name="refresh" /></button>}
+          {IS_ANDROID && message.role === "assistant" && <button type="button" onClick={() => void act("speak", message)} title={text.actionSpeak} aria-label={text.actionSpeak}><Icon name="speaker" /></button>}
+        </div>}
       </div>
     </div>
     {message.role === "user" && <span className="aone-user-avatar" aria-hidden="true">●</span>}
@@ -235,9 +235,14 @@ export function VirtualMessageList({ messages, supplementalMessages = [], stream
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return undefined;
-    const update = () => {
-      const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
-      stickToBottom.current = distance < 150;
+    const update = event => {
+      // Only scrolling decides whether we follow the newest message. A resize that happens while
+      // the reader is at the bottom (late row heights, the keyboard) is not them leaving it.
+      if (event?.type === "scroll") {
+        stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 150;
+      } else if (stickToBottom.current) {
+        element.scrollTop = element.scrollHeight;
+      }
 
       if (IS_ANDROID) {
         // Keep the first visible message fixed when older history is prepended or row heights change.

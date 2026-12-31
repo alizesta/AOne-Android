@@ -18,7 +18,8 @@ const CHAT_MODEL: &str = "gemini-3.5-flash-lite";
 // The worst case of all parts together stays under the desktop app's 90 s request limit.
 const KEY_TIMEOUT: Duration = Duration::from_secs(8);
 const CHAT_TIMEOUT: Duration = Duration::from_secs(12);
-const ANALYST_TIMEOUT: Duration = Duration::from_secs(20);
+// Thinking models can need longer than 20 s for one word on a slow connection; consults wait 60 s.
+const ANALYST_TIMEOUT: Duration = Duration::from_secs(30);
 const LIVE_BUDGET: Duration = Duration::from_secs(25);
 const LIVE_TRY: Duration = Duration::from_secs(10);
 

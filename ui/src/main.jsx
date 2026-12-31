@@ -42,6 +42,7 @@ import "./liquid.css";
 import "./settings-sidebar.css";
 import "./conversation-rail.css";
 import "./button-motion.css";
+import "./chat-replies.css";
 import { installThemePicker } from "./theme-picker.js";
 import { installWallpaperPicker } from "./wallpaper-picker.js";
 import { installPersonaEditor } from "./persona-editor.js";
