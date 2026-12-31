@@ -1,4 +1,4 @@
-# Android APK build: failure (upstream bd4f55b, source 1b5d37c)
+# Android APK build: failure (upstream 5b6bd25, source 25875c2)
 
 ```
 ---
@@ -10,9 +10,9 @@ info: downloading component rust-std
 Ran 3 tests in 0.002s
 
 OK
-✔ keeps a visible message at the same viewport offset after older history is prepended (0.798276ms)
-✔ compensates when measured rows above the anchor become taller (0.109205ms)
-✔ rejects missing anchors and malformed offsets (0.116278ms)
+✔ keeps a visible message at the same viewport offset after older history is prepended (0.634241ms)
+✔ compensates when measured rows above the anchor become taller (0.080259ms)
+✔ rejects missing anchors and malformed offsets (0.076544ms)
 ℹ tests 3
 ℹ suites 0
 ℹ pass 3
@@ -20,9 +20,9 @@ OK
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 86.586209
+ℹ duration_ms 52.045028
 
-added 36 packages in 3s
+added 36 packages in 1s
 
 > @aone/ui-workspace@0.1.0 typecheck
 > npm run typecheck:ts && npm run typecheck:js
