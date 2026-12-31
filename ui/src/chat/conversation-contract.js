@@ -15,3 +15,9 @@ export function transcriptFromExport(exported) {
   if (!transcript) return null;
   return { transcript, truncated: exported.truncated === true };
 }
+
+// A reply belongs to the conversation that started it; other conversations show neither its text nor Stop (BUG-123).
+export function streamView(runConversation, activeConversation, streamingText) {
+  const viewingRun = !runConversation || runConversation === activeConversation;
+  return { viewingRun, shownStreamingText: viewingRun ? streamingText : "" };
+}

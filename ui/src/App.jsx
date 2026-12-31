@@ -251,20 +251,26 @@ function AppContent() {
     <div className={"layout aone-ref-layout" + (activePage === "chat" ? " layout--chat" : "")} dir="ltr">
       <GlassSurface className="nav aone-side" style={sidebarStyle} role="navigation" aria-label={fa ? "ناوبری اصلی" : "Main navigation"}>
         <div className="aone-side-brand"><strong><Icon name="cat" size={34} /> AONE <Icon name="sparkle" size={18} /></strong><small>{fa && !IS_ANDROID ? "همراه هوش مصنوعی تو" : "Your AI Companion"}</small></div>
-        {NAVIGATION_ITEMS.map(item =>
-          <button key={item.id} type="button"
-            className={item.kind === "page" && activeNavigationPage === item.id ? "selected" : ""}
-            aria-current={item.kind === "page" && activeNavigationPage === item.id ? "page" : undefined}
+        {NAVIGATION_ITEMS.map(item => {
+          const selected = item.kind === "page" && (
+            activeNavigationPage === item.id ||
+            (item.id === "settings" && SECTION_PAGES.includes(activeNavigationPage))
+          );
+          return <button key={item.id} type="button" data-navigation-page={item.id}
+            className={selected ? "selected" : ""}
+            aria-current={selected ? "page" : undefined}
             onClick={() => {
               if (/** @type {string} */ (item.kind) === "chat-action") {
                 navigate("chat");
                 setPendingChatCommand({ eventName: /** @type {any} */ (item).eventName });
               } else {
+                if (item.id === "settings") setSettingsGroup("appearance");
                 navigate(item.id);
               }
             }}>
             <Icon name={item.icon} /><small dir="auto">{fa ? item.label.fa : item.label.en}</small>
-          </button>)}
+          </button>;
+        })}
         <div id="aone-side-conversations" />
       </GlassSurface>
 

@@ -5,34 +5,30 @@ name = "aone-desktop-app"
 version = "0.1.0"
 description = "AOne desktop application host"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.94"
 
 [[bin]]
 name = "aone-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
-# tauri-build 2.4.0 is the release paired with tauri 2.8.0 (tauri-cli 2.8.0 metadata).
-# The previous pin =2.13.0 does not exist on crates.io (latest 2.7.x) and fails resolution.
-tauri-build = { version = "=2.4.0", features = [] }
+tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "=2.8.0", features = ["tray-icon", "image-png"] }
-# Keep the tauri runtime chain on the 2.8 line. tauri 2.8.0 only requires "^2.8.0" of these,
-# so cargo otherwise floats them to tauri-runtime 2.11.x / tauri-runtime-wry 2.9.x (API mismatch).
-tauri-utils = "=2.7.0"
-tauri-runtime = "=2.8.0"
-tauri-runtime-wry = "=2.8.1"
-wry = "=0.53.5"
+tauri = { version = "=2.13.1", features = ["tray-icon", "image-png"] }
+tauri-utils = "=2.11.1"
+tauri-runtime = "=2.13.1"
+tauri-runtime-wry = "=2.14.0"
+wry = "=0.58.2"
 aone-host = { path = "../../rust/aone_host" }
 aone-app = { path = "../../rust/aone_app" }
 aone-ipc = { path = "../../rust/aone_ipc" }
-tauri-plugin-clipboard-manager = "=2.2.3"
-tauri-plugin-dialog = "=2.2.2"
-tauri-plugin-fs = "=2.3.0"
-serde_json = "=1.0.154"
-tauri-plugin-global-shortcut = "=2.2.0"
-tauri-plugin-notification = "=2.2.3"
+tauri-plugin-clipboard-manager = "=2.5.0"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-fs = "=2.8.0"
+serde_json = "=1.0.157"
+tauri-plugin-global-shortcut = "=2.4.1"
+tauri-plugin-notification = "=2.8.1"
 
 [dev-dependencies]
 tempfile = "3"

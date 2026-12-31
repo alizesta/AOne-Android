@@ -76,3 +76,21 @@ fn cadence_reader_is_closed_to_unknown_profiles() {
     // behavior is exercised by its default branch where a user has no saved mode.
     assert_eq!(read_cadence(Path::new("/path/that/does/not/exist")), "smart");
 }
+
+#[test]
+fn app_frames_follow_the_selected_sources_and_desktop_owns_its_screen() {
+    assert_eq!(LiveSource::parse(Some("both")), Some(LiveSource::Both));
+    assert_eq!(LiveSource::parse(Some("microphone")), None);
+    assert!(app_frame_allowed(LiveSource::Both, LiveSource::Camera, false));
+    assert!(!app_frame_allowed(LiveSource::Both, LiveSource::Screen, false));
+    assert!(app_frame_allowed(LiveSource::Both, LiveSource::Screen, true));
+    assert!(!app_frame_allowed(LiveSource::Screen, LiveSource::Camera, true));
+    assert!(!app_frame_allowed(LiveSource::Camera, LiveSource::Screen, true));
+}
+
+#[test]
+fn app_frames_tolerate_timer_jitter_but_keep_the_cadence() {
+    assert!(app_frame_due(0, 10_000, 2_000));
+    assert!(app_frame_due(10_000, 11_800, 2_000));
+    assert!(!app_frame_due(10_000, 11_000, 2_000));
+}

@@ -26,6 +26,7 @@ data/
 *.sqlite3
 
 # Local credentials and settings
+android/google-services.json
 .env
 .env.*
 !.env.example

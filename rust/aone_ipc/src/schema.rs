@@ -293,6 +293,15 @@ mod contract_regression_tests {
             .validate_payload("vision.android_frame", missing.as_object().expect("object"))
             .is_err());
 
+        let from_screen = json!({"frame_b64": "ZmFrZS1qcGVn", "source": "screen"});
+        assert!(registry
+            .validate_payload("vision.android_frame", from_screen.as_object().expect("object"))
+            .is_ok());
+        let both = json!({"user_confirmed": true, "source": "both"});
+        assert!(registry
+            .validate_payload("vision.start_live", both.as_object().expect("object"))
+            .is_ok());
+
         let unexpected = json!({"frame_b64": "ZmFrZS1qcGVn", "unexpected": true});
         assert!(registry
             .validate_payload("vision.android_frame", unexpected.as_object().expect("object"))

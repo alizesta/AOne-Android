@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "peerDependencies": {
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "dependencies": {
     "@aone/tokens": "0.1.0",
-    "glisse": "1.0.1"
+    "glisse": "1.0.4"
   },
   "exports": {
     ".": "./src/index.tsx",

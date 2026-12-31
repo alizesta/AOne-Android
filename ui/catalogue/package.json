@@ -9,7 +9,7 @@
     "@aone/i18n": "0.1.0",
     "@aone/neon-icons": "0.1.0",
     "@aone/tokens": "0.1.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

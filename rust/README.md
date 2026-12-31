@@ -34,7 +34,7 @@ The PyO3 bridge remains an integration edge for the Memory and Emotion crates wh
 
 ## Toolchain and checks
 
-Use the repository-pinned Rust toolchain and lockfile. From the repository root, the workspace checks are:
+Use the repository-pinned Rust toolchain (`rust-toolchain.toml`, Rust 1.101.0 with `rustfmt` and `clippy`) and lockfile. From the repository root, the workspace checks are:
 
 ```powershell
 cargo fmt --manifest-path rust/Cargo.toml --all -- --check

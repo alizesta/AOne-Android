@@ -1,10 +1,13 @@
+import "../android.css";
 import "./android-fixes.css";
 import { resolveAndroidSwipe } from "./android-swipe.js";
+import { resolveAndroidBackAction } from "./android-back.js";
 
 // Android additions on top of android-shell.js.
 export function installAndroidFixes(doc = document) {
   const win = /** @type {any} */ (doc.defaultView);
   const root = doc.documentElement;
+  root.classList.add("aone-android");
   const one = selector => /** @type {HTMLElement | null} */ (doc.querySelector(selector));
   const tab = index => /** @type {HTMLElement | undefined} */ (doc.querySelectorAll(".aone-side > button")[index]);
   // Native code dispatches on window, but the speech and camera modules listen on document.
@@ -74,48 +77,86 @@ export function installAndroidFixes(doc = document) {
     win.KiraAndroid?.speech?.("cancel", "");
   });
 
-  // Settings: a list that opens one section at a time, with Memory and Voice as rows.
-  let fromSettings = false;
+  // Settings sections are an in-app stack. Tauri owns Android system Back;
+  // browser history is reserved for actual WebView navigation.
   const closeSection = () => root.classList.remove("aone-settings-detail");
-  back.addEventListener("click", () => {
-    if ((one(".aone-memories-page") || one(".aone-voice-page")) && !fromSettings) {
-      tab(2)?.click();
+  const settingsButton = () => one('.aone-side > button[data-navigation-page="settings"]');
+  const currentBackAction = () => resolveAndroidBackAction({
+    drawerOpen: root.classList.contains("aone-drawer"),
+    settingsDetail: root.classList.contains("aone-settings-detail"),
+    memoryPage: Boolean(one(".aone-memories-page")),
+    voicePage: Boolean(one(".aone-voice-page"))
+  });
+  const handleBack = () => {
+    const action = currentBackAction();
+    if (action === "close-drawer") {
+      root.classList.remove("aone-drawer");
+      return true;
+    }
+    if (action === "show-settings-menu") {
+      closeSection();
+      return true;
+    }
+    if (action === "open-settings") {
+      settingsButton()?.click();
+      return true;
+    }
+    return false;
+  };
+  back.addEventListener("click", handleBack);
+
+  let backListener = null;
+  let backRegistrationPending = false;
+  const syncBackListener = () => {
+    const shouldHandle = currentBackAction() !== "delegate";
+    const app = win.__TAURI__?.app;
+    if (!shouldHandle) {
+      if (backListener) {
+        const listener = backListener;
+        backListener = null;
+        Promise.resolve(listener.unregister()).catch(error =>
+          console.warn("Android Back listener could not be removed.", error));
+      }
       return;
     }
-    win.history.back();
-  });
+    if (typeof app?.onBackButtonPress !== "function" || backListener || backRegistrationPending) return;
+    backRegistrationPending = true;
+    Promise.resolve(app.onBackButtonPress(() => { handleBack(); }))
+      .then(listener => {
+        backRegistrationPending = false;
+        if (currentBackAction() !== "delegate") backListener = listener;
+        else Promise.resolve(listener.unregister()).catch(error =>
+          console.warn("Android Back listener could not be removed.", error));
+      })
+      .catch(error => {
+        backRegistrationPending = false;
+        console.error("Android Back listener could not be registered.", error);
+      });
+  };
+
   doc.addEventListener("click", event => {
     const target = /** @type {Element} */ (event.target);
     if (!event.isTrusted) return;
-    if (target.closest?.(".aone-side > button")) { closeSection(); fromSettings = false; }
+    if (target.closest?.(".aone-side > button")) closeSection();
 
     const sidebarButton = target.closest?.(".aone-android-section > .aone-settings-sidenav button");
     if (sidebarButton) {
       const section = sidebarButton.getAttribute("data-settings-section");
-      // Memories and Voice are separate routes, not detail sections inside Settings.
+      // Memory and Voice are full pages, but Back still returns to the Settings menu.
       if (section === "memories" || section === "voice") {
-        fromSettings = true;
-        win.history.pushState({ aone: "page" }, "");
+        closeSection();
         return;
       }
-      fromSettings = false;
       root.classList.add("aone-settings-detail");
-      win.history.pushState({ aone: "section" }, "");
       one(".aone-settings-wrap")?.scrollTo(0, 0);
       return;
     }
 
     if (target.closest?.(".aone-settings > .aone-glass-tabs > button")) {
       root.classList.add("aone-settings-detail");
-      win.history.pushState({ aone: "section" }, "");
       one(".aone-settings-wrap")?.scrollTo(0, 0);
     }
   }, true);
-  win.addEventListener("popstate", () => {
-    if (root.classList.contains("aone-settings-detail")) { closeSection(); return; }
-    if (fromSettings && (one(".aone-memories-page") || one(".aone-voice-page"))) tab(2)?.click();
-    fromSettings = false;
-  });
   let start = null;
   doc.addEventListener("touchstart", event => {
     const target = /** @type {Element | null} */ (event.target);
@@ -183,7 +224,9 @@ export function installAndroidFixes(doc = document) {
     const box = viewport();
     if (box && !seen.has(box)) { seen.add(box); resized.observe(box); }
     place();
+    syncBackListener();
   };
   new win.MutationObserver(sync).observe(doc.body, { childList: true, subtree: true, characterData: true });
+  new win.MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
   sync();
 }

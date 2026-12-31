@@ -21,7 +21,7 @@ import { stripInternalEmotionPrefix } from "./display-text.js";
 import { mergeSupplementalMessages } from "./message-threading.js";
 import { createLocalIdGenerator } from "./local-id.js";
 import { parseStoredTimestamp } from "./timestamps.js";
-import { isConversationUpdateAck, transcriptFromExport } from "./conversation-contract.js";
+import { isConversationUpdateAck, transcriptFromExport, streamView } from "./conversation-contract.js";
 import { finishToolProgress, updateToolProgress } from "./tool-progress.js";
 import { createMessageLoadGuard } from "./message-load-guard.js";
 import { geminiLiveStartupFailure, isGeminiLiveReady } from "./live-status.js";
@@ -1496,8 +1496,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
     void submitRef.current(null, next.text);
   }, [isBusy, loading, queue, activeConversationId]);
 
-  const viewingRun = !runConversation || runConversation === activeConversationId;
-  const shownStreamingText = viewingRun ? streamingText : "";
+  const { viewingRun, shownStreamingText } = streamView(runConversation, activeConversationId, streamingText);
 
   const selectedConversation = id => conversations.find(item => conversationIdOf(item) === id);
 

@@ -4,6 +4,7 @@ import { createSettingsBridgeClient } from "@aone/settings/bridge-client";
 import { call as callCore, subscribeEvents } from "../bridge/call.js";
 import { GlassSurface } from "../glass/GlassSurface.jsx";
 import { useI18n } from "@aone/i18n";
+import AndroidFirebaseAccount from "../platform/AndroidFirebaseAccount.jsx";
 
 const copy = {
   fa: {
@@ -105,6 +106,7 @@ export default function SettingsPage({ lang = "en", group = "appearance" }) {
 
   return <section className="settings-page">
     {error && <p className="settings-page__error" role="alert">{error}</p>}
+    {IS_ANDROID && <AndroidFirebaseAccount lang={lang} />}
     <SettingsWorkspace client={simpleClient} domainClient={domainClient} characterId="kira" visibleGroups={/** @type {any} */ (VISIBLE_GROUPS)} initialGroup={/** @type {any} */ (group)} />
   </section>;
 }

@@ -1,0 +1,60 @@
+.aone-firebase-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.aone-firebase-account__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.aone-firebase-account__copy strong {
+  color: var(--text-primary, var(--color-text, inherit));
+  font-size: 0.94rem;
+}
+
+.aone-firebase-account__copy span,
+.aone-firebase-account__copy small {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary, var(--color-muted, inherit));
+  font-size: 0.82rem;
+}
+
+.aone-firebase-account__copy .aone-firebase-account__error {
+  color: var(--status-danger, #d45b68);
+}
+
+.aone-firebase-account__button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border, rgba(255,255,255,.18));
+  border-radius: 12px;
+  background: var(--glass-surface-strong, rgba(255,255,255,.08));
+  color: var(--text-primary, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.aone-firebase-account__button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+@media (max-width: 420px) {
+  .aone-firebase-account {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .aone-firebase-account__button {
+    width: 100%;
+  }
+}

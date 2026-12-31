@@ -38,3 +38,8 @@ The root `package.json` and `package-lock.json` own the production app, Tauri CL
 - `flat` and `frost` glass tiers are implemented; optical refraction/dispersion still require host acceptance before they can be described as production effects.
 - Qt and Python runtime retirement remains staged and must be completed by the owning migration tasks; no legacy host is reintroduced as a fallback for the canonical app.
 - Tests, npm installation, typecheck, Vite build and Tauri runtime checks remain owner-run and have not been executed as part of this migration.
+
+
+## Toolchain
+
+Use the Node.js version pinned in `.nvmrc` (26.15.1) and npm 12.2.3 as declared by the workspace package manifest. The Tauri CLI is pinned to 2.13.1 and is kept aligned with the Rust Tauri crates in `src-tauri/Cargo.toml`.
