@@ -1,15 +1,15 @@
-# Android APK build: failure (upstream 19894ec, source 6673a69)
+# Android APK build: failure (upstream 78382a2, source 31baa1c)
 
 ```
 ---
   ---
-  duration_ms: 0.116342
+  duration_ms: 0.095577
   type: 'test'
   ...
 # Subtest: rejects missing anchors and malformed offsets
 ok 3 - rejects missing anchors and malformed offsets
   ---
-  duration_ms: 0.105746
+  duration_ms: 0.085839
   type: 'test'
   ...
 1..3
@@ -20,7 +20,7 @@ ok 3 - rejects missing anchors and malformed offsets
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 44.376316
+# duration_ms 38.793835
 
 added 37 packages in 1s
 
