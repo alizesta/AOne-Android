@@ -25,6 +25,8 @@ const KEY = "aone.modelUse";
 const short = id => id.replace("gemini-", "").replace(/-/g, " ").replace(/\b[a-z]/g, c => c.toUpperCase());
 const about = id => id.includes("pro") ? "For complex work" : id.includes("lite") ? "Fastest for quick answers" : "Fast for everyday tasks";
 const version = id => parseFloat(id.match(/\d+(\.\d+)?/)?.[0] ?? "0");
+// The owner keeps Helium among the main models and Hydrogen under "More models".
+const rank = id => id.includes("helium") ? -1 : id.includes("hydrogen") ? 1 : 0;
 const uses = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const bump = id => {
   try { const all = uses(); all[id] = (all[id] || 0) + 1; localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* storage is off */ }
@@ -66,7 +68,7 @@ export function installModelSheet(doc = document) {
       add("span", page === "effort" ? "Effort" : page === "more" ? "More models" : "Model", head);
       const count = uses();
       const ids = Array.from(models.options, o => o.value).filter(Boolean)
-        .sort((a, b) => (count[b] || 0) - (count[a] || 0) || version(b) - version(a) || a.localeCompare(b));
+        .sort((a, b) => rank(a) - rank(b) || (count[b] || 0) - (count[a] || 0) || version(b) - version(a) || a.localeCompare(b));
       const top = ids.slice(0, 4);
       if (models.value && !top.includes(models.value)) top[3] = models.value;
       const list = page === "more" ? ids.filter(id => !top.includes(id)) : top;

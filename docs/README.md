@@ -9,7 +9,7 @@ The root tracker is the only active task queue. `Bugsbunny.md` is the active def
 - [Runtime Reference](RUNTIME_REFERENCE.md) — Voice/Gemini Live, internal Emotion, Vision/Eye, Desktop capabilities and diagnostics.
 - [UI Reference](UI_REFERENCE.md) — React workspace, navigation, Chat interaction and design/accessibility rules.
 - [Kira Intelligence](CHARACTER_INTELLIGENCE_REFERENCE.md) — single-identity Kira, Memory, internal Emotion and read-only self-inspection.
-- [Operations Guide](OPERATIONS_GUIDE.md) — installation, configuration and Windows operations.
+- [Operations Guide](OPERATIONS_GUIDE.md) — installation, configuration, Android build identity and Windows operations.
 - [Settings and Secrets](SETTINGS_SECRETS_ARCHITECTURE.md) — settings ownership, credential handling and migrations.
 - [Provider and Route Manager](ROUTE_MANAGER_GUIDE.md) — provider catalogue, capability and route selection.
 - [MCP Server Integration](MCP_AGENTS.md) — external tool server configuration and safety.

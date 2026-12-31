@@ -479,9 +479,11 @@ export interface CommandPayloadMap {
   "vision.live_status": Record<string, never>;
   "vision.start_live": {
     "user_confirmed": true;
+    "source"?: "screen" | "camera" | "both";
   };
   "vision.android_frame": {
     "frame_b64": string;
+    "source"?: "screen" | "camera";
   };
   "vision.stop_live": Record<string, never>;
   "emotion.feedback": {

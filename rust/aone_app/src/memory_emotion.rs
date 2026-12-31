@@ -60,6 +60,42 @@ pub enum MemoryEmotionError {
     Persistence(String),
 }
 
+impl MemoryEmotionError {
+    /// The error kind alone. Safe to log: the error text may quote stored content.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::InvalidConfiguration => "invalid_configuration",
+            Self::InvalidInput => "invalid_input",
+            Self::WorkerQueueFull => "queue_full",
+            Self::WorkerTimedOut => "worker_timeout",
+            Self::DuplicateCharacter => "duplicate_character",
+            Self::UnsupportedCharacter => "unsupported_character",
+            Self::UnknownCharacter => "unknown_character",
+            Self::NotReady => "not_ready",
+            Self::AlreadyReady => "already_ready",
+            Self::LockPoisoned => "lock_poisoned",
+            Self::Emotion(_) => "emotion",
+            Self::Memory(_) => "memory",
+            Self::Persistence(_) => "persistence",
+        }
+    }
+}
+
+pub(crate) fn record_memory_failure(stage: &str, message_id: &str, error: &MemoryEmotionError) {
+    crate::telemetry_runtime::record(aone_core::telemetry::RuntimeEvent {
+        component: "memory".to_owned(),
+        operation: "memory_failure".to_owned(),
+        status: "failed".to_owned(),
+        duration_ms: None,
+        trace_id: None,
+        details: vec![
+            ("stage".to_owned(), stage.to_owned()),
+            ("message_id".to_owned(), message_id.to_owned()),
+            ("cause".to_owned(), error.kind().to_owned()),
+        ],
+    });
+}
+
 impl fmt::Display for MemoryEmotionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

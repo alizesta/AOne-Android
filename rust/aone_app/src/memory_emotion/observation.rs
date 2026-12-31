@@ -275,6 +275,12 @@ impl MemoryHandle {
         message_id: &str,
         error: &MemoryEmotionError,
     ) {
+        let stage = match message_id {
+            "summary" => "summary",
+            id if id.starts_with("rewind-") => "rewind",
+            _ => "enqueue",
+        };
+        record_memory_failure(stage, message_id, error);
         let diagnostic = format!(
             "chat observation {} for {} was not queued: {}",
             message_id,

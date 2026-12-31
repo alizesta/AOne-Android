@@ -1842,12 +1842,6 @@ export default function ChatWorkspace({ locale = "fa" }) {
             </div>}
             <textarea ref={composerRef} aria-label={text.composer} dir={fa ? "rtl" : "ltr"} value={draft} rows={1} disabled={!bridgeReady || loading}
               placeholder={text.composer} onChange={event => setDraft(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  void submit(event);
-                }
-              }}
               onPaste={event => {
                 const pastedFiles = event.clipboardData?.files;
                 if (pastedFiles?.length) {

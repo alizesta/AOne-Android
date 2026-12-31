@@ -9,7 +9,7 @@
 - [مرجع Runtime](RUNTIME_REFERENCE.md) — Voice/Gemini Live، Emotion داخلی، Vision/Eye، Desktop و Diagnostics.
 - [مرجع UI](UI_REFERENCE.md) — Workspace رابط، Navigation، تعامل Chat و قواعد طراحی/دسترس‌پذیری.
 - [هوشمندی Kira](CHARACTER_INTELLIGENCE_REFERENCE.md) — هویت واحد Kira، Memory، Emotion داخلی و Self-Inspection فقط‌خواندنی.
-- [راهنمای عملیات](OPERATIONS_GUIDE.md) — نصب، تنظیمات و راهبری Windows.
+- [راهنمای عملیات](OPERATIONS_GUIDE.md) — نصب، تنظیمات، شناسهٔ بیلد Android و راهبری Windows.
 - [Settings و Secrets](SETTINGS_SECRETS_ARCHITECTURE.md) — مالکیت تنظیمات، Credential و Migration.
 - [Provider و Route Manager](ROUTE_MANAGER_GUIDE.md) — کاتالوگ Provider، قابلیت مدل و انتخاب Route.
 - [یکپارچه‌سازی MCP](MCP_AGENTS.md) — پیکربندی ابزارهای خارجی و قواعد ایمنی.

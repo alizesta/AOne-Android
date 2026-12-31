@@ -2170,6 +2170,10 @@
         "user_confirmed": {
           "type": "boolean",
           "const": true
+        },
+        "source": {
+          "type": "string",
+          "enum": ["screen", "camera", "both"]
         }
       },
       "required": [
@@ -2178,13 +2182,17 @@
       "additionalProperties": false
     },
     "vision.android_frame": {
-      "description": "Submit one user-consented JPEG frame from the Android camera to the active Gemini Live session.",
+      "description": "Submit one user-consented JPEG frame the app captured (camera, or the Android screen) to the active Gemini Live session.",
       "type": "object",
       "properties": {
         "frame_b64": {
           "type": "string",
           "minLength": 1,
           "maxLength": 5592421
+        },
+        "source": {
+          "type": "string",
+          "enum": ["screen", "camera"]
         }
       },
       "required": [

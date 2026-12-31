@@ -33,12 +33,15 @@ import { installAndroidSpeech } from "./platform/android-speech.js";
 import { installAndroidVision } from "./platform/android-vision.js";
 import { installAndroidChat } from "./platform/android-chat.js";
 import { installModelSheet } from "./platform/android-model-sheet.js";
+import { installAndroidLight } from "./platform/android-light.js";
 import "./platform/android-ux.css";
+import "./platform/android-light.css";
 import "./platform/android-settings.css";
 import "./neon-lilac.css";
 import "./liquid.css";
 import "./settings-sidebar.css";
 import "./conversation-rail.css";
+import "./button-motion.css";
 import { installThemePicker } from "./theme-picker.js";
 import { installWallpaperPicker } from "./wallpaper-picker.js";
 import { installPersonaEditor } from "./persona-editor.js";
@@ -59,6 +62,7 @@ if (document.documentElement.dataset.aoneCompanion !== "true") {
   installMobileShell();
   if (IS_ANDROID) {
     // Bridge events are forwarded window → document before speech and camera listeners attach.
+    installAndroidLight();
     installAndroidFixes();
     installAndroidSpeech();
     installAndroidVision();

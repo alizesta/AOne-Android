@@ -2,12 +2,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import androidPalette from "./android-palette.postcss.js";
 
 const uiRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
   base: "./",
+  css: { postcss: { plugins: [androidPalette()] } },
   resolve: {
     dedupe: ["react", "react-dom", "glisse"],
     alias: {

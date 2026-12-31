@@ -60,6 +60,8 @@ export function installThemePicker(doc = document) {
     // Write only on change: the observer below also sees these edits.
     if (icon.textContent !== glyph) icon.textContent = glyph;
     if (text.textContent !== label) text.textContent = label;
+    const mode = isDark() ? "sun" : "moon";
+    if (toggle.dataset.icon !== mode) toggle.dataset.icon = mode;
   };
   const choose = (mode) => {
     chosen = mode;

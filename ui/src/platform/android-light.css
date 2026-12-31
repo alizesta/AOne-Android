@@ -1,0 +1,13 @@
+/* Android light theme: gold marks only what is chosen. Every other gold turns neutral at build
+   time (android-palette.postcss.js); these rules keep the chosen things gold. */
+html.aone-android.aone-light .aone-app :is(.nav.aone-side > button.selected, button[aria-selected="true"], button[aria-pressed="true"]:not(.aone-wallpapers button)) {
+  color: #fff !important; background: #8b7650 !important; border-color: #8b7650 !important;
+}
+html.aone-android.aone-light .aone-app :is(.nav.aone-side > button.selected, button[aria-selected="true"], button[aria-pressed="true"]:not(.aone-wallpapers button)) :is(small, span, svg) { color: #fff !important; }
+html.aone-android.aone-light .aone-app .aone-glass-switch input:checked + .aone-glass-switch__track { background: #8b7650 !important; border-color: #8b7650 !important; }
+html.aone-android.aone-light .aone-app input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: #8b7650 !important; }
+html.aone-android.aone-light .aone-app .aone-wallpapers [aria-pressed="true"] i { border-color: #8b7650 !important; }
+html.aone-android.aone-light .aone-app .aone-conversation-row.is-active { background: rgba(139, 118, 80, .16) !important; border-color: #8b7650 !important; }
+html.aone-android.aone-light .aone-app .aone-conversation-row.is-active :is(strong, span) { color: #7a6535 !important; }
+html.aone-android.aone-light .aone-sheet.aone-sheet { --accent: #7a6535 !important; }
+html.aone-android.aone-light .aone-android-plus button[aria-checked="true"] { color: #7a6535; font-weight: 700; }

@@ -330,6 +330,7 @@ impl Service for MemoryService {
                                 row.timestamp,
                                 &row.flags,
                             ) {
+                                record_memory_failure("store", &row.message_id, &error);
                                 queue.record_diagnostic(format!(
                                     "observation {} for {}: {error}",
                                     row.message_id,

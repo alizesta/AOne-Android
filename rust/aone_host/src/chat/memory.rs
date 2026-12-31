@@ -114,7 +114,7 @@ impl ChatService {
                     });
                 }
             }
-            Err(_) => {
+            Err(error) => {
                 // Timed-out work stays queued; Chat proceeds using the last durable Memory view.
                 let elapsed = sync_started.elapsed();
                 let timed_out = elapsed >= CHAT_MEMORY_FLUSH_BUDGET;
@@ -129,6 +129,7 @@ impl ChatService {
                     trace_id: Some(request_id.to_owned()),
                     details: vec![
                         ("stage".to_owned(), "flush".to_owned()),
+                        ("cause".to_owned(), error.kind().to_owned()),
                         ("wait_ms".to_owned(), wait_ms),
                         ("budget_ms".to_owned(), budget_ms),
                     ],
@@ -138,14 +139,18 @@ impl ChatService {
 
         match memory.build_context(&cid, &[], false, Some(user_text), MEMORY_PROMPT_BUDGET) {
             Ok(block) => block,
-            Err(_) => {
+            Err(error) => {
                 telemetry::record(RuntimeEvent {
                     component: "memory".to_owned(),
                     operation: "chat_memory_context".to_owned(),
                     status: "failed".to_owned(),
                     duration_ms: None,
                     trace_id: Some(request_id.to_owned()),
-                    details: vec![("stage".to_owned(), "build_context".to_owned())],
+                    details: vec![
+                        ("stage".to_owned(), "build_context".to_owned()),
+                        ("message_id".to_owned(), request_id.to_owned()),
+                        ("cause".to_owned(), error.kind().to_owned()),
+                    ],
                 });
                 String::new()
             }

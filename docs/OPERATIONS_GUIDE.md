@@ -9,6 +9,16 @@ This guide covers the current Kira desktop product. Detailed architecture and ac
 - Do not move databases or credential files while Kira is running.
 - A successful file copy is not proof that migration, startup or rollback succeeded.
 
+## Android builds and build number
+
+The **Android APK** workflow builds signed APKs from `AOne/new-main`.
+
+- The GitHub Actions run number is the Android build number. CI supplies the same value as `ANDROID_BUILD_NUMBER` for native Android version-code generation and `VITE_ANDROID_BUILD_NUMBER` for the UI.
+- In the Android app, open **Settings → Help & About → Updates** to see **Android build #N**.
+- The matching CI artifact is named `aone-android-N`.
+- This displayed number is the Actions run number, not Android's generated `versionCode`; the latter remains independently monotonic for installation upgrades.
+- A local Android build without the CI variable does not show a fabricated number.
+
 ## 2. Chat and model selection
 
 - Chat supports scoped conversations, attachments, a bounded message queue, Stop and tool progress/approval feedback.
@@ -72,6 +82,15 @@ Keep logs bounded and redact secrets and private payloads. A performance report 
 
 ### نصب و اجرا
 از اسکریپت‌های پشتیبانی‌شدهٔ نصب، اجرا و Update ویندوز استفاده کنید. مسیر Data را هنگام نصب با دقت انتخاب کنید؛ Update باید همان مسیر را حفظ کند. هنگام اجرای برنامه دیتابیس و Credential را دستی جابه‌جا نکنید.
+
+### بیلد اندروید و شمارهٔ بیلد
+APK اندروید از Workflow با نام **Android APK** روی شاخهٔ `new-main` ساخته و با گواهی Release امضا می‌شود.
+
+- شمارهٔ اجرای GitHub Actions همان شمارهٔ بیلد اندروید است؛ CI همان عدد را به Native با نام `ANDROID_BUILD_NUMBER` و به رابط با نام `VITE_ANDROID_BUILD_NUMBER` می‌دهد.
+- در برنامه از مسیر **Settings → Help & About → Updates** مقدار **Android build #N** دیده می‌شود.
+- Artifact متناظر با همان شماره، `aone-android-N` نام دارد.
+- این عدد، شمارهٔ اجرای Workflow است و با `versionCode` اندروید یکی نیست؛ `versionCode` جداگانه و به‌صورت افزایشی برای نصب و ارتقا مدیریت می‌شود.
+- بیلد محلی که متغیر CI را ندارد، شمارهٔ ساختگی نشان نمی‌دهد.
 
 ### Chat و مدل
 مدل Chat از انتخاب‌گر کنار Composer انتخاب می‌شود. مدل‌های Free واجد شرایط پس از کشف به‌صورت خودکار فعال می‌شوند؛ مدل‌های Paid تغییر نمی‌کنند. Effort فقط برای مدل‌هایی نمایش داده می‌شود که واقعاً از آن پشتیبانی می‌کنند. Free بودن به معنی تضمین سهمیه یا پاسخ موفق نیست.

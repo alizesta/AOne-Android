@@ -143,7 +143,7 @@
   html.aone-android .aone-app .aone-settings-sidenav__eyebrow {
     display: block;
     margin: 0 0 3px;
-    color: #d56b89;
+    color: light-dark(#6e6b75, #d56b89);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: .22em;
@@ -242,13 +242,8 @@
     border-top: 1px solid light-dark(rgba(39,34,41,.08), rgba(255,255,255,.065)) !important;
   }
 
-  html.aone-android .aone-app .aone-settings-sidenav__group button[aria-current="page"] {
-    color: light-dark(#8a3853, #fff5f7);
-    background: light-dark(rgba(194,46,83,.09), rgba(194,46,83,.12)) !important;
-  }
-
   html.aone-android .aone-app .aone-settings-sidenav__group button:active {
-    background: light-dark(rgba(194,46,83,.14), rgba(194,46,83,.18)) !important;
+    background: light-dark(rgba(0,0,0,.05), rgba(255,255,255,.07)) !important;
   }
 
   html.aone-android .aone-app .aone-settings-sidenav__group button span {
@@ -271,10 +266,6 @@
     max-height: 24px;
     color: light-dark(#706a73, #d8d4d6);
     opacity: .94;
-  }
-
-  html.aone-android .aone-app .aone-settings-sidenav__group button[aria-current="page"] .aone-settings-sidenav__icon {
-    color: light-dark(#b74769, #e98ca6);
   }
 }
 
@@ -306,18 +297,77 @@
     max-height: 24px !important;
     color: light-dark(#706a73, #d8d4d6) !important;
   }
-
-  html.aone-android .aone-app .aone-settings-sidenav.is-inline .aone-settings-sidenav__group button[aria-current="page"] {
-    color: light-dark(#8a3853, #fff5f7) !important;
-  }
-
-  html.aone-android .aone-app .aone-settings-sidenav.is-inline .aone-settings-sidenav__group button[aria-current="page"] .aone-settings-sidenav__icon {
-    color: light-dark(#b74769, #e98ca6) !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html.aone-android .aone-app .aone-settings-sidenav__group button {
     transition: none;
   }
+}
+
+/* Android: retain the original compact, single-column Settings list.
+   Memory and Voice stay immediately below Appearance, as in the earlier Android UI. */
+html.aone-android .aone-app .aone-settings-sidenav.is-inline {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0;
+  overflow: visible;
+}
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button {
+  display: flex !important;
+  flex: 0 0 44px !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: min(100%, 260px) !important;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(194,46,83,.3);
+  border-radius: 12px;
+  background: rgba(194,46,83,.08);
+  color: inherit;
+  font-family: inherit;
+  font-size: .92rem !important;
+  line-height: 1.2;
+  text-align: start;
+  white-space: normal;
+}
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(1) { order: 0; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(6),
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(7) { order: 1; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button:nth-of-type(n+2):not(:nth-of-type(6)):not(:nth-of-type(7)) { order: 2; }
+html.aone-android .aone-app .aone-settings-sidenav.is-inline button span {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+html.aone-android .aone-app .aone-settings-sidenav.is-inline .aone-settings-sidenav__icon {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+}
+/* mobile.css re-enables GlassTabs with an equally specific rule; Android must have one navigator only. */
+html.aone-android .aone-app .aone-settings > .aone-glass-tabs {
+  display: none !important;
 }

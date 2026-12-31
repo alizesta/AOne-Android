@@ -7,8 +7,16 @@ const record = (value: unknown): Dict => value && typeof value === "object" ? va
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 const VERSION = "0.1.0";
+const ANDROID_BUILD_NUMBER = String(import.meta.env.VITE_ANDROID_BUILD_NUMBER ?? "").trim();
 /* Newest first. Add a line here when a change reaches the owner. */
 const UPDATES: Array<{ date: string; fa: string[]; en: string[] }> = [
+  {
+    date: "2026-12-31",
+    fa: ["شمارهٔ بیلد اندروید در بخش «راهنما و درباره» نمایش داده می‌شود",
+      "کلید Enter در کادر پیام خط جدید می‌سازد؛ ارسال فقط با دکمهٔ ارسال انجام می‌شود"],
+    en: ["Android build number is shown in Help & About",
+      "Enter inserts a new line in the composer; send with the Send button"]
+  },
   {
     date: "2026-12-28",
     fa: ["دکمه‌ی «تست سلامت»: کلیدها، لایو، دیدن صفحه و موس را خودش بررسی می‌کند",
@@ -267,6 +275,9 @@ export function HelpPanel({ client, fa }: { client: SettingsDomainClient; fa: bo
         </ul>}
     </> : <>
       <p className="aone-help__version">{fa ? "نسخه‌ی ای‌وان" : "AOne version"} <bdi>{VERSION}</bdi></p>
+      {ANDROID_BUILD_NUMBER && <p className="aone-help__version">
+        {fa ? "شمارهٔ بیلد اندروید" : "Android build"} <bdi>#{ANDROID_BUILD_NUMBER}</bdi>
+      </p>}
       {UPDATES.map(update => <section key={update.date} className="aone-help__update">
         <h3><bdi>{update.date}</bdi></h3>
         <ul>{(fa ? update.fa : update.en).map(line => <li key={line}>{line}</li>)}</ul>

@@ -379,6 +379,13 @@ fn default_thinking_config(model: &str) -> Option<Value> {
     (flash || model.starts_with("gemini-helium")).then(|| json!({"thinkingLevel": "LOW"}))
 }
 
+/// The one thinking control of a request: the chat-box pick, then the minimal switch, then AOne's default.
+fn request_thinking_config(model: &str, minimal: bool) -> Option<Value> {
+    picked_thinking_config(model)
+        .or_else(|| minimal.then(|| minimal_thinking_config(model)).flatten())
+        .or_else(|| default_thinking_config(model))
+}
+
 /// Choose a thinking control supported by the selected Gemini model generation.
 fn minimal_thinking_config(model: &str) -> Option<Value> {
     let model = model.trim().to_ascii_lowercase();
@@ -788,13 +795,8 @@ impl ModelProvider for GeminiProvider {
             let decls: Vec<Value> = tools.iter().map(gemini_function_declaration).collect();
             body["tools"] = json!([{"functionDeclarations": decls}]);
         }
-        let thinking = picked_thinking_config(&model)
-            .or_else(|| {
-                (q.minimal_thinking || route.minimal_thinking)
-                    .then(|| minimal_thinking_config(&model))
-                    .flatten()
-            })
-            .or_else(|| default_thinking_config(&model));
+        let thinking =
+            request_thinking_config(&model, q.minimal_thinking || route.minimal_thinking);
         if let Some(thinking_config) = thinking {
             body["generationConfig"] = json!({"thinkingConfig": thinking_config});
         }
@@ -1407,6 +1409,17 @@ mod picked_thinking_tests {
         set_picked_thinking(Some(("gemini-4-neon".to_owned(), "XHIGH")));
         assert_eq!(picked_thinking_config("gemini-4-neon"), Some(json!({"thinkingLevel": "XHIGH"})));
         assert_eq!(picked_thinking_config("gemini-flash-lite-latest"), None);
+        // Manual route (the picked model) and failover (any other model) x Default and five levels.
+        let low = Some(json!({"thinkingLevel": "LOW"}));
+        let levels = ["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"];
+        for level in std::iter::once(None).chain(levels.map(Some)) {
+            set_picked_thinking(level.map(|level| ("gemini-4-neon".to_owned(), level)));
+            let manual = level.map(|level| json!({"thinkingLevel": level}));
+            assert_eq!(request_thinking_config("gemini-4-neon", false), manual);
+            assert_eq!(request_thinking_config("gemini-3.8-flash", false), low);
+            assert_eq!(request_thinking_config("unknown-model", false), None);
+            assert_eq!(request_thinking_config("unknown-model", true), None);
+        }
         set_picked_thinking(None);
         assert_eq!(level_config("gemini-2.5-flash", "LOW"), json!({"thinkingBudget": 1024}));
         for slow in ["gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"] {
