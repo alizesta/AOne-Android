@@ -7,6 +7,8 @@ export const PAGE_REGISTRY = Object.freeze({
   settings: Object.freeze({ id: "settings", label: { fa: "تنظیمات", en: "Settings" }, status: "available" })
 });
 
+export const CONVERSATION_LIST_LABEL = Object.freeze({ fa: "لیست", en: "List" });
+
 export const NAVIGATION_ITEMS = Object.freeze([
   Object.freeze({ id: "chat", kind: "page", icon: "chat", label: PAGE_REGISTRY.chat.label }),
   Object.freeze({ id: "gallery", kind: "page", icon: "gallery", label: PAGE_REGISTRY.gallery.label }),
@@ -16,4 +18,8 @@ export const NAVIGATION_ITEMS = Object.freeze([
 export function resolvePage(pageId) {
   if (typeof pageId !== "string" || !Object.prototype.hasOwnProperty.call(PAGE_REGISTRY, pageId)) return null;
   return PAGE_REGISTRY[pageId];
+}
+
+export function isChatWorkspaceVisible(pageId) {
+  return pageId === PAGE_REGISTRY.chat.id;
 }

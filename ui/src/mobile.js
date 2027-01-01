@@ -1,7 +1,8 @@
 import "./mobile-fixes.css";
 import { installAndroidLive } from "./platform/android-live.js";
+import { CONVERSATION_LIST_LABEL } from "./navigation/pageRegistry.js";
 
-// Adds the "chats" tab that opens the conversation list as a drawer on phone-width screens.
+// Adds the "List" tab that opens the conversation list as a drawer on phone-width screens.
 export function installMobileShell() {
   installAndroidLive();
   const root = document.documentElement;
@@ -20,7 +21,7 @@ export function installMobileShell() {
     }
     const nav = document.querySelector(".aone-side");
     if (!nav) return;
-    const text = root.lang === "en" ? "Chats" : "گفتگوها";
+    const text = root.lang === "en" ? CONVERSATION_LIST_LABEL.en : CONVERSATION_LIST_LABEL.fa;
     const current = nav.querySelector(".aone-mobile-chats small");
     if (current) {
       // The UI language can load after the tab was created.

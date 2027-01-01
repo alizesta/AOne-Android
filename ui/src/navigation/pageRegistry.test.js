@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NAVIGATION_ITEMS, PAGE_REGISTRY, resolvePage } from "./pageRegistry.js";
+import { CONVERSATION_LIST_LABEL, NAVIGATION_ITEMS, PAGE_REGISTRY, isChatWorkspaceVisible, resolvePage } from "./pageRegistry.js";
 
 test("resolves only own registered page identifiers", () => {
   assert.equal(resolvePage("chat"), PAGE_REGISTRY.chat);
@@ -16,4 +16,16 @@ test("navigation exposes only the active standalone AOne pages", () => {
   assert.deepEqual(pageIds, ["chat", "gallery", "settings"]);
   assert.equal(new Set(pageIds).size, pageIds.length);
   assert.equal(PAGE_REGISTRY.gallery.label.en, "Library");
+});
+
+test("conversation list label is distinct from the Chat route label", () => {
+  assert.deepEqual(CONVERSATION_LIST_LABEL, { fa: "لیست", en: "List" });
+  assert.equal(PAGE_REGISTRY.chat.label.en, "Chat");
+});
+
+test("only the Chat route presents the main chat workspace", () => {
+  assert.equal(isChatWorkspaceVisible("chat"), true);
+  assert.equal(isChatWorkspaceVisible("settings"), false);
+  assert.equal(isChatWorkspaceVisible("gallery"), false);
+  assert.equal(isChatWorkspaceVisible("memories"), false);
 });

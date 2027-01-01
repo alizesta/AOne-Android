@@ -411,7 +411,15 @@ pub(super) fn topic_title(text: &str) -> Option<String> {
     loop {
         let lower = line.to_ascii_lowercase();
         let Some(prefix) = LEADING_FILLERS.iter().find(|prefix| {
-            lower.starts_with(&prefix.to_ascii_lowercase())
+            lower
+                .strip_prefix(&prefix.to_ascii_lowercase())
+                .is_some_and(|remainder| {
+                    remainder.is_empty()
+                        || remainder.chars().next().is_some_and(|character| {
+                            character.is_whitespace()
+                                || matches!(character, ',' | '.' | ':' | '؛' | '،' | '!' | '?' | '؟')
+                        })
+                })
         }) else {
             break;
         };
@@ -567,6 +575,9 @@ mod topic_title_tests {
     #[test]
     fn greetings_and_commands_do_not_name_a_tab() {
         assert_eq!(topic_title("سلام"), None);
+        assert_eq!(topic_title("History of the Roman Empire").as_deref(), Some("History of the Roman Empire"));
+        assert_eq!(topic_title("High performance Rust").as_deref(), Some("High performance Rust"));
+        assert_eq!(topic_title("Hi, configure Rust tooling for Windows").as_deref(), Some("configure Rust tooling for Windows"));
         assert_eq!(topic_title("/compact now"), None);
         assert_eq!(topic_title("برنامهٔ   سفر شیراز").as_deref(), Some("برنامهٔ سفر شیراز"));
         assert_eq!(topic_title("لطفاً می‌خوام درباره‌ی سفر سه روزه به شیراز بدونم").as_deref(), Some("درباره‌ی سفر سه روزه به شیراز بدونم"));

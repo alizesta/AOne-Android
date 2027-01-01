@@ -399,6 +399,44 @@ fn wait_for_live_ready(
     }
 }
 
+/// One id for every model/key attempt of a single `start_transport` call.
+/// Not a secret and not derived from the API key.
+fn live_startup_trace_id() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    format!("live-{nanos:x}")
+}
+
+/// Structured startup evidence: model, 1-based key slot, stage, duration, cause.
+/// The API key itself is never a field; callers must pass an already-redacted cause.
+fn record_live_startup_attempt(
+    trace_id: &str,
+    status: &str,
+    stage: &str,
+    model: &str,
+    key_slot: usize,
+    started: Instant,
+    cause: &str,
+) {
+    let cause: String = cause.chars().filter(|character| !character.is_control()).take(300).collect();
+    let model: String = model.chars().take(80).collect();
+    aone_app::telemetry_runtime::record(aone_core::telemetry::RuntimeEvent {
+        component: "gemini_live".to_owned(),
+        operation: "startup".to_owned(),
+        status: status.chars().take(32).collect(),
+        duration_ms: Some(started.elapsed().as_secs_f64() * 1000.0),
+        trace_id: Some(trace_id.to_owned()),
+        details: vec![
+            ("stage".to_owned(), stage.to_owned()),
+            ("model".to_owned(), model),
+            ("key_slot".to_owned(), (key_slot + 1).to_string()),
+            ("cause".to_owned(), cause),
+        ],
+    });
+}
+
 fn live_model_label(payload: &str) -> String {
     serde_json::from_str::<Value>(payload)
         .ok()
@@ -459,6 +497,7 @@ fn start_transport(
     keys.extend(fallback_api_keys);
     let setup_payloads = with_search_fallback(setup_payloads_for_live_models(&setup_payload, fallback_model.as_deref())?);
     let startup_deadline = Instant::now() + LIVE_STARTUP_BUDGET;
+    let startup_trace = live_startup_trace_id();
 
     // Every model/key pair in preference order, so a running session can move on from a limit.
     let pairs: Vec<(usize, String)> = setup_payloads
@@ -474,8 +513,18 @@ fn start_transport(
                 return Err(VoiceError::NotReady);
             }
             let Some(remaining_budget) = remaining_live_startup_budget(startup_deadline) else {
+                record_live_startup_attempt(
+                    &startup_trace,
+                    "expired",
+                    "budget",
+                    &model_label,
+                    key_index,
+                    startup_deadline - LIVE_STARTUP_BUDGET,
+                    "75-second startup budget expired before this attempt",
+                );
                 break 'models;
             };
+            let attempt_started = Instant::now();
             let attempt_key = SecretLease::new(key.as_bytes().to_vec())
                 .map_err(|_| VoiceError::LiveInitializationFailedWithDetail(
                     "Could not create a short-lived Google API key lease.".to_owned()
@@ -494,10 +543,20 @@ fn start_transport(
             ) {
                 Ok(transport) => Arc::new(transport),
                 Err(error) => {
+                    let detail = safe_live_startup_detail(&error, key);
                     last_error = format!(
                         "{model_label} · Google key slot {}: {}",
                         key_index + 1,
-                        safe_live_startup_detail(&error, key),
+                        detail,
+                    );
+                    record_live_startup_attempt(
+                        &startup_trace,
+                        "error",
+                        "start",
+                        &model_label,
+                        key_index,
+                        attempt_started,
+                        &detail,
                     );
                     continue;
                 }
@@ -505,15 +564,34 @@ fn start_transport(
             let pending_events = match wait_for_live_ready(&transport, &cancel, startup_deadline) {
                 Ok(events) => events,
                 Err(error) => {
+                    let detail = safe_live_startup_detail(&error, key);
                     last_error = format!(
                         "{model_label} · Google key slot {}: {}",
                         key_index + 1,
-                        safe_live_startup_detail(&error, key),
+                        detail,
+                    );
+                    record_live_startup_attempt(
+                        &startup_trace,
+                        "error",
+                        "handshake",
+                        &model_label,
+                        key_index,
+                        attempt_started,
+                        &detail,
                     );
                     drop(transport);
                     continue;
                 }
             };
+            record_live_startup_attempt(
+                &startup_trace,
+                "ok",
+                "ready",
+                &model_label,
+                key_index,
+                attempt_started,
+                "",
+            );
             let current = model_index * keys.len() + key_index;
             let fallbacks = pairs[current + 1..]
                 .iter()

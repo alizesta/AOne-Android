@@ -35,7 +35,7 @@ import { IS_ANDROID } from "../platform/is-android.js";
 import { getComposerSizing } from "../platform/android-composer.js";
 import { listOf, conversationIdOf, sessionActivationSucceeded, IMAGE_ATTACHMENT_EXTENSIONS, SUPPORTED_ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_TOTAL_BYTES, MAX_IMAGE_ATTACHMENT_BYTES, MAX_FILE_ATTACHMENT_BYTES, MAX_ATTACHMENT_WIRE_BYTES, ATTACHMENT_ACCEPT, CHAT_MESSAGE_PAGE_SIZE, readFileAsBase64, readFileAsText, normalizeMessage, formatTime, VirtualMessageList } from "./message-list.jsx";
 
-export default function ChatWorkspace({ locale = "fa" }) {
+export default function ChatWorkspace({ locale = "fa", active = true, onActivate }) {
   const fa = locale === "fa";
   const text = fa ? {
     welcome: "خوش برگشتی", greeting: "امروز از کجا شروع کنیم؟", conversations: "گفتگوها",
@@ -82,6 +82,8 @@ export default function ChatWorkspace({ locale = "fa" }) {
   };
 
   const bridgeReady = isTauriAvailable();
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -106,6 +108,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
   useEffect(() => { setSideSlot(document.getElementById("aone-side-conversations")); }, []);
   useEffect(() => {
     const keys = event => {
+      if (!activeRef.current) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") { event.preventDefault(); setFindOpen(true); }
       if (event.key === "Escape") { setEmojiOpen(false); setFindOpen(false); setFind(""); }
     };
@@ -1179,6 +1182,21 @@ export default function ChatWorkspace({ locale = "fa" }) {
   const cancelDictationRef = useRef(cancelDictation);
   cancelDictationRef.current = cancelDictation;
   useEffect(() => () => cancelDictationRef.current(), []);
+  useEffect(() => {
+    if (active) return;
+    cancelDictationRef.current();
+    setFindOpen(false);
+    setFind("");
+    setEmojiOpen(false);
+    setConversationMenuTarget("");
+    setConversationMenuPos(null);
+    setAddMenuOpen(false);
+    setAttachmentPreview(null);
+    setArchiveTarget("");
+    setRenameTarget("");
+    setRenameDraft("");
+    setDeleteTarget("");
+  }, [active]);
   const stopDictation = async () => {
     if (!recordingRef.current) return;
     recordingRef.current = false;
@@ -1202,6 +1220,12 @@ export default function ChatWorkspace({ locale = "fa" }) {
     setSpeechModelMissing(false);
     try {
       await call("voice.command", { operation: "dictation_start" });
+      if (!activeRef.current) {
+        void call("voice.command", { operation: "dictation_cancel" }).catch(() => {});
+        setDictation("idle");
+        setStatusMessage("");
+        return;
+      }
       recordingRef.current = true;
       setDictation("recording");
       setStatusMessage(fa ? "در حال شنیدن… برای پایان دوباره دکمه‌ی میکروفن را بزن." : "Listening… press the microphone again to finish.");
@@ -1766,11 +1790,11 @@ export default function ChatWorkspace({ locale = "fa" }) {
     : (hour < 12 ? "Good morning, darling" : hour < 18 ? "Good afternoon, darling" : "Good evening, darling");
 
 
-  return <section className={"aone-chat-workspace" + (historyOpen ? " is-history-open" : "")} dir="ltr">
+  return <section className={"aone-chat-workspace" + (historyOpen ? " is-history-open" : "") + (active ? "" : " is-inactive")} dir="ltr">
     {sideSlot && createPortal(<aside className="aone-conversation-rail" dir={fa ? "rtl" : "ltr"}>
       <div className="aone-rail-heading">
         <div><span className="aone-eyebrow">AONE · CHAT</span><h2>{text.conversations}</h2></div>
-        <button className="aone-icon-button" type="button" disabled={loading} onClick={createConversation} title={text.newChat} aria-label={text.newChat}><Icon name="plus" /></button>
+        <button className="aone-icon-button" type="button" disabled={loading} onClick={() => { if (!activeRef.current) onActivate?.(); void createConversation(); }} title={text.newChat} aria-label={text.newChat}><Icon name="plus" /></button>
       </div>
       <label className="aone-search">
         <Icon name="search" />
@@ -1781,7 +1805,7 @@ export default function ChatWorkspace({ locale = "fa" }) {
           const id = conversationIdOf(item);
           const title = String(item.title || item.name || item.preview || (fa ? "گفتگو" : "Conversation " + (index + 1)));
           return <React.Fragment key={id || index}><div className={"aone-conversation-row" + (id === activeConversationId ? " is-active" : "")} role="listitem">
-            <button type="button" className="aone-conversation-select" aria-current={id === activeConversationId ? "true" : undefined} onClick={() => void selectConversation(item)}>
+            <button type="button" className="aone-conversation-select" aria-current={id === activeConversationId ? "true" : undefined} onClick={() => { if (!activeRef.current) onActivate?.(); void selectConversation(item); }}>
               <span className="aone-conversation-glyph">{item.metadata?._ui_pinned === true ? "◆" : "◌"}</span>
               <span className="aone-conversation-copy"><strong>{title}</strong><small>{item.updated_at || item.last_message_at ? formatTime(item.updated_at || item.last_message_at, locale) : (fa ? "گفتگوی ذخیره‌شده" : "Saved conversation")}</small></span>
             </button>

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { NAVIGATION_ITEMS, resolvePage } from "./navigation/pageRegistry.js";
+import { NAVIGATION_ITEMS, isChatWorkspaceVisible, resolvePage } from "./navigation/pageRegistry.js";
 import { GlassSurface } from "./glass/GlassSurface.jsx";
 import { GlassSegmented } from "@aone/glass";
 import { I18nProvider, useI18n } from "@aone/i18n";
@@ -163,6 +163,7 @@ function AppContent() {
   const [pendingChatCommand, setPendingChatCommand] = useState(null);
   const fa = locale === "fa";
   const activeNavigationPage = activePage;
+  const chatWorkspaceActive = isChatWorkspaceVisible(activePage);
   useEffect(() => {
     try { window.localStorage.setItem("kira.ui.activePage", activePage); } catch { /* Storage can be unavailable in restricted WebViews. */ }
   }, [activePage]);
@@ -274,7 +275,10 @@ function AppContent() {
         <div id="aone-side-conversations" />
       </GlassSurface>
 
-      {activePage === "chat" ? <Suspense fallback={<PageLoading fa={fa} />}><ChatWorkspace locale={locale} /></Suspense> :
+      <Suspense fallback={chatWorkspaceActive ? <PageLoading fa={fa} /> : null}>
+        <ChatWorkspace locale={locale} active={chatWorkspaceActive} onActivate={() => navigate("chat")} />
+      </Suspense>
+      {activePage === "chat" ? null :
         activePage === "gallery" ? <Suspense fallback={<PageLoading fa={fa} />}><GalleryPage lang={locale} /></Suspense> :
         SECTION_PAGES.includes(activePage) ? <SettingsSection android={IS_ANDROID}>
           <SettingsSidebar fa={fa} inline={IS_ANDROID} value={activePage === "settings" ? settingsGroup : activePage}

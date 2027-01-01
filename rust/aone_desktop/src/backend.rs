@@ -19,6 +19,7 @@ pub fn clamp_pointer_tolerance_px(value: i64) -> i32 {
 }
 
 /// True when any currently-held keyboard key is not one of AOne's own held chord keys.
+#[cfg(any(windows, test))]
 pub(crate) fn has_unowned_pressed_key(currently_pressed: &[u16], aone_pressed: &[u16]) -> bool {
     currently_pressed.iter().any(|key| {
         // Windows also reports the left-hand code (LSHIFT, LCONTROL, LMENU) when a generic

@@ -12,6 +12,7 @@ pub mod capability_guidance;
 pub mod capture;
 pub mod character_profile_store;
 pub mod bootstrap;
+mod live_history_spool;
 pub mod crash_evidence_file;
 pub mod brain_reflection;
 pub mod chat;

@@ -82,3 +82,33 @@
     transition:none;
   }
 }
+
+
+/* A persistent ChatWorkspace portals its list into the shell slot even off the Chat route. */
+.aone-app .aone-chat-workspace.is-inactive{
+  display:none!important;
+}
+html.aone-android .aone-app .aone-chat-workspace.is-inactive{
+  display:none!important;
+}
+
+/* Settings navigation and the conversation list share one vertical sidebar column. */
+.aone-app .aone-side #aone-side-conversations{
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  overflow:hidden;
+}
+.aone-app .aone-side #aone-side-conversations > .aone-settings-sidenav{
+  order:1;
+  flex:0 1 auto;
+  min-height:0;
+  max-height:44%;
+}
+.aone-app .aone-side #aone-side-conversations > .aone-conversation-rail{
+  order:2;
+  flex:1 1 0!important;
+  width:100%;
+  min-width:0;
+  min-height:0;
+}
