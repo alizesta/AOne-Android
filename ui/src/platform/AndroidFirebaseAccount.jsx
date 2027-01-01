@@ -7,6 +7,7 @@ export default function AndroidFirebaseAccount({ lang = "en" }) {
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [configured, setConfigured] = useState(null);
 
   useEffect(() => {
     const receive = event => {
@@ -29,7 +30,9 @@ export default function AndroidFirebaseAccount({ lang = "en" }) {
     };
     window.addEventListener("aone-firebase-auth", receive);
     try {
-      window.KiraAndroid?.firebaseCurrentUser?.();
+      const bridge = window.KiraAndroid;
+      setConfigured(typeof bridge?.firebaseConfigured === "function" && bridge.firebaseConfigured());
+      bridge?.firebaseCurrentUser?.();
     } catch {
       setError(fa ? "پل ارتباطی اندروید در دسترس نیست." : "The Android account bridge is unavailable.");
     }
@@ -64,7 +67,9 @@ export default function AndroidFirebaseAccount({ lang = "en" }) {
       <strong>{fa ? "حساب آوان" : "Avan account"}</strong>
       <span>{user
         ? (user.displayName || user.email || (fa ? "حساب گوگل متصل است" : "Google account connected"))
-        : (fa ? "برای اتصال حساب گوگل خودت وارد شو." : "Sign in with Google to connect your account.")}</span>
+        : (configured === false
+          ? (fa ? "ورود با گوگل در این نسخه پیکربندی نشده است." : "Google sign-in is not configured in this build.")
+          : (fa ? "برای اتصال حساب گوگل خودت وارد شو." : "Sign in with Google to connect your account."))}</span>
       {user?.email && user.displayName && <small>{user.email}</small>}
       {error && <span className="aone-firebase-account__error" role="alert">{error}</span>}
     </div>
@@ -74,7 +79,7 @@ export default function AndroidFirebaseAccount({ lang = "en" }) {
           {busy ? (fa ? "در حال انجام…" : "Working…") : (fa ? "خروج" : "Sign out")}
         </button>
       : <button type="button" className="aone-firebase-account__button"
-          disabled={busy} onClick={signIn}>
+          disabled={busy || configured === false} onClick={signIn}>
           {busy ? (fa ? "در حال اتصال…" : "Connecting…") : (fa ? "ورود با گوگل" : "Continue with Google")}
         </button>}
   </GlassSurface>;

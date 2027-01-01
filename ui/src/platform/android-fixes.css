@@ -12,8 +12,8 @@ html.aone-android.aone-android .aone-app .aone-side.nav>button[data-navigation-p
 html.aone-android.aone-android .aone-app .aone-side.nav>button.aone-theme-toggle{display:none!important}
 html.aone-android.aone-drawer .aone-android-theme{display:block!important;flex:none;min-height:40px;margin:0 0 10px;border:1px solid light-dark(rgba(139,118,80,.5),rgba(194,46,83,.5));border-radius:999px;color:inherit;background:transparent}
 /* The bottom bar leaves while typing. */
-html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr)!important;gap:0!important}
-html.aone-android.aone-ime:not(.aone-drawer) .aone-app .layout>.aone-side{display:none!important}
+html.aone-android.aone-keyboard-open:not(.aone-drawer) .aone-app .layout.aone-ref-layout{grid-template-rows:minmax(0,1fr)!important;gap:0!important}
+html.aone-android.aone-keyboard-open:not(.aone-drawer) .aone-app .layout>.aone-side{display:none!important}
 /* Mood bar where the greeting was; small Ready, search and filter at the top right. */
 html.aone-android.aone-android .aone-app .aone-chat-card{position:relative}
 html.aone-android.aone-android .aone-app .aone-chat-header{display:none!important}

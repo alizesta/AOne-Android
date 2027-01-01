@@ -424,6 +424,7 @@ impl ChatService {
             replay_policy: ReplayPolicy::ReadOnly,
             timeout: self.timeout,
             minimal_thinking,
+            thinking_effort: None,
         };
         let emit_chunk = |chunk: &str| {
             if first_token_ms.get().is_none() {

@@ -6,7 +6,7 @@
 //! Provider drivers are adapters behind `ModelProvider`; they own no route manager.
 use crate::context::Message;
 use crate::retry::{decide_with_policy, ProviderError, ReplayPolicy, RetryDecision};
-use crate::route::Route;
+use crate::route::{Route, ThinkingEffort};
 use crate::state::{ProviderRuntimeState, QuotaBlock};
 use aone_core::kernel::MonotonicClock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,6 +22,8 @@ pub struct ModelRequest {
     pub timeout: Duration,
     /// Per-request minimal thinking flag for action turns.
     pub minimal_thinking: bool,
+    /// Set by the Gateway from the exact selected Route; never shared between requests.
+    pub thinking_effort: Option<ThinkingEffort>,
 }
 
 /// A function the model may call. `schema` is a JSON-Schema object for the arguments.
@@ -162,6 +164,9 @@ pub struct Attempt {
     pub result: String,
 }
 
+/// How long a silent model is skipped, so the next messages do not wait for it again.
+const STALLED_COOLDOWN: Duration = Duration::from_secs(180);
+
 /// Transport-level interruptions of an otherwise healthy generation. Only these may be resumed
 /// on another route after text was already shown; permanent failures (blocked, truncated,
 /// credentials) still end the turn.
@@ -192,6 +197,13 @@ fn resume_request(request: &ModelRequest, shown: &str) -> ModelRequest {
         None => resumed.messages.push(Message::new("user", &note)),
     }
     resumed
+}
+
+fn bind_route_effort(route: &Route, mut request: ModelRequest) -> ModelRequest {
+    // Bind the effort to this route for this request only. A fallback or concurrent turn
+    // cannot observe another model's selection.
+    request.thinking_effort = route.thinking_effort;
+    request
 }
 
 pub struct ModelGateway {
@@ -243,9 +255,7 @@ impl ModelGateway {
         if let Some(timeout) = self.limits_for(&route.id).timeout {
             routed.timeout = timeout;
         }
-        // `request.minimal_thinking` marks a bounded question, which the Google driver serves with a
-        // cheaper model. The owner's effort setting stays on the route so it never swaps the model.
-        routed
+        bind_route_effort(route, routed)
     }
 
     pub fn state(&self) -> &ProviderRuntimeState {
@@ -404,7 +414,7 @@ impl ModelGateway {
         let mut partial = String::new();
         let mut last: Option<ProviderError> = None;
         let mut notified = false;
-        for route in plan {
+        for (index, route) in plan.iter().enumerate() {
             if cancel.load(Ordering::SeqCst) {
                 return (TurnOutcome::Cancelled { partial }, attempts);
             }
@@ -489,8 +499,12 @@ impl ModelGateway {
                         }
                         // An exhausted quota answers the same way at once: retrying only spends
                         // another request and delays the next route.
+                        // A model that stayed silent is not asked again while another one can answer.
+                        let stalled = err.kind == "timeout"
+                            && plan[index + 1..].iter().any(|next| self.gated(next).is_none());
                         if verdict.retry_same_target
                             && err.kind != "quota"
+                            && !stalled
                             && tries < self.config.same_target_retries
                         {
                             tries += 1;
@@ -506,10 +520,11 @@ impl ModelGateway {
                                 },
                             );
                         } else {
-                            self.state.set_cooldown(
-                                &route.id,
-                                now + self.limits_for(&route.id).cooldown.unwrap_or(self.config.cooldown),
-                            );
+                            let mut wait = self.limits_for(&route.id).cooldown.unwrap_or(self.config.cooldown);
+                            if stalled {
+                                wait = wait.max(STALLED_COOLDOWN);
+                            }
+                            self.state.set_cooldown(&route.id, now + wait);
                         }
                         if !notified && partial.is_empty() {
                             if let Some(notice) = &self.recovery_notice {
@@ -526,5 +541,47 @@ impl ModelGateway {
         let error = last
             .unwrap_or_else(|| ProviderError::new("no_route", "No usable provider route", false));
         (TurnOutcome::Failed { error, partial }, attempts)
+    }
+}
+
+
+#[cfg(test)]
+mod thinking_effort_route_tests {
+    use super::*;
+
+    fn route(effort: Option<ThinkingEffort>) -> Route {
+        Route {
+            id: "route".to_owned(),
+            provider: "google".to_owned(),
+            model: "gemini-4-neon".to_owned(),
+            kind: crate::route::Kind::Cloud,
+            is_google: true,
+            supports_vision: false,
+            vision_enabled: false,
+            minimal_thinking: false,
+            thinking_effort: effort,
+        }
+    }
+
+    fn request() -> ModelRequest {
+        ModelRequest {
+            system_prompt: String::new(),
+            messages: Vec::new(),
+            replay_policy: ReplayPolicy::ReadOnly,
+            timeout: Duration::from_secs(30),
+            minimal_thinking: false,
+            thinking_effort: None,
+        }
+    }
+
+    #[test]
+    fn each_route_gets_only_its_own_effort() {
+        let low = bind_route_effort(&route(Some(ThinkingEffort::Low)), request());
+        let high = bind_route_effort(&route(Some(ThinkingEffort::High)), request());
+        let default = bind_route_effort(&route(None), request());
+        assert_eq!(low.thinking_effort, Some(ThinkingEffort::Low));
+        assert_eq!(high.thinking_effort, Some(ThinkingEffort::High));
+        assert_eq!(default.thinking_effort, None);
+        assert_eq!(low.thinking_effort, Some(ThinkingEffort::Low));
     }
 }

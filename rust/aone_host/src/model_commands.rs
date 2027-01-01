@@ -224,20 +224,40 @@ pub fn chat_fallback_models(data_dir: &Path) -> Vec<String> {
     ranked.sort();
     // The chat box stores its pick as a priority: 0 is the model's default thinking, 9001..=9005
     // is a level. "!" tells the planner to lead with that model.
-    const LEVELS: [&str; 5] = ["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"];
     let is_pick = |priority: u32| priority == 0 || (9001..=9005).contains(&priority);
-    aone_providers::gemini::set_picked_thinking(
-        ranked.iter().find(|(priority, _)| is_pick(*priority)).and_then(|(priority, id)| {
-            let level = LEVELS.get(priority.checked_sub(9001)? as usize)?;
-            Some((id.clone(), *level))
-        }),
-    );
     let mut seen = std::collections::BTreeSet::new();
     ranked
         .into_iter()
         .filter(|(_, id)| seen.insert(id.clone()))
         .map(|(priority, id)| if is_pick(priority) { format!("!{id}") } else { id })
         .collect()
+}
+
+/// The selected model's optional effort, resolved from the persisted catalogue for this turn.
+/// The Gateway copies this onto the matching Route; no provider-global mutable state is used.
+pub fn chat_thinking_effort(
+    data_dir: &Path,
+) -> Option<(String, aone_chat::route::ThinkingEffort)> {
+    let file = load(data_dir);
+    let mut ranked: Vec<(u32, String)> = file
+        .projects
+        .values()
+        .flat_map(|catalog| catalog.fallback_candidates("generateContent"))
+        .map(|entry| (entry.priority.unwrap_or(u32::MAX), entry.model.id.clone()))
+        .collect();
+    ranked.sort();
+    let (priority, model) = ranked
+        .iter()
+        .find(|(priority, _)| (9001..=9005).contains(priority))?;
+    let effort = match priority {
+        9001 => aone_chat::route::ThinkingEffort::Minimal,
+        9002 => aone_chat::route::ThinkingEffort::Low,
+        9003 => aone_chat::route::ThinkingEffort::Medium,
+        9004 => aone_chat::route::ThinkingEffort::High,
+        9005 => aone_chat::route::ThinkingEffort::XHigh,
+        _ => return None,
+    };
+    Some((model.clone(), effort))
 }
 
 /// False only when the project has enabled models of its own and this one, though known to it, is

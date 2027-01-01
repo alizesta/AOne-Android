@@ -120,7 +120,6 @@ fn file_attachment_is_inlined_and_truncated() {
 
 fn route(id: &str, provider: &str, model: &str, kind: Kind) -> Route {
     Route {
-            minimal_thinking: false,
         id: id.into(),
         provider: provider.into(),
         model: model.into(),
@@ -128,6 +127,8 @@ fn route(id: &str, provider: &str, model: &str, kind: Kind) -> Route {
         is_google: provider == "google",
         supports_vision: provider == "google",
         vision_enabled: false,
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
@@ -359,11 +360,12 @@ fn gw(
 
 fn mreq(repeatable: bool) -> ModelRequest {
     ModelRequest {
-            minimal_thinking: false,
         system_prompt: "s".into(),
         messages: vec![],
         replay_policy: if repeatable { ReplayPolicy::ReadOnly } else { ReplayPolicy::Never },
         timeout: Duration::from_secs(5),
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
@@ -410,6 +412,25 @@ fn repeatable_request_retries_same_target_once() {
     let (o, _) = g.run(&plan(), &mreq(true), &AtomicBool::new(false), &mut |_| {});
     assert!(matches!(o, Outcome::Completed { .. }));
     assert_eq!(*f.calls.lock().unwrap(), ["a", "a"]);
+}
+
+#[test]
+fn a_silent_model_is_not_asked_twice_while_another_can_answer() {
+    let (g, f, clock) = gw(
+        vec![
+            ("a", Err(ProviderError::new("timeout", "t", true))),
+            ("b", Ok((vec![], "first".into()))),
+            ("b", Ok((vec![], "second".into()))),
+        ],
+        None,
+    );
+    let (o, _) = g.run(&plan(), &mreq(true), &AtomicBool::new(false), &mut |_| {});
+    assert!(matches!(o, Outcome::Completed { .. }));
+    // The next message does not wait for the silent model again.
+    clock.advance(Duration::from_secs(60));
+    let (_, attempts) = g.run(&plan(), &mreq(true), &AtomicBool::new(false), &mut |_| {});
+    assert_eq!(attempts[0].result, "route_cooldown");
+    assert_eq!(*f.calls.lock().unwrap(), ["a", "b", "b"]);
 }
 
 #[test]
@@ -699,11 +720,12 @@ mod tool_loop {
 
     fn request() -> ModelRequest {
         ModelRequest {
-                minimal_thinking: false,
             system_prompt: "s".into(),
             messages: vec![Message::new("user", "hi")],
             replay_policy: ReplayPolicy::Never,
             timeout: Duration::from_secs(5),
+            minimal_thinking: false,
+            thinking_effort: None,
         }
     }
 

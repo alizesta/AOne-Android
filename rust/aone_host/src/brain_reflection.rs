@@ -336,11 +336,12 @@ impl ModelReflector {
                         .unwrap_or_default();
                     let body = build_model_reflection_body(&turn.user_text, &turn.reply, &facts);
                     let request = ModelRequest {
-                            minimal_thinking: false,
                         system_prompt: MODEL_REFLECTION_PROMPT.to_owned(),
                         messages: vec![Message::new("user", &body)],
                         replay_policy: aone_chat::retry::ReplayPolicy::ReadOnly,
                         timeout: REFLECTION_TIMEOUT,
+                        minimal_thinking: false,
+                        thinking_effort: None,
                     };
                     let (outcome, _) = gateway.run(
                         &turn.plan,
@@ -536,6 +537,8 @@ mod tests {
                     is_google: false,
                     supports_vision: false,
                     vision_enabled: false,
+                
+                    thinking_effort: None,
                 }],
                 user_text: "When is the meeting?".into(),
                 reply: "The meeting is on your calendar. ".repeat(4),

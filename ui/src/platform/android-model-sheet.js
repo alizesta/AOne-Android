@@ -1,4 +1,4 @@
-// Android model picker: the composer shows only the model name; tapping it opens a bottom sheet
+// Android model picker: the composer shows only a brain icon; tapping it opens the model sheet.
 // that drives the (hidden) model and effort selects from effort-picker.js.
 const C = "html.aone-android.aone-android.aone-android .aone-app .aone-chat-main .aone-composer";
 const S = ".aone-sheet.aone-sheet";
@@ -7,8 +7,8 @@ const BRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const CSS = `
 ${C}{grid-template-columns:34px minmax(0,1fr) auto 34px!important}
 ${C}>.aone-effort{display:none!important}
-${C}>.aone-model-button{display:inline-flex;align-items:center;grid-area:1/3;width:max-content!important;max-width:160px!important;overflow:hidden;min-height:34px;margin:0;padding:0 4px;border:0;background:none;box-shadow:none;color:inherit;font-size:.8rem;white-space:nowrap}
-${C}>.aone-model-button::before{content:"";flex:none;width:18px;height:18px;margin-right:5px;background:var(--accent,currentColor);-webkit-mask:${BRAIN};mask:${BRAIN}}
+${C}>.aone-model-button{display:inline-flex;align-items:center;justify-content:center;grid-area:1/3;width:34px!important;height:34px;min-height:34px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit}
+${C}>.aone-model-button::before{content:"";flex:none;width:20px;height:20px;background:var(--accent,currentColor);-webkit-mask:${BRAIN};mask:${BRAIN}}
 ${S}{position:fixed;inset:0;width:100%!important;z-index:1000;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.45);direction:ltr;--bg:#f4f3f7;--card:#fff;--fg:#26252c;--dim:#77737f}
 ${S}[data-dark]{--bg:#1a1a1a;--card:#242424;--fg:#eee;--dim:#999}
 ${S}>section{max-height:82%;overflow:auto;padding:14px 12px calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--bg);color:var(--fg)}
@@ -104,9 +104,11 @@ export function installModelSheet(doc = document) {
     }
     const plus = box.querySelector(".aone-composer-attach");
     if (plus) button.style.setProperty("--accent", getComputedStyle(plus).color);
-    const value = selects()[0]?.value;
-    const text = (value ? short(value) : "Model") + " ▾";
-    if (button.textContent !== text) button.textContent = text;
+    const label = doc.documentElement.lang === "fa" ? "انتخاب مدل" : "Select model";
+    if (button.textContent) button.textContent = "";
+    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+    if (button.title !== label) button.title = label;
+    if (button.getAttribute("aria-haspopup") !== "dialog") button.setAttribute("aria-haspopup", "dialog");
   };
   new MutationObserver(sync).observe(doc.body, { childList: true, subtree: true });
   setInterval(sync, 1000);

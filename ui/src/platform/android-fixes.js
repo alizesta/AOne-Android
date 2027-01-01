@@ -29,20 +29,30 @@ export function installAndroidFixes(doc = document) {
   theme.addEventListener("click", () => one(".aone-theme-toggle")?.click());
   doc.body.append(latest);
 
-  // Keyboard: the WebView itself shrinks, so compare with the tallest height seen at this width.
-  let full = 0;
-  let width = 0;
+  // This module is the installed Android keyboard owner. Track the largest viewport
+  // per width so both adjustResize and visual-viewport-only IME modes are detected.
+  let widestViewport = 0;
+  let viewportWidth = Number(win.innerWidth || 0);
   const keyboard = () => {
-    if (win.innerWidth !== width) { width = win.innerWidth; full = 0; }
-    full = Math.max(full, win.innerHeight);
-    const height = Math.min(win.innerHeight, win.visualViewport?.height ?? win.innerHeight);
-    const typing = Boolean(doc.activeElement?.matches("input, textarea"));
-    root.classList.toggle("aone-ime", typing && full - height > 150);
+    const width = Number(win.innerWidth || 0);
+    const layoutHeight = Number(win.innerHeight || 0);
+    const visualHeight = Number(win.visualViewport?.height || layoutHeight);
+    if (width !== viewportWidth) {
+      viewportWidth = width;
+      widestViewport = Math.max(layoutHeight, visualHeight);
+    } else {
+      widestViewport = Math.max(widestViewport, layoutHeight, visualHeight);
+    }
+    const visibleHeight = Math.round(Math.max(200, Math.min(layoutHeight || visualHeight, visualHeight)));
+    if (visibleHeight > 0) root.style.setProperty("--aone-android-visible-height", visibleHeight + "px");
+    const editing = Boolean(doc.activeElement?.matches("input, textarea, [contenteditable=true]"));
+    root.classList.toggle("aone-keyboard-open", editing && widestViewport - visibleHeight > 100);
   };
-  win.addEventListener("resize", keyboard);
-  win.visualViewport?.addEventListener("resize", keyboard);
+  win.addEventListener("resize", keyboard, { passive: true });
+  win.visualViewport?.addEventListener("resize", keyboard, { passive: true });
+  win.visualViewport?.addEventListener("scroll", keyboard, { passive: true });
   doc.addEventListener("focusin", keyboard);
-  doc.addEventListener("focusout", () => win.setTimeout(keyboard, 50));
+  doc.addEventListener("focusout", () => win.setTimeout(keyboard, 80));
   keyboard();
 
   // Follow the newest message when the keyboard resizes the chat, unless the reader scrolled up.

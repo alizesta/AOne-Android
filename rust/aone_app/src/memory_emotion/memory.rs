@@ -103,13 +103,44 @@ impl MemoryHandle {
     ) -> Result<String, MemoryEmotionError> {
         let store = self.store_for(character_id)?;
         let now = self.timestamp()?;
-        prompt::build_block(
+        let query = query.filter(|value| !value.trim().is_empty());
+        let binding = self.embeddings.get(character_id);
+        let mut query_vector = None;
+        if let (Some(query), Some(binding)) = (query, binding) {
+            let query_text = query.chars().take(500).collect::<String>();
+            let deadline = Deadline::after(
+                binding.monotonic_clock.as_ref(),
+                Duration::from_millis(25),
+            );
+            query_vector = binding
+                .embed_bounded(
+                    std::slice::from_ref(&query_text),
+                    EmbeddingPurpose::Query,
+                    &deadline,
+                )
+                .ok()
+                .flatten()
+                .and_then(|mut vectors| vectors.pop());
+        }
+        let (model_tag, index_version, flat_index_cap) = binding
+            .map(|binding| (
+                Some(binding.contract.model_tag.as_str()),
+                binding.contract.index_version,
+                binding.contract.flat_index_cap,
+            ))
+            .unwrap_or((None, 1, 4_096));
+        prompt::build_block_hybrid(
             &store,
             character_id,
             older,
             include_voice_samples,
             now,
             query,
+            query_vector.as_deref(),
+            model_tag,
+            index_version,
+            flat_index_cap,
+            prompt::FACTS_SHOWN,
             budget.min(prompt::DEFAULT_BLOCK_BUDGET),
         )
         .map_err(Into::into)

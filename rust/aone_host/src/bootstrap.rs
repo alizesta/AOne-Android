@@ -44,6 +44,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// Deterministic empty inventory used by headless Host tests; never touches OS audio/COM.
@@ -114,8 +115,131 @@ pub struct Host {
     event_lag_markers: std::sync::atomic::AtomicU64,
     vision_live: crate::vision_live::VisionLiveController,
     chat: Arc<ChatService>,
+    /// Drains the Live transcript writer after Runtime shuts down and releases its sender.
+    voice_history_writer: VoiceHistoryWriter,
     credential_vault: Arc<dyn aone_app::credentials::CredentialVault>,
     startup_timings: StartupTimings,
+}
+
+struct LiveHistoryTurn {
+    turn_id: String,
+    role: String,
+    text: String,
+}
+
+struct VoiceHistoryWriter {
+    stop: Arc<AtomicBool>,
+    worker: Option<std::thread::JoinHandle<()>>,
+}
+
+impl VoiceHistoryWriter {
+    fn spawn(
+        store: Arc<SqliteChatStore>,
+        voice_store: Arc<dyn crate::chat::ChatStore>,
+    ) -> (Self, std::sync::mpsc::Sender<LiveHistoryTurn>) {
+        let (turns, incoming) = std::sync::mpsc::channel::<LiveHistoryTurn>();
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker_stop = Arc::clone(&stop);
+        let writer = std::thread::Builder::new()
+            .name("aone-voice-history".to_owned())
+            .spawn(move || loop {
+                match incoming.recv_timeout(std::time::Duration::from_millis(100)) {
+                    Ok(turn) => {
+                        if let Err(error) =
+                            persist_live_history_turn(&store, voice_store.as_ref(), &turn)
+                        {
+                            eprintln!(
+                                "AOne: Live transcript persistence failed after 5 attempts (turn={}, role={}): {error}",
+                                turn.turn_id, turn.role
+                            );
+                            aone_app::telemetry_runtime::record(aone_core::telemetry::RuntimeEvent {
+                                component: "live_history".to_owned(),
+                                operation: "persist_turn".to_owned(),
+                                status: "failed".to_owned(),
+                                duration_ms: None,
+                                trace_id: Some(turn.turn_id),
+                                details: vec![
+                                    ("role".to_owned(), turn.role),
+                                    ("attempts".to_owned(), "5".to_owned()),
+                                ],
+                            });
+                        }
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                        if worker_stop.load(Ordering::Acquire) =>
+                    {
+                        break;
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                }
+            });
+        let worker = match writer {
+            Ok(worker) => Some(worker),
+            Err(error) => {
+                eprintln!("AOne: Live history writer could not start: {error}");
+                None
+            }
+        };
+        (Self { stop, worker }, turns)
+    }
+}
+
+impl Drop for VoiceHistoryWriter {
+    fn drop(&mut self) {
+        // Host is dropped after Runtime::shutdown; the worker drains the queued turns before exit.
+        self.stop.store(true, Ordering::Release);
+        if let Some(worker) = self.worker.take() {
+            if worker.thread().id() != std::thread::current().id() {
+                let _ = worker.join();
+            }
+        }
+    }
+}
+
+fn retry_live_history_write(
+    mut write: impl FnMut() -> Result<u64, String>,
+) -> Result<u64, String> {
+    const MAX_ATTEMPTS: usize = 5;
+    let mut last_error = "unknown transcript persistence failure".to_owned();
+    for attempt in 0..MAX_ATTEMPTS {
+        match write() {
+            Ok(id) => return Ok(id),
+            Err(error) => {
+                last_error = error;
+                if attempt + 1 < MAX_ATTEMPTS {
+                    let delay = 50u64.saturating_mul(1u64 << attempt.min(4));
+                    std::thread::sleep(std::time::Duration::from_millis(delay));
+                }
+            }
+        }
+    }
+    Err(last_error)
+}
+
+fn persist_live_history_turn(
+    store: &SqliteChatStore,
+    voice_store: &dyn crate::chat::ChatStore,
+    turn: &LiveHistoryTurn,
+) -> Result<u64, String> {
+    retry_live_history_write(|| {
+        store
+            .create_conversation(
+                "kira",
+                crate::history::LIVE_VOICE_CONVERSATION,
+                "Voice (Live)",
+                &serde_json::json!({}),
+            )
+            .and_then(|conversation| {
+                voice_store.append_turn(
+                    "kira",
+                    &conversation,
+                    &turn.role,
+                    &turn.text,
+                    &turn.turn_id,
+                )
+            })
+    })
 }
 
 /// Duration in milliseconds of each startup phase, in execution order (OPT-076).
@@ -436,14 +560,17 @@ fn build_and_start_runtime(
     device_inventory_service: DeviceInventoryService,
     capture_service: CaptureWorkerService,
     brain_service: BrainRuntimeService,
+    skills_service: aone_app::skills_service::SkillsRuntimeService,
 ) -> Result<
     (
         Runtime,
         aone_app::memory_emotion::EmotionHandle,
         aone_app::memory_emotion::MemoryHandle,
+        aone_app::skills_service::SkillsHandle,
     ),
     String,
 > {
+    let skills = skills_service.handle();
     let (builder, emotion, memory) = domain.register_into(
         RuntimeBuilder::new()
             .register(startup_health_service)
@@ -455,12 +582,13 @@ fn build_and_start_runtime(
             .register(voice_service)
             .register(device_inventory_service)
             .register(capture_service)
-            .register(brain_service),
+            .register(brain_service)
+            .register(skills_service),
     );
     let mut runtime = builder.build().map_err(|e| format!("{e:?}"))?;
     runtime.start().map_err(|e| format!("{e:?}"))?;
 
-    Ok((runtime, emotion, memory))
+    Ok((runtime, emotion, memory, skills))
 }
 
 /// Phase 8 (recovery): Settings recovery, then the legacy-credential journal (SEC-003/SEC-014).
@@ -500,6 +628,8 @@ fn load_provider_routing(
         is_google: true,
         supports_vision: true,
         vision_enabled: true,
+    
+        thinking_effort: None,
     }]);
     // Legacy provider metadata is intentionally not exposed through generic settings.get,
     // because these root objects are outside the public schema. Read a redacted projection
@@ -645,9 +775,8 @@ fn build_gateway_and_planner(
                 ..Default::default()
             },
         );
-        // Also hands the picked thinking effort to the adapter, so it runs for every route mode (BUG-126).
         let fallbacks = crate::model_commands::chat_fallback_models(&catalog_dir);
-        if manual_pinned {
+        let mut plan = if manual_pinned {
             routed
         } else {
             let saved = sh.get("routing_weights", None).ok();
@@ -666,19 +795,32 @@ fn build_gateway_and_planner(
             if failover == Some(false) {
                 ordered
             } else {
-                // one configured route has nowhere to go on a 503 or quota error
-                aone_chat::route::with_fallback_models(
-                    ordered,
-                    &fallbacks,
-                )
+                // One configured route has nowhere to go on a 503 or quota error.
+                aone_chat::route::with_fallback_models(ordered, &fallbacks)
+            }
+        };
+        // Bind the saved effort to only the exact selected model in this turn's route plan.
+        // Gemini/global adapter state is never modified, so overlapping turns cannot race.
+        if let Some((model, effort)) =
+            crate::model_commands::chat_thinking_effort(&catalog_dir)
+        {
+            if let Some(route) = plan.iter_mut().find(|route| {
+                route.model.eq_ignore_ascii_case(&model)
+            }) {
+                route.thinking_effort = Some(effort);
             }
         }
+        plan
     });
     (gateway, planner)
 }
 
 /// Phase 12 (persistence): shared AOne prompt.
-fn create_shared_prompt(profiles: ProfileHandle, settings: SettingsHandleArc) -> Arc<SharedPrompt> {
+fn create_shared_prompt(
+    profiles: ProfileHandle,
+    settings: SettingsHandleArc,
+    skills: aone_app::skills_service::SkillsHandle,
+) -> Arc<SharedPrompt> {
     let persona = Arc::new(move || {
         settings
             .get("persona", None)
@@ -686,21 +828,34 @@ fn create_shared_prompt(profiles: ProfileHandle, settings: SettingsHandleArc) ->
             .and_then(|value| value.as_str().map(str::to_owned))
             .unwrap_or_default()
     });
-    Arc::new(ProfilePrompt::new(profiles).with_persona(persona))
+    Arc::new(
+        ProfilePrompt::new(profiles)
+            .with_persona(persona)
+            .with_skills(skills),
+    )
 }
 
 /// Phase 14 (wiring): Gemini Live sessions get the same bounded memory block as text chat (OPT-085).
-fn install_live_memory_provider(memory: aone_app::memory_emotion::MemoryHandle) {
-    {
-        // OPT-085: Gemini Live sessions get the same bounded memory block as text chat.
-        let live_memory = memory.clone();
-        crate::device::set_live_memory_provider(Arc::new(move |character: &str| {
-            aone_core::CharacterId::new(character)
-                .ok()
-                .and_then(|id| live_memory.build_context(&id, &[], false, None, 4_000).ok())
-                .unwrap_or_default()
-        }));
-    }
+fn install_live_memory_provider(
+    memory: aone_app::memory_emotion::MemoryHandle,
+    skills: aone_app::skills_service::SkillsHandle,
+) {
+    // Gemini Live receives the same character-scoped Memory and untrusted Skill guidance as Chat.
+    crate::device::set_live_memory_provider(Arc::new(move |character: &str| {
+        let mut context = aone_core::CharacterId::new(character)
+            .ok()
+            .and_then(|id| memory.build_context(&id, &[], false, None, 4_000).ok())
+            .unwrap_or_default();
+        if let Ok(guidance) = skills.prompt_for(character) {
+            if !guidance.trim().is_empty() {
+                if !context.is_empty() {
+                    context.push_str("\n\n");
+                }
+                context.push_str(&guidance);
+            }
+        }
+        context
+    }));
 }
 
 /// Phase 16 (wiring): chat service with Memory and crash evidence attached.
@@ -1130,14 +1285,11 @@ fn register_host_ipc(
 /// Phase 20 (IPC registration): Skills and MCP; the MCP tool factory joins the Chat tool set.
 fn register_skills_and_mcp(
     dispatcher: &mut Dispatcher,
+    skills: aone_app::skills_service::SkillsHandle,
     cfg: &HostConfig,
     tool_factories: &mut ToolFactories,
 ) -> Result<(), String> {
-    let skills = Arc::new(
-        aone_app::skills::SharedSkillService::new(cfg.data_dir.join("skills"))
-            .map_err(|e| e.to_string())?,
-    );
-    crate::skills::register(dispatcher, skills, cfg.data_dir.clone())?;
+    crate::skills::register(dispatcher, skills)?;
     let mcp_runtime = crate::mcp::register(dispatcher, cfg.data_dir.clone())?;
     tool_factories.push(Arc::new(crate::mcp_runtime::McpToolFactory::new(
         mcp_runtime,
@@ -1158,7 +1310,7 @@ fn install_composite_tools(
     text_capture: crate::capture::CaptureHandle,
     store: Arc<SqliteChatStore>,
     memory: aone_app::memory_emotion::MemoryHandle,
-) {
+) -> VoiceHistoryWriter {
     let composite_tools: Arc<dyn crate::chat_tools::ToolFactory> =
         Arc::new(crate::chat_tools::CompositeToolFactory::new(tool_factories));
     chat.set_tools(Arc::clone(&composite_tools));
@@ -1205,38 +1357,30 @@ fn install_composite_tools(
             (f64::from(bottom - top) * sy).round() as i64,
         ))
     });
-    // Voice turns go to one "Voice (Live)" conversation, through the same observer as typed chat,
-    // so they show up in history and feed automatic memory.
-    let voice_store = crate::memory_observer::ObservingStore::new(store.clone(), memory);
-    // Written on its own thread: the caller holds the voice lock and must not wait for the disk.
-    let (turns, incoming) = std::sync::mpsc::sync_channel::<(String, String)>(256);
-    let writer = std::thread::Builder::new()
-        .name("aone-voice-history".to_owned())
-        .spawn(move || {
-            for (role, text) in incoming {
-                let saved = store
-                    .create_conversation(
-                        "kira",
-                        crate::history::LIVE_VOICE_CONVERSATION,
-                        "Voice (Live)",
-                        &serde_json::json!({}),
-                    )
-                    .and_then(|id| {
-                        crate::chat::ChatStore::append(&voice_store, "kira", &id, &role, &text)
-                    });
-                if let Err(error) = saved {
-                    eprintln!("AOne: a voice turn was not saved: {error}");
-                }
+    // Voice turns share the normal transcript observer and are queued without blocking the
+    // voice event handler on disk I/O.
+    let voice_store: Arc<dyn crate::chat::ChatStore> = Arc::new(
+        crate::memory_observer::ObservingStore::new(store.clone(), memory),
+    );
+    let (voice_history_writer, turns) = VoiceHistoryWriter::spawn(store.clone(), voice_store);
+    let record: crate::live_tool_port::TurnRecorder =
+        Arc::new(move |turn_id: &str, role: &str, text: &str| {
+            let turn = LiveHistoryTurn {
+                turn_id: turn_id.to_owned(),
+                role: role.to_owned(),
+                text: text.to_owned(),
+            };
+            if turns.send(turn).is_err() {
+                aone_app::telemetry_runtime::record(aone_core::telemetry::RuntimeEvent {
+                    component: "live_history".to_owned(),
+                    operation: "enqueue_turn".to_owned(),
+                    status: "unavailable".to_owned(),
+                    duration_ms: None,
+                    trace_id: Some(turn_id.to_owned()),
+                    details: vec![("role".to_owned(), role.to_owned())],
+                });
             }
         });
-    if let Err(error) = writer {
-        eprintln!("AOne: voice history is off: {error}");
-    }
-    let record: crate::live_tool_port::TurnRecorder = Arc::new(move |role: &str, text: &str| {
-        if turns.try_send((role.to_owned(), text.to_owned())).is_err() {
-            eprintln!("AOne: a voice turn was not saved: the history queue is unavailable");
-        }
-    });
     live_tools.install(Arc::new(
         crate::live_tool_port::PortLiveExecutor::new(
             composite_tools,
@@ -1270,6 +1414,7 @@ fn install_composite_tools(
         .with_text_finder(find_text)
         .with_recorder(record),
     ));
+    voice_history_writer
 }
 
 /// Phase 22 (IPC registration): Settings and Brain-reflection commands.
@@ -1358,7 +1503,15 @@ impl Host {
             &mut mark,
             "create_memory_emotion_domain",
         );
-        let (runtime, emotion, memory) = build_and_start_runtime(
+        let skills_service = aone_app::skills_service::SkillsRuntimeService::new(
+            cfg.data_dir.join("skills"),
+            aone_app::skills_service::FileSkillSettingsStore::new(
+                cfg.data_dir.join(aone_app::skills_service::ENABLEMENT_FILE),
+            )
+            .with_legacy_state_file(cfg.data_dir.join("skills_state.json"))
+            .with_legacy_settings(cfg.data_dir.join("settings.json")),
+        );
+        let (runtime, emotion, memory, skills) = build_and_start_runtime(
             domain,
             startup_health_service,
             crash_service,
@@ -1370,6 +1523,7 @@ impl Host {
             device_inventory_service,
             capture_service,
             brain_service,
+            skills_service,
         )?;
         lap(&mut startup_timings, &mut mark, "build_and_start_runtime");
         recover_settings_secrets(settings_handle.clone(), credential_vault.clone());
@@ -1382,9 +1536,9 @@ impl Host {
         let (gateway, planner) =
             build_gateway_and_planner(&cfg, settings_handle.clone(), table, route_registry.clone());
         lap(&mut startup_timings, &mut mark, "build_gateway_and_planner");
-        let prompt = create_shared_prompt(profiles.clone(), settings_handle.clone());
+        let prompt = create_shared_prompt(profiles.clone(), settings_handle.clone(), skills.clone());
         lap(&mut startup_timings, &mut mark, "create_shared_prompt");
-        install_live_memory_provider(memory.clone());
+        install_live_memory_provider(memory.clone(), skills.clone());
         lap(
             &mut startup_timings,
             &mut mark,
@@ -1455,10 +1609,10 @@ impl Host {
         )?;
         lap(&mut startup_timings, &mut mark, "register_host_ipc");
         crate::health_check::register(&mut dispatcher, health)?;
-        register_skills_and_mcp(&mut dispatcher, &cfg, &mut tool_factories)?;
+        register_skills_and_mcp(&mut dispatcher, skills.clone(), &cfg, &mut tool_factories)?;
         lap(&mut startup_timings, &mut mark, "register_skills_and_mcp");
         tool_factories.push(Arc::new(memory_tools));
-        install_composite_tools(
+        let voice_history_writer = install_composite_tools(
             tool_factories,
             chat.clone(),
             hub.clone(),
@@ -1492,6 +1646,7 @@ impl Host {
                 event_lag_markers: std::sync::atomic::AtomicU64::new(0),
                 vision_live,
                 chat,
+                voice_history_writer,
                 credential_vault,
                 startup_timings,
             },
@@ -1736,6 +1891,49 @@ fn apply_route_preferences(
 }
 
 #[cfg(test)]
+mod live_history_writer_tests {
+    use super::*;
+    use crate::chat::ChatStore;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn live_history_retry_recovers_after_transient_store_errors() {
+        let attempts = AtomicUsize::new(0);
+        let saved = retry_live_history_write(|| {
+            let attempt = attempts.fetch_add(1, Ordering::SeqCst);
+            if attempt < 2 {
+                Err("temporary database busy".to_owned())
+            } else {
+                Ok(41)
+            }
+        });
+        assert_eq!(saved.unwrap(), 41);
+        assert_eq!(attempts.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn live_history_writer_drains_queued_turns_before_shutdown() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = directory.path().join("chat.db");
+        let store = Arc::new(SqliteChatStore::open(&database).unwrap());
+        let voice_store: Arc<dyn crate::chat::ChatStore> = store.clone();
+        let (writer, sender) = VoiceHistoryWriter::spawn(Arc::clone(&store), voice_store);
+        sender.send(LiveHistoryTurn {
+            turn_id: "live-drain-test-1".to_owned(),
+            role: "user".to_owned(),
+            text: "queued transcript must be saved".to_owned(),
+        }).unwrap();
+        drop(sender);
+        drop(writer);
+        let rows = store
+            .recent("kira", crate::history::LIVE_VOICE_CONVERSATION, 10)
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].content, "queued transcript must be saved");
+    }
+}
+
+#[cfg(test)]
 mod route_preference_tests {
     use super::*;
 
@@ -1749,6 +1947,8 @@ mod route_preference_tests {
             is_google: false,
             supports_vision: false,
             vision_enabled: false,
+        
+            thinking_effort: None,
         }
     }
 

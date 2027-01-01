@@ -21,9 +21,12 @@ test("moves priority 0 to the newly picked model", async () => {
   ]);
 });
 
-test("offers only the levels a model accepts", () => {
+test("offers only the levels the Gemini adapter actually sends", () => {
   assert.deepEqual(effortLevels("gemini-4-neon"), ["low", "medium", "high", "xhigh"]);
+  assert.deepEqual(effortLevels("gemini-4-hydrogen"), ["low", "medium", "high", "xhigh"]);
   assert.deepEqual(effortLevels("gemini-3.8-flash"), ["low", "medium", "high"]);
   assert.deepEqual(effortLevels("gemini-3.6-flash"), ["minimal", "low", "medium", "high"]);
+  assert.deepEqual(effortLevels("gemini-flash-lite-latest"), []);
+  assert.deepEqual(effortLevels("gemini-pro-latest"), []);
   assert.deepEqual(effortLevels(""), []);
 });

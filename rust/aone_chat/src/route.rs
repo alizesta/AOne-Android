@@ -31,7 +31,11 @@ pub fn prefer_model(mut plan: Vec<Route>, model: &str) -> Vec<Route> {
     };
     let chosen = match plan.iter().position(|r| r.is_google && r.model.eq_ignore_ascii_case(model)) {
         Some(at) => plan.remove(at),
-        None => Route { id: format!("{}-chosen-{model}", base.id), model: model.to_owned(), ..base },
+        None => Route {
+            id: format!("{}-chosen-{model}", base.id),
+            model: model.to_owned(),
+            ..base
+        },
     };
     plan.insert(0, chosen);
     plan
@@ -91,6 +95,8 @@ mod fallback_tests {
             is_google: true,
             supports_vision: true,
             vision_enabled: true,
+        
+            thinking_effort: None,
         }
     }
 
@@ -121,6 +127,42 @@ pub enum Kind {
     Cloud,
 }
 
+/// Per-request reasoning effort selected for one exact route/model.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ThinkingEffort {
+    Minimal,
+    Low,
+    Medium,
+    High,
+    XHigh,
+}
+
+impl ThinkingEffort {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Minimal => "minimal",
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+            Self::XHigh => "xhigh",
+        }
+    }
+
+    pub const fn gemini_level(self) -> &'static str {
+        match self {
+            Self::Minimal => "MINIMAL",
+            Self::Low => "LOW",
+            Self::Medium => "MEDIUM",
+            Self::High => "HIGH",
+            Self::XHigh => "XHIGH",
+        }
+    }
+
+    pub const fn is_deep(self) -> bool {
+        matches!(self, Self::High | Self::XHigh)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Route {
     pub id: String,
@@ -131,6 +173,8 @@ pub struct Route {
     pub supports_vision: bool,
     pub vision_enabled: bool,
     pub minimal_thinking: bool,
+    /// Optional effort for this exact route. It is copied into the request before adapter dispatch.
+    pub thinking_effort: Option<ThinkingEffort>,
 }
 
 #[derive(Clone, Debug)]
@@ -491,6 +535,8 @@ mod minimal_thinking_tests {
             supports_vision: false,
             vision_enabled: false,
             minimal_thinking: false,
+        
+            thinking_effort: None,
         }
     }
 
@@ -575,6 +621,8 @@ mod vision_model_tests {
             supports_vision: true,
             vision_enabled: true,
             minimal_thinking: false,
+        
+            thinking_effort: None,
         }
     }
 
@@ -635,6 +683,8 @@ mod prefer_model_tests {
             is_google: true,
             supports_vision: true,
             vision_enabled: true,
+        
+            thinking_effort: None,
         };
         let plan = super::with_fallback_models(vec![base], &["!gemini-b".to_owned()]);
         let models: Vec<&str> = plan.iter().map(|route| route.model.as_str()).collect();
@@ -653,6 +703,8 @@ mod prefer_model_tests {
             supports_vision: true,
             vision_enabled: true,
             minimal_thinking: false,
+        
+            thinking_effort: None,
         }
     }
 

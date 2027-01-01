@@ -273,9 +273,16 @@ mod contract_regression_tests {
             "vision.get_state",
             "vision.capture_attachment",
             "mcp.list",
+            "skills.install",
         ] {
             assert!(registry.has_command(command), "missing schema command {command}");
         }
+
+        let valid_install = json!({"source_path": "/tmp/skills/example"});
+        assert!(validate("skills.install", valid_install).is_ok());
+        assert!(validate("skills.install", json!({})).is_err());
+        assert!(validate("skills.install", json!({"source_path": ""})).is_err());
+        assert!(validate("skills.install", json!({"source_path": "/tmp/example", "enabled": true})).is_err());
     }
 
     #[test]

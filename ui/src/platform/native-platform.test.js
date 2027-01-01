@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isEditableKeyboardTarget } from "./native-keyboard.js";
-import { chooseNativeDirectory, requestNativeConfirmation } from "./native-platform.js";
+import {
+  chooseNativeDirectory,
+  fileNameFromPath,
+  isSupportedAttachment,
+  requestNativeConfirmation
+} from "./native-platform.js";
+import { shouldUseTauriFileDialog } from "../chat/attachment-file.js";
 
 test("page-number shortcuts are blocked while typing in editable controls", () => {
   assert.equal(isEditableKeyboardTarget({ tagName: "TEXTAREA" }), true);
@@ -136,4 +142,30 @@ test("native owner confirmation rejects non-boolean dialog results", async () =>
     if (previous === undefined) delete globalThis.window;
     else globalThis.window = previous;
   }
+});
+
+
+test("native path filenames decode to a safe basename exactly once", () => {
+  assert.equal(
+    fileNameFromPath("%2Fstorage%2Femulated%2F0%2FPictures%2Fimage_1.png"),
+    "image_1.png"
+  );
+  assert.equal(
+    fileNameFromPath("file:///storage/emulated/0/Pictures/my%20photo.png"),
+    "my photo.png"
+  );
+  assert.equal(fileNameFromPath("C:\\Users\\Owner\\Pictures\\عکس.png"), "عکس.png");
+});
+
+test("native attachment filter matches image MIME accept values to file extensions", () => {
+  const accept = "image/png,image/jpeg,image/gif,image/webp,.txt,.md";
+  assert.equal(isSupportedAttachment("image.png", accept), true);
+  assert.equal(isSupportedAttachment("image.jpg", accept), true);
+  assert.equal(isSupportedAttachment("notes.md", accept), true);
+  assert.equal(isSupportedAttachment("image.bmp", accept), false);
+});
+
+test("Android file inputs remain owned by the WebView content URI picker", () => {
+  assert.equal(shouldUseTauriFileDialog(true), false);
+  assert.equal(shouldUseTauriFileDialog(false), true);
 });

@@ -3,7 +3,7 @@ use aone_chat::gateway::{
     ModelProvider, ModelRequest, ToolCall, ToolExchange, ToolSpec, TurnOutput,
 };
 use aone_chat::retry::ProviderError;
-use aone_chat::route::Route;
+use aone_chat::route::{Route, ThinkingEffort};
 use serde_json::{json, Value};
 
 /// FunctionDeclaration.parameters supports only this documented GenerateContent subset.
@@ -339,33 +339,71 @@ fn effective_request_model(route_model: &str, is_google: bool, bounded_question:
     }
 }
 
-/// The thinking level the owner picked next to the chat box, and the model it was picked for.
-static PICKED_THINKING: std::sync::Mutex<Option<(String, &'static str)>> = std::sync::Mutex::new(None);
-
-pub fn set_picked_thinking(picked: Option<(String, &'static str)>) {
-    *PICKED_THINKING.lock().unwrap_or_else(|e| e.into_inner()) = picked;
-}
-
-/// `None` unless a level was picked for exactly this model.
-fn picked_thinking_config(model: &str) -> Option<Value> {
-    let guard = PICKED_THINKING.lock().unwrap_or_else(|e| e.into_inner());
-    let (picked, level) = guard.as_ref()?;
-    picked.eq_ignore_ascii_case(model).then(|| level_config(model, level))
+/// How long one call may stay silent before the next model is tried. A deep effort setting
+/// extends the limit only for the request carrying that setting.
+fn silence_limit(
+    effort: Option<ThinkingEffort>,
+    limit: std::time::Duration,
+) -> std::time::Duration {
+    const CHAT_SILENCE: std::time::Duration = std::time::Duration::from_secs(40);
+    if effort.is_some_and(ThinkingEffort::is_deep) {
+        limit
+    } else {
+        limit.min(CHAT_SILENCE)
+    }
 }
 
 /// Gemini 2.5 takes a token budget; later generations take a named level.
-fn level_config(model: &str, level: &str) -> Value {
+fn level_config(model: &str, level: ThinkingEffort) -> Value {
     if model.starts_with("gemini-2.5") {
         let budget = match level {
-            "MINIMAL" => 0,
-            "LOW" => 1024,
-            "MEDIUM" => 8192,
-            _ => 24576,
+            ThinkingEffort::Minimal => 0,
+            ThinkingEffort::Low => 1024,
+            ThinkingEffort::Medium => 8192,
+            ThinkingEffort::High | ThinkingEffort::XHigh => 24576,
         };
         json!({"thinkingBudget": budget})
     } else {
-        json!({"thinkingLevel": level})
+        json!({"thinkingLevel": level.gemini_level()})
     }
+}
+
+/// Only model families whose GenerateContent schema is known to accept the selected level.
+fn effort_supported(model: &str, effort: ThinkingEffort) -> bool {
+    let model = model.trim().to_ascii_lowercase();
+    let levels = if model.starts_with("gemini-helium") {
+        Some([true, true, true, true, true])
+    } else if model.starts_with("gemini-4-neon") || model.starts_with("gemini-4-hydrogen") {
+        Some([false, true, true, true, true])
+    } else if model.starts_with("gemini-4-")
+        || model.starts_with("gemini-3.8-")
+        || model.starts_with("gemini-2.5-pro")
+        || model.starts_with("gemini-3.1-pro")
+    {
+        Some([false, true, true, true, false])
+    } else if model.starts_with("gemini-2.5-flash")
+        || model.starts_with("gemini-3.1-flash-lite")
+        || model.starts_with("gemini-3.5-")
+        || model.starts_with("gemini-3.6-")
+        || model.starts_with("gemini-3-flash")
+    {
+        Some([true, true, true, true, false])
+    } else if model.starts_with("gemini-3.7-")
+        || model.starts_with("gemini-3.8-flash")
+    {
+        Some([false, true, true, true, false])
+    } else {
+        None
+    };
+    let Some(levels) = levels else { return false };
+    let index = match effort {
+        ThinkingEffort::Minimal => 0,
+        ThinkingEffort::Low => 1,
+        ThinkingEffort::Medium => 2,
+        ThinkingEffort::High => 3,
+        ThinkingEffort::XHigh => 4,
+    };
+    levels[index]
 }
 
 /// What "Default" effort means in AOne. Google's own default is HIGH for Helium and MEDIUM for 3.x
@@ -379,9 +417,23 @@ fn default_thinking_config(model: &str) -> Option<Value> {
     (flash || model.starts_with("gemini-helium")).then(|| json!({"thinkingLevel": "LOW"}))
 }
 
-/// The one thinking control of a request: the chat-box pick, then the minimal switch, then AOne's default.
-fn request_thinking_config(model: &str, minimal: bool) -> Option<Value> {
-    picked_thinking_config(model)
+/// The request-scoped effort wins when supported, then the action-minimal hint, then AOne's
+/// model-family default. Unsupported route/model pairs receive no effort parameter.
+fn request_thinking_config(
+    model: &str,
+    minimal: bool,
+    effort: Option<ThinkingEffort>,
+) -> Option<Value> {
+    effort
+        .filter(|level| effort_supported(model, *level))
+        .map(|level| level_config(model, level))
+        // Minimal is not a legal explicit level on some generations (for example Gemini 4);
+        // use that model family's documented lowest tier instead of silently ignoring the pick.
+        .or_else(|| {
+            (effort == Some(ThinkingEffort::Minimal))
+                .then(|| minimal_thinking_config(model))
+                .flatten()
+        })
         .or_else(|| minimal.then(|| minimal_thinking_config(model)).flatten())
         .or_else(|| default_thinking_config(model))
 }
@@ -763,7 +815,7 @@ impl ModelProvider for GeminiProvider {
                 // Everything but 1.x/2.x, including names without a number
                 // (gemini-helium, gemini-flash-latest), which point at signature models.
                 !(model.starts_with("gemini-1") || model.starts_with("gemini-2"))
-                    || picked_thinking_config(&model).is_some()
+
             };
             let calls: Vec<Value> = history
                 .iter()
@@ -795,8 +847,13 @@ impl ModelProvider for GeminiProvider {
             let decls: Vec<Value> = tools.iter().map(gemini_function_declaration).collect();
             body["tools"] = json!([{"functionDeclarations": decls}]);
         }
-        let thinking =
-            request_thinking_config(&model, q.minimal_thinking || route.minimal_thinking);
+        let minimal_thinking = q.minimal_thinking || route.minimal_thinking;
+        let selected_effort = if minimal_thinking {
+            None
+        } else {
+            q.thinking_effort
+        };
+        let thinking = request_thinking_config(&model, minimal_thinking, selected_effort);
         if let Some(thinking_config) = thinking {
             body["generationConfig"] = json!({"thinkingConfig": thinking_config});
         }
@@ -828,10 +885,14 @@ impl ModelProvider for GeminiProvider {
                 .map(|(_, key)| *key)
                 .unwrap_or_default();
             let label = format!("google-key-{position}");
+            let wait = silence_limit(
+            selected_effort.filter(|effort| effort_supported(&model, *effort)),
+            q.timeout,
+        );
             let agent = guarded_agent(
                 &url,
-                q.timeout.min(std::time::Duration::from_secs(5)),
-                q.timeout,
+                wait.min(std::time::Duration::from_secs(5)),
+                wait,
                 true,
                 true,
                 cancel,
@@ -1405,28 +1466,50 @@ mod picked_thinking_tests {
     use super::*;
 
     #[test]
-    fn a_picked_level_applies_only_to_its_model() {
-        set_picked_thinking(Some(("gemini-4-neon".to_owned(), "XHIGH")));
-        assert_eq!(picked_thinking_config("gemini-4-neon"), Some(json!({"thinkingLevel": "XHIGH"})));
-        assert_eq!(picked_thinking_config("gemini-flash-lite-latest"), None);
-        // Manual route (the picked model) and failover (any other model) x Default and five levels.
-        let low = Some(json!({"thinkingLevel": "LOW"}));
-        let levels = ["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"];
-        for level in std::iter::once(None).chain(levels.map(Some)) {
-            set_picked_thinking(level.map(|level| ("gemini-4-neon".to_owned(), level)));
-            let manual = level.map(|level| json!({"thinkingLevel": level}));
-            assert_eq!(request_thinking_config("gemini-4-neon", false), manual);
-            assert_eq!(request_thinking_config("gemini-3.8-flash", false), low);
-            assert_eq!(request_thinking_config("unknown-model", false), None);
-            assert_eq!(request_thinking_config("unknown-model", true), None);
-        }
-        set_picked_thinking(None);
-        assert_eq!(level_config("gemini-2.5-flash", "LOW"), json!({"thinkingBudget": 1024}));
-        for slow in ["gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"] {
-            assert_eq!(default_thinking_config(slow), Some(json!({"thinkingLevel": "LOW"})));
-        }
-        for other in ["gemini-3.5-flash-lite", "gemini-3.8-flash-tts", "gemini-flash-lite-latest", "gemini-2.5-flash"] {
-            assert_eq!(default_thinking_config(other), None);
-        }
+    fn effort_is_model_specific_and_request_scoped() {
+        assert!(effort_supported("gemini-4-neon", ThinkingEffort::XHigh));
+        assert!(!effort_supported("gemini-4-neon", ThinkingEffort::Minimal));
+        assert!(effort_supported("gemini-2.5-flash", ThinkingEffort::Minimal));
+        assert!(!effort_supported("gemini-2.5-flash", ThinkingEffort::XHigh));
+        assert!(!effort_supported("unknown-model", ThinkingEffort::High));
+        // The rolling Flash-Lite alias deliberately uses Google's built-in default only.
+        assert!(!effort_supported("gemini-flash-lite-latest", ThinkingEffort::Low));
+        assert_eq!(
+            request_thinking_config(
+                "gemini-flash-lite-latest",
+                false,
+                Some(ThinkingEffort::Low)
+            ),
+            None
+        );
+        assert_eq!(
+            request_thinking_config("gemini-4-neon", false, Some(ThinkingEffort::XHigh)),
+            Some(json!({"thinkingLevel": "XHIGH"}))
+        );
+        assert_eq!(
+            request_thinking_config("gemini-4-neon", false, Some(ThinkingEffort::Minimal)),
+            Some(json!({"thinkingLevel": "LOW"}))
+        );
+        assert_eq!(
+            request_thinking_config("gemini-2.5-flash", false, Some(ThinkingEffort::Low)),
+            Some(json!({"thinkingBudget": 1024}))
+        );
+        assert_eq!(request_thinking_config("unknown-model", false, Some(ThinkingEffort::High)), None);
+        assert_eq!(
+            request_thinking_config("gemini-3.8-flash", false, None),
+            Some(json!({"thinkingLevel": "LOW"}))
+        );
+        assert_eq!(
+            request_thinking_config("gemini-2.5-flash", true, None),
+            Some(json!({"thinkingBudget": 0}))
+        );
+    }
+
+    #[test]
+    fn deep_effort_extends_only_its_own_request_silence_limit() {
+        let normal = std::time::Duration::from_secs(120);
+        assert_eq!(silence_limit(None, normal), std::time::Duration::from_secs(40));
+        assert_eq!(silence_limit(Some(ThinkingEffort::High), normal), normal);
+        assert_eq!(silence_limit(Some(ThinkingEffort::XHigh), normal), normal);
     }
 }

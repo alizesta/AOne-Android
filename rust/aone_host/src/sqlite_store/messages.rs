@@ -18,6 +18,26 @@ impl SqliteChatStore {
         let mut con = self.con();
         // One commit (one disk sync) per message, and never half a message.
         let tx = con.transaction().map_err(e)?;
+        if let Some(turn_id) = turn {
+            // Replayed Live delivery returns the committed row instead of creating a duplicate.
+            // Role is part of the key because user and assistant messages share one turn ID.
+            let existing: Option<i64> = tx
+                .query_row(
+                    "SELECT id FROM messages
+                     WHERE character_id=? AND conversation_id=? AND role=?
+                       AND json_valid(metadata)
+                       AND json_extract(metadata,'$.turn_id')=?
+                     ORDER BY id ASC LIMIT 1",
+                    params![character, conversation, role, turn_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(e)?;
+            if let Some(id) = existing {
+                tx.commit().map_err(e)?;
+                return Ok(id as u64);
+            }
+        }
         tx.execute(
             "INSERT INTO messages(role, content, created_at, character_id, conversation_id, metadata, status) VALUES (?, ?, datetime('now'), ?, ?, ?, 'complete')",
             params![
@@ -36,14 +56,7 @@ impl SqliteChatStore {
         .map_err(e)?;
         let id = tx.last_insert_rowid() as u64;
         if role == "user" {
-            if let Some(title) = topic_title(text) {
-                // Only a placeholder is replaced; a name the owner chose stays.
-                tx.execute(
-                    "UPDATE conversations SET title=? WHERE id=? AND title IN ('', 'New chat', 'New Chat', 'New conversation', 'گفتگوی تازه', 'گفتگوی جدید')",
-                    params![title, conversation],
-                )
-                .map_err(e)?;
-            }
+            refresh_auto_title(&tx, character, conversation)?;
         }
         tx.commit().map_err(e)?;
         Ok(id)
@@ -377,8 +390,53 @@ impl ChatStore for SqliteChatStore {
     }
 }
 
-/// A short tab title from the owner's message; greetings and commands are too little to name a chat.
+const AUTO_TITLE_CANDIDATE_MESSAGES: i64 = 8;
+const AUTO_TITLE_CANDIDATE_CHARS: i64 = 512;
+const PLACEHOLDER_TITLES: &[&str] = &[
+    "", "New chat", "New Chat", "New conversation", "گفتگوی تازه", "گفتگوی جدید",
+];
+
+/// A short title from a user message; greetings and request boilerplate are not useful topics.
 pub(super) fn topic_title(text: &str) -> Option<String> {
+    let mut line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.starts_with('/') {
+        return None;
+    }
+    const LEADING_FILLERS: &[&str] = &[
+        "میشه کمکم کنی", "میشه لطفا", "میشه لطفاً", "می‌خوام", "میخوام",
+        "می خواهم", "می‌خواهم", "میخواهم", "لطفاً", "لطفا", "سلام",
+        "could you help me", "can you help me", "could you", "can you",
+        "please", "i want to", "i need", "help me", "tell me about", "hello", "hi",
+    ];
+    loop {
+        let lower = line.to_ascii_lowercase();
+        let Some(prefix) = LEADING_FILLERS.iter().find(|prefix| {
+            lower.starts_with(&prefix.to_ascii_lowercase())
+        }) else {
+            break;
+        };
+        line = line[prefix.len()..]
+            .trim_start_matches(|character: char| {
+                character.is_whitespace() || matches!(character, ',' | '.' | ':' | '؛' | '،' | '!' | '?' | '؟')
+            })
+            .to_owned();
+    }
+    if line.chars().count() < 8 || line.starts_with('/') {
+        return None;
+    }
+    let mut title: String = line.chars().take(40).collect();
+    if line.chars().count() > 40 {
+        if let Some(space) = title.rfind(' ').filter(|space| *space > 20) {
+            title.truncate(space);
+        }
+        title.push('…');
+    }
+    Some(title)
+}
+
+/// Reproduces the old first-message-only title so existing installations can safely
+/// recognize legacy auto titles without mistaking owner-renamed titles for generated ones.
+fn legacy_topic_title(text: &str) -> Option<String> {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if line.chars().count() < 8 || line.starts_with('/') {
         return None;
@@ -393,15 +451,180 @@ pub(super) fn topic_title(text: &str) -> Option<String> {
     Some(title)
 }
 
+fn topic_score(text: &str) -> usize {
+    const STOP_WORDS: &[&str] = &[
+        "من", "می", "میخوام", "می‌خوام", "میخواهم", "می‌خواهم", "و", "در", "به",
+        "برای", "از", "با", "که", "را", "این", "اون", "آن", "یک", "یه", "هم", "همه",
+        "لطفا", "لطفاً", "میشه", "کمکم", "کنی", "کن", "بهم", "درباره", "مورد",
+        "the", "a", "an", "and", "or", "to", "for", "of", "in", "on", "with",
+        "please", "can", "could", "you", "i", "me", "my", "help", "want", "need",
+        "tell", "about", "is", "are", "what", "how",
+    ];
+    let mut unique = std::collections::BTreeSet::new();
+    for word in text.split_whitespace() {
+        let term = word.trim_matches(|character: char| !character.is_alphanumeric());
+        if term.is_empty() {
+            continue;
+        }
+        let term = term.to_lowercase();
+        if !STOP_WORDS.contains(&term.as_str()) {
+            unique.insert(term);
+        }
+    }
+    unique.len().saturating_mul(10).saturating_add(text.chars().count().min(40))
+}
+
+/// Recompute a bounded title from the first few user turns. This runs inside the message
+/// transaction and never invokes a model or scans the full transcript.
+fn refresh_auto_title(
+    tx: &rusqlite::Transaction<'_>,
+    character: &str,
+    conversation: &str,
+) -> Result<(), String> {
+    let (current_title, source): (String, Option<String>) = tx
+        .query_row(
+            "SELECT title, CASE WHEN json_valid(metadata) THEN json_extract(metadata,'$.title_source') END
+             FROM conversations WHERE id=? AND character_id=?",
+            params![conversation, character],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .map_err(e)?;
+
+    if source.as_deref().is_some_and(|source| source != "auto") {
+        return Ok(());
+    }
+    let is_placeholder = PLACEHOLDER_TITLES.contains(&current_title.as_str());
+    let mut statement = tx
+        .prepare(
+            "SELECT substr(content, 1, ?) FROM messages
+             WHERE character_id=? AND conversation_id=? AND role='user'
+             ORDER BY id ASC LIMIT ?",
+        )
+        .map_err(e)?;
+    let messages = statement
+        .query_map(
+            params![AUTO_TITLE_CANDIDATE_CHARS, character, conversation, AUTO_TITLE_CANDIDATE_MESSAGES],
+            |row| row.get::<_, String>(0),
+        )
+        .map_err(e)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(e)?;
+
+    // Existing installations have no source marker. Treat a title as auto-generated only
+    // when it exactly matches the legacy first-message title; every other custom title is manual.
+    if source.is_none() && !is_placeholder {
+        let legacy_title = messages.iter().find_map(|message| legacy_topic_title(message));
+        if legacy_title.as_deref() != Some(current_title.as_str()) {
+            return Ok(());
+        }
+    }
+
+    let candidate = messages
+        .iter()
+        .filter_map(|message| topic_title(message).map(|title| (topic_score(message), title)))
+        .max_by_key(|(score, _)| *score)
+        .map(|(_, title)| title);
+    let Some(candidate) = candidate else {
+        return Ok(());
+    };
+
+    if candidate != current_title || source.as_deref() != Some("auto") {
+        tx.execute(
+            "UPDATE conversations
+             SET title=?,
+                 metadata=json_set(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END,'$.title_source','auto')
+             WHERE id=? AND character_id=?",
+            params![candidate, conversation, character],
+        )
+        .map_err(e)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod topic_title_tests {
     use super::*;
+    use crate::chat::ChatStore;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn store(label: &str) -> (SqliteChatStore, PathBuf) {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("aone-auto-title-{label}-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let store = SqliteChatStore::open(&root.join("chat.db")).unwrap();
+        (store, root)
+    }
+
+    fn title(store: &SqliteChatStore, conversation: &str) -> String {
+        store.list_conversations("kira", &[]).unwrap().into_iter()
+            .find(|item| item["id"] == conversation)
+            .and_then(|item| item["title"].as_str().map(str::to_owned))
+            .unwrap()
+    }
 
     #[test]
     fn greetings_and_commands_do_not_name_a_tab() {
         assert_eq!(topic_title("سلام"), None);
         assert_eq!(topic_title("/compact now"), None);
         assert_eq!(topic_title("برنامهٔ   سفر شیراز").as_deref(), Some("برنامهٔ سفر شیراز"));
+        assert_eq!(topic_title("لطفاً می‌خوام درباره‌ی سفر سه روزه به شیراز بدونم").as_deref(), Some("درباره‌ی سفر سه روزه به شیراز بدونم"));
         assert!(topic_title(&"کلمه ".repeat(20)).unwrap().ends_with('…'));
+    }
+
+    #[test]
+    fn automatic_title_improves_as_the_first_topic_turns_arrive() {
+        let (store, root) = store("refine");
+        store.create_conversation("kira", "conv-refine", "", &json!({})).unwrap();
+        store.append_turn("kira", "conv-refine", "user",
+            "می‌خوام کمکم کنی درباره برنامه ریزی", "turn-1").unwrap();
+        let initial = title(&store, "conv-refine");
+        store.append_turn("kira", "conv-refine", "user",
+            "برای سفر سه روزه به شیراز در تعطیلات نوروز برنامه می‌خواهم", "turn-2").unwrap();
+        let refined = title(&store, "conv-refine");
+        assert_ne!(refined, initial);
+        assert!(refined.contains("سفر") && refined.contains("شیراز"));
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn manually_renamed_title_is_never_overwritten_by_auto_refinement() {
+        let (store, root) = store("manual");
+        store.create_conversation("kira", "conv-manual", "", &json!({})).unwrap();
+        store.append_turn("kira", "conv-manual", "user",
+            "می‌خوام کمکم کنی درباره برنامه ریزی", "turn-1").unwrap();
+        store.update_conversation("kira", "conv-manual", Some("عنوان انتخابی مالک"), None).unwrap();
+        store.append_turn("kira", "conv-manual", "user",
+            "برای سفر سه روزه به شیراز در تعطیلات نوروز برنامه می‌خواهم", "turn-2").unwrap();
+        assert_eq!(title(&store, "conv-manual"), "عنوان انتخابی مالک");
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn repeated_role_delivery_with_the_same_turn_id_is_idempotent() {
+        let (store, root) = store("idempotent-turn");
+        store.create_conversation("kira", "conv-idempotent", "Voice (Live)", &json!({})).unwrap();
+        let first = store.append_turn("kira", "conv-idempotent", "user", "spoken turn", "live-42").unwrap();
+        let replay = store.append_turn("kira", "conv-idempotent", "user", "spoken turn", "live-42").unwrap();
+        assert_eq!(replay, first);
+        let assistant = store.append_turn("kira", "conv-idempotent", "assistant", "spoken answer", "live-42").unwrap();
+        assert_ne!(assistant, first);
+        assert_eq!(store.recent("kira", "conv-idempotent", 10).unwrap().len(), 2);
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn custom_conversation_title_without_auto_marker_is_preserved() {
+        let (store, root) = store("custom");
+        store.create_conversation("kira", "conv-custom", "Manual title", &json!({})).unwrap();
+        store.append_turn("kira", "conv-custom", "user",
+            "برای سفر سه روزه به شیراز در تعطیلات نوروز برنامه می‌خواهم", "turn-1").unwrap();
+        assert_eq!(title(&store, "conv-custom"), "Manual title");
+        drop(store);
+        fs::remove_dir_all(root).unwrap();
     }
 }

@@ -984,12 +984,35 @@ mod tests {
         assert!(!hybrid.is_empty());
         assert_eq!(memory.vector_count(&kira).unwrap(), 1);
 
+        // Production prompt construction must consume the configured embedding binding
+        // and preserve the full stored fact after resolving retrieval candidates.
+        let context = memory
+            .build_context(
+                &kira,
+                &[],
+                false,
+                Some("preferred instrument guitar"),
+                2_000,
+            )
+            .unwrap();
+        assert!(context.contains("classical guitar"), "{context}");
+
         monotonic.advance(std::time::Duration::from_secs(3));
         let expired = Deadline::after(monotonic.as_ref(), std::time::Duration::ZERO);
         let lexical = memory
             .retrieve_with_embedding(&kira, "preferred instrument guitar", 8, &expired)
             .unwrap();
         assert!(!lexical.is_empty());
+        let fallback_context = memory
+            .build_context(
+                &kira,
+                &[],
+                false,
+                Some("preferred instrument guitar"),
+                2_000,
+            )
+            .unwrap();
+        assert!(fallback_context.contains("classical guitar"), "{fallback_context}");
 
         runtime.shutdown();
         assert!(memory.last_error().unwrap().is_none());

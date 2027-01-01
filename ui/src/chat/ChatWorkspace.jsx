@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AOneMark } from "../components/AOneMark.jsx";
 import { createPortal } from "react-dom";
 import { Icon } from "../components/Icon.jsx";
@@ -17,6 +17,11 @@ import {
   flushPendingStreamText
 } from "./stream-buffer.js";
 import { stripInternalEmotionPrefix } from "./display-text.js";
+import {
+  attachmentExtension,
+  attachmentMime,
+  normalizeAttachmentName
+} from "./attachment-file.js";
 
 import { mergeSupplementalMessages } from "./message-threading.js";
 import { createLocalIdGenerator } from "./local-id.js";
@@ -27,6 +32,7 @@ import { createMessageLoadGuard } from "./message-load-guard.js";
 import { geminiLiveStartupFailure, isGeminiLiveReady } from "./live-status.js";
 import { screenshotMessageFromEvent } from "./screenshot-delivery.js";
 import { IS_ANDROID } from "../platform/is-android.js";
+import { getComposerSizing } from "../platform/android-composer.js";
 import { listOf, conversationIdOf, sessionActivationSucceeded, IMAGE_ATTACHMENT_EXTENSIONS, SUPPORTED_ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT_COUNT, MAX_ATTACHMENT_TOTAL_BYTES, MAX_IMAGE_ATTACHMENT_BYTES, MAX_FILE_ATTACHMENT_BYTES, MAX_ATTACHMENT_WIRE_BYTES, ATTACHMENT_ACCEPT, CHAT_MESSAGE_PAGE_SIZE, readFileAsBase64, readFileAsText, normalizeMessage, formatTime, VirtualMessageList } from "./message-list.jsx";
 
 export default function ChatWorkspace({ locale = "fa" }) {
@@ -123,6 +129,23 @@ export default function ChatWorkspace({ locale = "fa" }) {
   const recordingRef = useRef(false);
   const dictationTimerRef = useRef(0);
   const composerRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!IS_ANDROID) return;
+    const textarea = composerRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const style = window.getComputedStyle(textarea);
+    const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.45 || 20;
+    const verticalPadding = Number.parseFloat(style.paddingTop || "0") + Number.parseFloat(style.paddingBottom || "0");
+    const sizing = getComposerSizing({
+      scrollHeight: textarea.scrollHeight,
+      lineHeight,
+      verticalPadding,
+      maxLines: 9
+    });
+    textarea.style.height = `${sizing.height}px`;
+    textarea.style.overflowY = sizing.scrollable ? "auto" : "hidden";
+  }, [draft]);
   const [liveActive, setLiveActive] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
   const lastSpokenRef = useRef("");
@@ -751,31 +774,31 @@ export default function ChatWorkspace({ locale = "fa" }) {
       const added = [];
       let addedBytes = 0;
       for (const file of files) {
-        const dot = file.name.lastIndexOf(".");
-        const extension = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+        const name = normalizeAttachmentName(file.name);
+        const extension = attachmentExtension(name);
         if (!SUPPORTED_ATTACHMENT_EXTENSIONS.has(extension)) {
-          throw new Error(fa ? "این نوع فایل پشتیبانی نمی‌شود: " + file.name : "Unsupported file type: " + file.name);
+          throw new Error(fa ? "این نوع فایل پشتیبانی نمی‌شود: " + name : "Unsupported file type: " + name);
         }
-        if (!file.size) throw new Error(fa ? "فایل خالی قابل پیوست نیست: " + file.name : "Empty files cannot be attached: " + file.name);
+        if (!file.size) throw new Error(fa ? "فایل خالی قابل پیوست نیست: " + name : "Empty files cannot be attached: " + name);
         const kind = IMAGE_ATTACHMENT_EXTENSIONS.has(extension) ? "image" : "file";
         const maxBytes = kind === "image" ? MAX_IMAGE_ATTACHMENT_BYTES : MAX_FILE_ATTACHMENT_BYTES;
         if (file.size > maxBytes) {
-          throw new Error(fa ? "حجم فایل از محدودیت مجاز بیشتر است: " + file.name : "File exceeds the supported size: " + file.name);
+          throw new Error(fa ? "حجم فایل از محدودیت مجاز بیشتر است: " + name : "File exceeds the supported size: " + name);
         }
         addedBytes += file.size;
         if (existingBytes + addedBytes > MAX_ATTACHMENT_TOTAL_BYTES) {
           throw new Error(fa ? "مجموع پیوست‌ها نباید بیشتر از ۳ مگابایت باشد." : "Combined attachments must not exceed 3 MB.");
         }
-        const b64 = kind === "image" ? await readFileAsBase64(file) : "";
-        const text = kind === "file" ? await readFileAsText(file) : "";
+        const b64 = kind === "image" ? await readFileAsBase64(file, name) : "";
+        const text = kind === "file" ? await readFileAsText(file, name) : "";
         const attachment = {
           id: nextLocalId("attachment"),
-          name: file.name,
+          name,
           kind,
           b64,
           text,
           size: file.size,
-          mime: file.type || (kind === "image" ? "image/*" : "text/plain")
+          mime: attachmentMime(name, file.type)
         };
         const candidate = [...attachments, ...added, attachment];
         const wireBytes = new TextEncoder().encode(JSON.stringify(candidate)).byteLength;
@@ -792,6 +815,18 @@ export default function ChatWorkspace({ locale = "fa" }) {
       setAttachmentBusy(false);
     }
   };
+
+  useEffect(() => {
+    const onNativeFilesReady = event => {
+      const files = event?.detail?.files;
+      if (files && typeof files.length === "number" && files.length > 0) {
+        void addFiles(files);
+      }
+    };
+    window.addEventListener("aone-native-files-ready", onNativeFilesReady);
+    return () => window.removeEventListener("aone-native-files-ready", onNativeFilesReady);
+  }, [addFiles]);
+
 
   const removeAttachment = id => setAttachments(current => current.filter(item => item.id !== id));
   const closeAttachmentSheet = useCallback(() => setAttachmentPreview(null), []);

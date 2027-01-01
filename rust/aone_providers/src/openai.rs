@@ -3,7 +3,7 @@ use crate::common::*;
 use crate::gemini::KeySource;
 use aone_chat::gateway::{ModelProvider, ModelRequest, ToolExchange, ToolSpec, TurnOutput};
 use aone_chat::retry::ProviderError;
-use aone_chat::route::Route;
+use aone_chat::route::{Route, ThinkingEffort};
 use serde_json::{json, Value};
 use std::io::BufReader;
 use std::sync::atomic::AtomicBool;
@@ -33,6 +33,32 @@ impl OpenAiProvider {
             format!("{}/v1/chat/completions", self.base_url)
         }
     }
+}
+
+fn openai_effort_level(
+    base_url: &str,
+    model: &str,
+    effort: ThinkingEffort,
+) -> Option<&'static str> {
+    // OpenAI-compatible proxies and local servers can reject OpenAI-only parameters. Enable
+    // reasoning_effort only for the official OpenAI API host and a model with a verified contract.
+    let host = url::Url::parse(base_url).ok()?.host_str()?.to_ascii_lowercase();
+    if host != "api.openai.com" {
+        return None;
+    }
+    let model = model.rsplit('/').next().unwrap_or(model).to_ascii_lowercase();
+    let supported_model = [
+        "gpt-6.3-astra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+        "gpt-5.5",
+        "gpt-5.4",
+    ]
+    .iter()
+    .any(|prefix| model == *prefix || model.starts_with(&format!("{prefix}-")));
+    supported_model.then_some(effort.as_str())
 }
 
 fn user_content(m: &aone_chat::context::Message) -> Value {
@@ -121,6 +147,13 @@ impl ModelProvider for OpenAiProvider {
             );
         }
         let mut body = json!({"model": route.model, "messages": msgs, "stream": true});
+        if let Some(effort) =
+            q.thinking_effort.and_then(|level| {
+                openai_effort_level(&self.base_url, &route.model, level)
+            })
+        {
+            body["reasoning_effort"] = json!(effort);
+        }
         if !tools.is_empty() {
             body["tools"] = tools
                 .iter()
@@ -187,5 +220,45 @@ impl ModelProvider for OpenAiProvider {
             acc.finish()?
         };
         Ok(TurnOutput { text: full, calls })
+    }
+}
+
+
+#[cfg(test)]
+mod thinking_effort_tests {
+    use super::openai_effort_level;
+    use aone_chat::route::ThinkingEffort;
+
+    #[test]
+    fn reasoning_effort_is_scoped_to_the_official_host_and_known_models() {
+        let host = "https://api.openai.com/v1";
+        assert_eq!(
+            openai_effort_level(host, "gpt-6.3-astra", ThinkingEffort::High),
+            Some("high")
+        );
+        assert_eq!(
+            openai_effort_level(host, "gpt-5.5", ThinkingEffort::XHigh),
+            Some("xhigh")
+        );
+        assert_eq!(
+            openai_effort_level(host, "gpt-6-luna", ThinkingEffort::Minimal),
+            Some("minimal")
+        );
+        assert_eq!(
+            openai_effort_level(host, "gpt-4.1", ThinkingEffort::High),
+            None
+        );
+        assert_eq!(
+            openai_effort_level("https://openrouter.ai/api/v1", "gpt-6.3-astra", ThinkingEffort::High),
+            None
+        );
+        assert_eq!(
+            openai_effort_level("http://127.0.0.1:11434/v1", "gpt-6.3-astra", ThinkingEffort::High),
+            None
+        );
+        assert_eq!(
+            openai_effort_level("not a URL", "gpt-6.3-astra", ThinkingEffort::High),
+            None
+        );
     }
 }

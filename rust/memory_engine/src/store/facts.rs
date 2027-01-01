@@ -41,6 +41,28 @@ impl MemoryStore {
         query_fact(&connection, character_id, fact_id)
     }
 
+    /// Load only validated fact IDs returned by retrieval, preserving their full stored metadata.
+    /// IDs are character-scoped and capped so prompt assembly cannot turn this into a corpus scan.
+    pub fn facts_by_ids(
+        &self,
+        character_id: &CharacterId,
+        fact_ids: &[String],
+    ) -> Result<Vec<FactRecord>, MemoryError> {
+        self.ensure_scope(character_id)?;
+        if fact_ids.len() > 128 {
+            return Err(MemoryError::InvalidInput("too many retrieved fact IDs"));
+        }
+        let connection = self.open_reader(character_id)?;
+        let mut facts = Vec::with_capacity(fact_ids.len());
+        for id in fact_ids {
+            let id = FactId::parse(character_id, id.clone())?;
+            if let Some(fact) = query_fact(&connection, character_id, &id)? {
+                facts.push(fact);
+            }
+        }
+        Ok(facts)
+    }
+
     /// Return the current certain, non-expired value for a single-valued predicate.
     pub fn current_value(
         &self,

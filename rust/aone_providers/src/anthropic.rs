@@ -3,7 +3,7 @@ use crate::common::*;
 use crate::gemini::KeySource;
 use aone_chat::gateway::{ModelProvider, ModelRequest, ToolExchange, ToolSpec, TurnOutput};
 use aone_chat::retry::ProviderError;
-use aone_chat::route::Route;
+use aone_chat::route::{Route, ThinkingEffort};
 use serde_json::{json, Value};
 use std::io::BufReader;
 use std::sync::atomic::AtomicBool;
@@ -23,6 +23,42 @@ impl AnthropicProvider {
             keys,
         }
     }
+}
+
+fn anthropic_effort_level(model: &str, effort: ThinkingEffort) -> Option<&'static str> {
+    let model = model.rsplit('/').next().unwrap_or(model).to_ascii_lowercase();
+    let supports_effort = [
+        "claude-opus-5-6",
+        "claude-opus-5-5",
+        "claude-opus-5",
+        "claude-sonnet-5-6",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5",
+        "claude-haiku-5-5",
+        "claude-fable-5-2",
+        "claude-fable-5-1",
+        "claude-fable-5",
+        "claude-mythos-5-2",
+        "claude-mythos-5-1",
+        "claude-mythos-5",
+        "claude-opus-4-8",
+        "claude-opus-4-7",
+        "claude-opus-4-6",
+        "claude-sonnet-4-6",
+    ]
+    .iter()
+    .any(|prefix| model == *prefix || model.starts_with(&format!("{prefix}-")));
+    // Claude 4.6 supports max but not xhigh; this adapter exposes only xhigh as its
+    // deepest choice, so those two 4.6 families must stop at high.
+    let supports_xhigh = !model.starts_with("claude-opus-4-6")
+        && !model.starts_with("claude-sonnet-4-6");
+    if !supports_effort
+        || effort == ThinkingEffort::Minimal
+        || (effort == ThinkingEffort::XHigh && !supports_xhigh)
+    {
+        return None;
+    }
+    Some(effort.as_str())
 }
 
 impl ModelProvider for AnthropicProvider {
@@ -103,6 +139,13 @@ impl ModelProvider for AnthropicProvider {
             "messages": messages,
             "stream": true,
         });
+        if let Some(effort) = q
+            .thinking_effort
+            .and_then(|level| anthropic_effort_level(&route.model, level))
+        {
+            body["thinking"] = json!({"type": "adaptive"});
+            body["output_config"] = json!({"effort": effort});
+        }
         if !tools.is_empty() {
             body["tools"] = tools
                 .iter()
@@ -187,5 +230,64 @@ impl ModelProvider for AnthropicProvider {
             acc.finish()?
         };
         Ok(TurnOutput { text: full, calls })
+    }
+}
+
+
+#[cfg(test)]
+mod thinking_effort_tests {
+    use super::anthropic_effort_level;
+    use aone_chat::route::ThinkingEffort;
+
+    #[test]
+    fn effort_is_sent_only_for_models_with_adaptive_effort_support() {
+        assert_eq!(
+            anthropic_effort_level("claude-opus-5-6", ThinkingEffort::XHigh),
+            Some("xhigh")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-4-7", ThinkingEffort::High),
+            Some("high")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-5-6", ThinkingEffort::Minimal),
+            None
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-sonnet-4-6", ThinkingEffort::XHigh),
+            None
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-3-7-sonnet", ThinkingEffort::High),
+            None
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-5-6", ThinkingEffort::XHigh),
+            Some("xhigh")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-haiku-5-5-20260101", ThinkingEffort::XHigh),
+            Some("xhigh")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-fable-5-2", ThinkingEffort::High),
+            Some("high")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-4-8", ThinkingEffort::XHigh),
+            Some("xhigh")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-4-6", ThinkingEffort::XHigh),
+            None
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-sonnet-4-6", ThinkingEffort::High),
+            Some("high")
+        );
+        assert_eq!(
+            anthropic_effort_level("claude-opus-4-5", ThinkingEffort::High),
+            None
+        );
     }
 }

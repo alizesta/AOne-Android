@@ -57,6 +57,7 @@ fn route(model: &str) -> Route {
         supports_vision: false,
         vision_enabled: false,
         minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
@@ -71,6 +72,7 @@ fn req() -> ModelRequest {
         replay_policy: aone_chat::retry::ReplayPolicy::Never,
         timeout: Duration::from_secs(5),
         minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
@@ -265,6 +267,7 @@ fn vision_req() -> ModelRequest {
         replay_policy: aone_chat::retry::ReplayPolicy::Never,
         timeout: Duration::from_secs(5),
         minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 

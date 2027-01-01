@@ -52,3 +52,14 @@ test("formats unsupported native file types without constructing placeholder fil
     "نوع فایل پشتیبانی نمی‌شود: image.bmp"
   );
 });
+
+
+test("unsupported-type errors show only the decoded filename", () => {
+  assert.equal(
+    formatNativeFileError({
+      reason: "unsupported_type",
+      name: "%2Fstorage%2Femulated%2F0%2FPictures%2Fimage_1.png"
+    }, "en"),
+    "Unsupported file type: image_1.png"
+  );
+});

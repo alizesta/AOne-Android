@@ -20,6 +20,8 @@ use tokio::net::TcpStream;
 use zeroize::Zeroizing;
 use aone_core::credentials::SecretLease;
 
+static LIVE_TRANSCRIPT_TURN_SEQUENCE: AtomicU64 = AtomicU64::new(1);
+
 const MAX_TOOL_RESPONSE_BYTES: usize = 256 * 1024;
 const LIVE_WS_ENDPOINT: &str = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
@@ -1159,8 +1161,14 @@ async fn run_one_session(
                             }
                             if content.get("turnComplete").and_then(Value::as_bool).unwrap_or(false) {
                                 pending_response_since = None;
+                                let turn_id = format!(
+                                    "live-{}-{}",
+                                    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_micros()),
+                                    LIVE_TRANSCRIPT_TURN_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+                                );
                                 if let Some((text, language_code)) = transcripts.take_input() {
                                     control.event("transcript", json!({
+                                        "turn_id": turn_id.as_str(),
                                         "role": "user",
                                         "text": text,
                                         "language_code": language_code
@@ -1168,6 +1176,7 @@ async fn run_one_session(
                                 }
                                 if let Some((text, language_code)) = transcripts.take_output() {
                                     control.event("transcript", json!({
+                                        "turn_id": turn_id.as_str(),
                                         "role": "assistant",
                                         "text": text,
                                         "language_code": language_code

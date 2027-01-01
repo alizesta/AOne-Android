@@ -1,3 +1,5 @@
+import { normalizeAttachmentName } from "../chat/attachment-file.js";
+
 const MESSAGES = {
   fa: {
     size_or_total_limit: (name) => `حجم فایل یا مجموع پیوست‌ها از محدودیت مجاز بیشتر است${name ? `: ${name}` : "."}`,
@@ -20,7 +22,7 @@ const MESSAGES = {
 export function formatNativeFileError(detail, locale = "fa") {
   const messages = locale === "fa" ? MESSAGES.fa : MESSAGES.en;
   const reason = String(detail?.reason || "");
-  const name = String(detail?.name || "");
+  const name = detail?.name ? normalizeAttachmentName(detail.name) : "";
   const formatter = Object.prototype.hasOwnProperty.call(messages, reason) ? messages[reason] : null;
   return (typeof formatter === "function" ? formatter(name) : "") || (locale === "fa"
     ? "خطا در دریافت فایل از سیستم."

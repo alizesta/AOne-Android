@@ -295,7 +295,6 @@ fn rig(max_pending: usize) -> Rig {
     ));
     let planner: Arc<Planner> = Arc::new(|_| {
         vec![Route {
-            minimal_thinking: false,
             id: "r".into(),
             provider: "ollama".into(),
             model: "m".into(),
@@ -303,6 +302,8 @@ fn rig(max_pending: usize) -> Rig {
             is_google: false,
             supports_vision: false,
             vision_enabled: false,
+            minimal_thinking: false,
+            thinking_effort: None,
         }]
     });
     let chat = ChatService::new(

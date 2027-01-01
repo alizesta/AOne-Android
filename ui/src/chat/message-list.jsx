@@ -76,25 +76,25 @@ export const MAX_ATTACHMENT_WIRE_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,.txt,.md,.rst,.json,.jsonl,.csv,.tsv,.log,.py,.pyi,.js,.jsx,.ts,.tsx,.html,.htm,.css,.scss,.xml,.yaml,.yml,.toml,.ini,.cfg,.conf,.bat,.cmd,.ps1,.sh,.sql,.java,.kt,.kts,.c,.h,.cpp,.hpp,.cs,.go,.rs,.php,.rb,.swift,.dart,.vue,.svelte,.gradle,.properties";
 export const CHAT_MESSAGE_PAGE_SIZE = 300;
 
-export function readFileAsBase64(file) {
+export function readFileAsBase64(file, displayName = file?.name || "attachment") {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read " + file.name));
+    reader.onerror = () => reject(new Error("Could not read " + displayName));
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
       const separator = dataUrl.indexOf(",");
-      if (separator < 0) reject(new Error("Invalid file encoding: " + file.name));
+      if (separator < 0) reject(new Error("Invalid file encoding: " + displayName));
       else resolve(dataUrl.slice(separator + 1));
     };
     reader.readAsDataURL(file);
   });
 }
 
-export async function readFileAsText(file) {
+export async function readFileAsText(file, displayName = file?.name || "attachment") {
   try {
     return await file.text();
   } catch {
-    throw new Error("Could not extract text from " + file.name);
+    throw new Error("Could not extract text from " + displayName);
   }
 }
 

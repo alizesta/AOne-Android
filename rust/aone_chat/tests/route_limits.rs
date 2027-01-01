@@ -31,7 +31,6 @@ impl ModelProvider for Recorder {
 
 fn route(id: &str) -> Route {
     Route {
-            minimal_thinking: false,
         id: id.into(),
         provider: "p".into(),
         model: id.into(),
@@ -39,16 +38,19 @@ fn route(id: &str) -> Route {
         is_google: false,
         supports_vision: false,
         vision_enabled: false,
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
 fn request() -> ModelRequest {
     ModelRequest {
-            minimal_thinking: false,
         system_prompt: "s".into(),
         messages: vec![],
         replay_policy: aone_chat::retry::ReplayPolicy::Never,
         timeout: Duration::from_secs(120),
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 

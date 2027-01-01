@@ -3,6 +3,14 @@ const CAPTURE_SHORTCUT = "Alt+S";
 const PAGE_SHORTCUTS = ["chat", "memories", "gallery", "settings", "voice"];
 import { readBooleanSetting } from "./native-settings.js";
 import { isEditableKeyboardTarget } from "./native-keyboard.js";
+import { IS_ANDROID } from "./is-android.js";
+import {
+  attachmentExtension,
+  attachmentMime,
+  isAcceptedAttachmentName,
+  normalizeAttachmentName,
+  shouldUseTauriFileDialog
+} from "../chat/attachment-file.js";
 
 const MAX_CLIPBOARD_CHARS = 2_000_000;
 const MAX_ATTACHMENT_COUNT = 5;
@@ -98,17 +106,17 @@ function dispatchPageShortcut(pageId) {
 }
 
 
-function fileNameFromPath(path) {
-  return String(path).split(/[\\/]/).pop() || "dropped-file";
+export function fileNameFromPath(path) {
+  return normalizeAttachmentName(path) || "dropped-file";
 }
 
-function isSupportedAttachment(name) {
-  const input = /** @type {HTMLInputElement | null} */ (document.querySelector("input.aone-file-input"));
-  const accepted = String(input?.accept || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  if (!accepted.length) return true;
-  const dot = name.lastIndexOf(".");
-  const extension = dot >= 0 ? name.slice(dot).toLowerCase() : "";
-  return accepted.includes(extension) || (accepted.includes("image/*") && IMAGE_EXTENSIONS.has(extension));
+export function isSupportedAttachment(name, acceptValue) {
+  const input = acceptValue == null && typeof document !== "undefined"
+    ? /** @type {HTMLInputElement | null} */ (document.querySelector("input.aone-file-input"))
+    : null;
+  const accepted = String(acceptValue ?? input?.accept ?? "").trim();
+  if (!accepted) return true;
+  return isAcceptedAttachmentName(name, accepted);
 }
 
 async function filesFromNativePaths(paths) {
@@ -128,8 +136,7 @@ async function filesFromNativePaths(paths) {
       }));
       continue;
     }
-    const dot = name.lastIndexOf(".");
-    const extension = dot >= 0 ? name.slice(dot).toLowerCase() : "";
+    const extension = attachmentExtension(name);
     const size = Number(metadata.size);
     const maxBytes = IMAGE_EXTENSIONS.has(extension) ? MAX_IMAGE_ATTACHMENT_BYTES : MAX_FILE_ATTACHMENT_BYTES;
     if (!Number.isSafeInteger(size) || size <= 0 || size > maxBytes || totalBytes + size > MAX_ATTACHMENT_TOTAL_BYTES) {
@@ -146,7 +153,8 @@ async function filesFromNativePaths(paths) {
       continue;
     }
     totalBytes += size;
-    files.push(new File([/** @type {BlobPart} */ (bytes)], name));
+    const mime = attachmentMime(name);
+    files.push(new File([/** @type {BlobPart} */ (bytes)], name, { type: mime }));
   }
   return files;
 }
@@ -165,6 +173,54 @@ function dispatchFilesToComposer(files) {
     cancelable: true,
     dataTransfer: transfer
   }));
+}
+
+function dispatchNativeAttachmentError(detail) {
+  window.dispatchEvent(new CustomEvent("aone-native-file-error", { detail }));
+}
+
+function filesFromAndroidPayload(detail) {
+  const entries = Array.isArray(detail?.files) ? detail.files : [];
+  const errors = Array.isArray(detail?.errors) ? detail.errors : [];
+  for (const error of errors) dispatchNativeAttachmentError(error);
+
+  const files = [];
+  let totalBytes = 0;
+  for (const entry of entries.slice(0, MAX_ATTACHMENT_COUNT)) {
+    const name = normalizeAttachmentName(entry?.name);
+    const extension = attachmentExtension(name);
+    if (!isSupportedAttachment(name)) {
+      dispatchNativeAttachmentError({ name, reason: "unsupported_type" });
+      continue;
+    }
+    const isImage = IMAGE_EXTENSIONS.has(extension);
+    const maxBytes = isImage ? MAX_IMAGE_ATTACHMENT_BYTES : MAX_FILE_ATTACHMENT_BYTES;
+    const encoded = String(entry?.b64 ?? "");
+    const declaredSize = Number(entry?.size);
+    if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0
+      || declaredSize > maxBytes || totalBytes + declaredSize > MAX_ATTACHMENT_TOTAL_BYTES) {
+      dispatchNativeAttachmentError({ name, reason: "size_or_total_limit" });
+      continue;
+    }
+    let binary;
+    try {
+      binary = atob(encoded);
+    } catch {
+      dispatchNativeAttachmentError({ name, reason: "read_failed" });
+      continue;
+    }
+    if (binary.length !== declaredSize) {
+      dispatchNativeAttachmentError({ name, reason: "read_failed" });
+      continue;
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    totalBytes += bytes.byteLength;
+    files.push(new File([bytes], name, { type: attachmentMime(name, entry?.mime) }));
+  }
+  return files;
 }
 
 async function attachNativePaths(paths) {
@@ -244,13 +300,26 @@ export function installNativePlatform() {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) || target.type !== "file" || !target.classList.contains("aone-file-input")) return;
     event.preventDefault();
+    if (!shouldUseTauriFileDialog(IS_ANDROID)) {
+      const bridge = /** @type {any} */ (window).KiraAndroid;
+      if (typeof bridge?.pickFiles !== "function") {
+        dispatchNativeAttachmentError({ reason: "dialog_failed" });
+        return;
+      }
+      bridge.pickFiles();
+      return;
+    }
     void openNativeFiles().catch(() => {
-      window.dispatchEvent(new CustomEvent("aone-native-file-error", {
-        detail: { reason: "dialog_failed" }
-      }));
+      dispatchNativeAttachmentError({ reason: "dialog_failed" });
     });
   };
   document.addEventListener("click", onFileInputClick, true);
+
+  const onAndroidFiles = event => {
+    const files = filesFromAndroidPayload(event?.detail);
+    if (files.length) dispatchFilesToComposer(files);
+  };
+  window.addEventListener("aone-android-files", onAndroidFiles);
 
   const onKeyDown = event => {
     const target = event.target;
@@ -336,6 +405,7 @@ export function installNativePlatform() {
     disposed = true;
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("click", onFileInputClick, true);
+    window.removeEventListener("aone-android-files", onAndroidFiles);
     for (const unlisten of unlisteners.splice(0)) {
       try { unlisten(); } catch { /* Listener already released by window teardown. */ }
     }

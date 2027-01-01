@@ -100,8 +100,12 @@ impl SqliteChatStore {
         let con = self.con();
         if let Some(t) = title {
             con.execute(
-                "UPDATE conversations SET title=?, updated_at=datetime('now') WHERE id=?",
-                params![t, conversation],
+                "UPDATE conversations
+                 SET title=?,
+                     metadata=json_set(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END,'$.title_source','manual'),
+                     updated_at=datetime('now')
+                 WHERE id=? AND character_id=?",
+                params![t, conversation, character],
             )
             .map_err(e)?;
         }

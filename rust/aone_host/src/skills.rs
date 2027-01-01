@@ -1,11 +1,10 @@
-//! `skills.*` handlers over the shared Skill library; enablement lives in the `shared_skills` setting.
-use aone_app::skills::{SharedSkillService, SkillError, SkillSettings};
+//! `skills.*` IPC over the Runtime-owned Skills lifecycle and persistence service.
+use aone_app::skills::SkillError;
+use aone_app::skills_service::SkillsHandle;
 use aone_ipc::dispatch::Dispatcher;
 use aone_ipc::envelope::{CommandRequest, IpcError};
 use serde_json::{json, Value};
-use std::sync::Arc;
-
-const KEY: &str = "shared_skills";
+use std::path::PathBuf;
 
 fn map(e: SkillError) -> IpcError {
     match e {
@@ -19,99 +18,98 @@ fn s<'a>(r: &'a CommandRequest, k: &str) -> &'a str {
     r.payload.get(k).and_then(Value::as_str).unwrap_or_default()
 }
 
-fn character(r: &CommandRequest) -> Option<String> {
+fn character(r: &CommandRequest) -> String {
     r.payload
         .get("character_id")
         .and_then(Value::as_str)
-        .map(String::from)
-        .or_else(|| r.character_id.clone())
+        .or(r.character_id.as_deref())
+        .unwrap_or("kira")
+        .to_owned()
 }
 
-/// Enablement lives in `skills_state.json` (the settings schema has no `shared_skills` key).
-/// First read imports the legacy `shared_skills` bucket from `settings.json` without touching it.
-fn read_state(dir: &std::path::Path) -> SkillSettings {
-    let own = std::fs::read_to_string(dir.join("skills_state.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
-    let v = own.or_else(|| {
-        let t = std::fs::read_to_string(dir.join("settings.json")).ok()?;
-        serde_json::from_str::<Value>(&t).ok()?.get(KEY).cloned()
-    });
-    SkillSettings::from_value(v.as_ref())
-}
-
-fn write_state(dir: &std::path::Path, v: &SkillSettings) -> Result<(), IpcError> {
-    let err = || IpcError::new("internal_error", "could not save skill settings", true);
-    let tmp = dir.join("skills_state.json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec(&v.to_value()).map_err(|_| err())?)
-        .map_err(|_| err())?;
-    std::fs::rename(&tmp, dir.join("skills_state.json")).map_err(|_| err())
-}
-
-pub fn register(
-    d: &mut Dispatcher,
-    svc: Arc<SharedSkillService>,
-    data_dir: std::path::PathBuf,
-) -> Result<(), String> {
-    let load = {
-        let dir = data_dir.clone();
-        move || read_state(&dir)
-    };
-    let save = move |v: &SkillSettings| write_state(&data_dir, v);
-    let (sv, ld) = (svc.clone(), load.clone());
+pub fn register(d: &mut Dispatcher, skills: SkillsHandle) -> Result<(), String> {
+    let list = skills.clone();
     d.register(
         "skills.list",
         Box::new(move |_| {
-            let st = ld();
-            let skills: Vec<Value> = sv
-                .list_installed()
+            let items = list.list_installed().map_err(map)?;
+            let skills: Vec<Value> = items
                 .into_iter()
                 .map(|m| {
-                    json!({"skill_id": m.skill_id, "name": m.name, "version": m.version,
-                           "description": m.description, "enabled": st.enabled.contains(&m.skill_id)})
+                    json!({
+                        "skill_id": m.skill_id,
+                        "name": m.name,
+                        "version": m.version,
+                        "description": m.description
+                    })
                 })
                 .collect();
             Ok(json!({"skills": skills}))
         }),
     )?;
-    let (sv, ld) = (svc.clone(), load.clone());
+
+    let enabled = skills.clone();
     d.register(
         "skills.is_enabled",
         Box::new(move |r| {
-            let c = character(r).unwrap_or_default();
-            let on = sv
-                .enabled_for(&ld(), &c)
+            let character = character(r);
+            let id = s(r, "skill_id").trim().to_lowercase();
+            if id.is_empty() {
+                return Err(IpcError::new("invalid_payload", "skill_id is required", false));
+            }
+            let on = enabled
+                .enabled_for(&character)
+                .map_err(map)?
                 .iter()
-                .any(|x| x == &s(r, "skill_id").trim().to_lowercase());
+                .any(|item| item == &id);
             Ok(json!({"enabled": on}))
         }),
     )?;
-    let (sv, ld, sa) = (svc.clone(), load.clone(), save.clone());
+
+    let set = skills.clone();
     d.register(
         "skills.set_enabled",
         Box::new(move |r| {
-            let mut st = ld();
-            let c = character(r);
-            let en = r
+            let id = s(r, "skill_id");
+            let value = r
                 .payload
                 .get("enabled")
                 .and_then(Value::as_bool)
-                .unwrap_or(false);
-            sv.set_enabled(&mut st, s(r, "skill_id"), en, c.as_deref())
-                .map_err(map)?;
-            sa(&st)?;
-            Ok(json!({"enabled": en}))
+                .ok_or_else(|| IpcError::new("invalid_payload", "enabled must be a boolean", false))?;
+            let character = character(r);
+            set.set_enabled(id, value, Some(&character)).map_err(map)?;
+            Ok(json!({"enabled": value}))
         }),
     )?;
+
+    let uninstall = skills.clone();
     d.register(
         "skills.uninstall",
         Box::new(move |r| {
-            let mut st = load();
-            let removed = svc.uninstall(s(r, "skill_id"), &mut st).map_err(map)?;
-            if removed {
-                save(&st)?;
-            }
+            let removed = uninstall.uninstall(s(r, "skill_id")).map_err(map)?;
             Ok(json!({"removed": removed}))
+        }),
+    )?;
+
+    d.register(
+        "skills.install",
+        Box::new(move |r| {
+            let source = PathBuf::from(s(r, "source_path").trim());
+            if !source.is_absolute() {
+                return Err(IpcError::new(
+                    "invalid_payload",
+                    "source_path must be an absolute path to a Skill folder or ZIP",
+                    false,
+                ));
+            }
+            let manifest = skills.install(&source).map_err(map)?;
+            Ok(json!({
+                "installed": true,
+                "skill_id": manifest.skill_id,
+                "name": manifest.name,
+                "version": manifest.version,
+                "description": manifest.description
+            }))
         }),
     )
 }

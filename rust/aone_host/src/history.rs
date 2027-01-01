@@ -158,9 +158,28 @@ pub fn register(d: &mut Dispatcher, store: Arc<SqliteChatStore>) -> Result<(), S
             };
             let msgs = match found {
                 Ok(msgs) => msgs,
-                // The UI watches the voice conversation while Live is on, also before anything
-                // was said. An error here filled the error log every two seconds.
-                Err(_) if conversation == LIVE_VOICE_CONVERSATION => Vec::new(),
+                // The Live conversation is created lazily on its first persisted turn. Only that
+                // specific absence is an empty history; database and query failures must remain
+                // visible instead of being disguised as a successful empty page.
+                Err(_) if conversation == LIVE_VOICE_CONVERSATION => {
+                    match store.owns(character, conversation) {
+                        Ok(false) => Vec::new(),
+                        Ok(true) => {
+                            return Err(IpcError::new(
+                                "history_read_failed",
+                                "Could not read voice history",
+                                true,
+                            ));
+                        }
+                        Err(_) => {
+                            return Err(IpcError::new(
+                                "history_read_failed",
+                                "Could not read voice history",
+                                true,
+                            ));
+                        }
+                    }
+                }
                 Err(_) => return Err(bad("Unknown conversation")),
             };
             Ok(json!({"messages": msgs}))

@@ -1314,6 +1314,20 @@
       ],
       "additionalProperties": false
     },
+    "skills.install": {
+      "type": "object",
+      "properties": {
+        "source_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "source_path"
+      ],
+      "additionalProperties": false
+    },
     "settings.get": {
       "type": "object",
       "properties": {

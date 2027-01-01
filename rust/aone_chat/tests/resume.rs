@@ -11,7 +11,6 @@ use std::time::Duration;
 
 fn route(id: &str, provider: &str) -> Route {
     Route {
-        minimal_thinking: false,
         id: id.into(),
         provider: provider.into(),
         model: "m".into(),
@@ -19,6 +18,8 @@ fn route(id: &str, provider: &str) -> Route {
         is_google: provider == "google",
         supports_vision: false,
         vision_enabled: false,
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 
@@ -28,11 +29,12 @@ fn plan() -> Vec<Route> {
 
 fn request(messages: Vec<Message>) -> ModelRequest {
     ModelRequest {
-        minimal_thinking: false,
         system_prompt: "s".into(),
         messages,
         replay_policy: ReplayPolicy::Never,
         timeout: Duration::from_secs(5),
+        minimal_thinking: false,
+        thinking_effort: None,
     }
 }
 

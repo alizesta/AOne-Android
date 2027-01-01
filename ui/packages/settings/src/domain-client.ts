@@ -13,7 +13,7 @@ export type DomainCommand =
   | "vision.set_mode" | "vision.get_state" | "vision.set_eye_enabled" | "vision.set_profile"
   | "vision.set_monitor" | "vision.set_budget" | "vision.allow_window" | "game_mode.permissions"
   | "emotion.activate_character" | "emotion.set_traits"
-  | "console.snapshot" | "console.clear" | "skills.list" | "skills.is_enabled" | "skills.set_enabled" | "skills.uninstall"
+  | "console.snapshot" | "console.clear" | "skills.list" | "skills.install" | "skills.is_enabled" | "skills.set_enabled" | "skills.uninstall"
   | "mcp.list" | "diagnostics.snapshot" | "health.check"
   | "voice.status" | "voice.command" | "voice.update_settings"
   | "voice.devices" | "voice.levels" | "voice.events" | "voice.model_catalog"

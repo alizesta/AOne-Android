@@ -7,7 +7,7 @@ pub fn build_block(
     query: Option<&str>,
     budget: usize,
 ) -> Result<String, MemoryError> {
-    build_block_hybrid(store, character_id, older, voice_samples, now, query, None, None, 1, FACTS_SHOWN, budget)
+    build_block_hybrid(store, character_id, older, voice_samples, now, query, None, None, 1, 20_000, FACTS_SHOWN, budget)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -21,46 +21,44 @@ pub fn build_block_hybrid(
     query_vector: Option<&[f32]>,
     model_tag: Option<&str>,
     index_version: u32,
+    flat_index_cap: usize,
     top_k: usize,
     budget: usize,
 ) -> Result<String, MemoryError> {
     if now < 0 { return Err(MemoryError::InvalidInput("prompt timestamp must be non-negative")); }
     if budget == 0 { return Ok(String::new()); }
     let top_k = top_k.clamp(1, 50);
-    let all_facts = store.list_facts(character_id, false, 10_000)?;
     let query = query.filter(|value| !value.trim().is_empty());
     let mut earlier_values = std::collections::HashMap::<String, String>::new();
+    // Prompt construction must not read the complete fact corpus on every turn. Query turns
+    // resolve only retrieval candidates; Live/query-less setup reads a small recent window.
     let facts = if let Some(q) = query {
         let recalled = store.retrieve_hybrid(
             character_id, q, query_vector, model_tag, index_version,
-            top_k, now, 2_000, 20_000,
+            top_k, now, crate::retrieve::DEFAULT_TERM_DF_CAP, flat_index_cap,
         )?;
-        for item in &recalled {
-            if let Some(earlier) = item.earlier_value.as_ref() {
-                earlier_values.insert(item.id.clone(), earlier.clone());
+        let mut ids = Vec::with_capacity(recalled.len());
+        for item in recalled {
+            if let Some(earlier) = item.earlier_value {
+                earlier_values.insert(item.id.clone(), earlier);
             }
+            ids.push(item.id);
         }
-        let positions: std::collections::HashMap<String, usize> = recalled.iter().enumerate()
-            .map(|(index, item)| (item.id.clone(), index)).collect();
-        let mut selected: Vec<_> = all_facts.iter()
-            .filter(|fact| positions.contains_key(fact.id.as_str())).cloned().collect();
-        selected.sort_by_key(|fact| positions.get(fact.id.as_str()).copied().unwrap_or(usize::MAX));
-        if !crate::text::needs_recall(q) {
-            all_facts.iter().filter(|fact| matches!(fact.predicate.as_str(), "name" | "nick" | "pref_len") && fact.status == "active").cloned().collect()
-        } else {
-            // Keep identity facts available even when lexical recall is narrow.
-            // Do not fall back to ranking the entire corpus: that can inject
-            // unrelated memories when retrieval intentionally returns no match.
-            let mut pinned: Vec<_> = all_facts.iter()
-                .filter(|fact| matches!(fact.predicate.as_str(), "name" | "nick" | "pref_len") && fact.status == "active")
-                .cloned()
-                .collect();
-            for fact in pinned.drain(..).rev() {
-                if !selected.iter().any(|existing| existing.id == fact.id) { selected.insert(0, fact); }
-            }
-            selected
-        }
-    } else { all_facts.clone() };
+        store.facts_by_ids(character_id, &ids)?
+    } else {
+        // Query-less Live setup still receives durable identity facts even when they are older
+        // than the recent display window, without loading the full fact corpus.
+        let pinned = store.retrieve_hybrid(
+            character_id, "", None, None, 1, 3, now,
+            crate::retrieve::DEFAULT_TERM_DF_CAP, 4_096,
+        )?;
+        let mut ids = pinned.into_iter().map(|item| item.id).collect::<Vec<_>>();
+        let recent = store.list_facts(character_id, false, top_k + MOMENTS_SHOWN + 32)?;
+        ids.extend(recent.iter().map(|fact| fact.id.to_string()));
+        ids.sort();
+        ids.dedup();
+        store.facts_by_ids(character_id, &ids)?
+    };
     let mut parts = Vec::new();
 
     let selected_facts = select_facts(&facts, query, top_k, now);
@@ -84,7 +82,7 @@ pub fn build_block_hybrid(
 
     if let Some(q) = query {
         let max_chars = if budget >= 1_200 { 140 } else { 0 };
-        let line = interest_line(&all_facts, character_id, q, max_chars);
+        let line = interest_line(&facts, character_id, q, max_chars);
         if !line.is_empty() {
             if let Some(section) = parts.first_mut() {
                 section.push('\n');
@@ -120,7 +118,7 @@ pub fn build_block_hybrid(
         parts.push(section);
     }
 
-    let mut summaries = store.list_summaries(character_id, 10_000)?;
+    let mut summaries = store.list_summaries(character_id, 64)?;
     if let Some(q) = query {
         let texts = summaries.iter().map(|summary| summary.text.clone()).collect::<Vec<_>>();
         let indices = crate::index::rank_texts(&texts, q);

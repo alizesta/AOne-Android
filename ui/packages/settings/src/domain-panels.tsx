@@ -40,6 +40,7 @@ function SkillsPanel({
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState("");
+  const [sourcePath, setSourcePath] = useState("");
   const [status, setStatus] = useState("");
   const currentCharacter = characterId || "kira";
 
@@ -92,6 +93,26 @@ function SkillsPanel({
     finally { setBusy(false); }
   };
 
+  const install = async () => {
+    const path = sourcePath.trim();
+    if (!path) {
+      setStatus(fa ? "مسیر کامل پوشه یا فایل ZIP مهارت را وارد کن." : "Enter an absolute path to a Skill folder or ZIP file.");
+      return;
+    }
+    setBusy(true);
+    setStatus("");
+    try {
+      const result = asRecord(await client.call("skills.install", { source_path: path }));
+      if (result.installed !== true || typeof result.skill_id !== "string") {
+        throw new Error(fa ? "Core نصب مهارت را تأیید نکرد." : "Core did not confirm Skill installation.");
+      }
+      setSourcePath("");
+      await load();
+      setStatus(fa ? "مهارت نصب شد: " + result.skill_id : "Skill installed: " + result.skill_id);
+    } catch (error) { setStatus(errorMessage(error, fa)); }
+    finally { setBusy(false); }
+  };
+
   return <GlassPanel className="aone-domain-panel">
     <div className="aone-domain-heading">
       <div>
@@ -99,6 +120,24 @@ function SkillsPanel({
         <p>{fa ? "فعال‌سازی هر مهارت برای شخصیت انتخاب‌شده مستقل است. حذف، مهارت را از کتابخانه مشترک پاک می‌کند." : "Enablement is per character. Uninstall removes the skill from the shared library."}</p>
       </div>
       <GlassButton disabled={busy} onClick={() => void load()}>{fa ? "بازخوانی" : "Refresh"}</GlassButton>
+    </div>
+    <div className="aone-domain-form">
+      <label className="aone-domain-field">
+        <span>{fa ? "مسیر پوشه یا فایل ZIP مهارت" : "Skill folder or ZIP path"}</span>
+        <GlassField
+          value={sourcePath}
+          disabled={busy}
+          placeholder={fa ? "مسیر کامل فایل یا پوشه در دستگاه" : "Absolute path to a local folder or .zip"}
+          onChange={event => setSourcePath(event.target.value)}
+          dir="ltr"
+        />
+      </label>
+      <p className="aone-domain-hint">{fa
+        ? "پوشه یا فایل ZIP باید روی دستگاهی باشد که Host آوان روی آن اجرا می‌شود. نصب، مهارت را اضافه می‌کند اما آن را خودکار فعال نمی‌کند."
+        : "The folder or ZIP must be accessible to the device running the AOne Host. Installation does not automatically enable the Skill."}</p>
+      <GlassButton disabled={busy || !sourcePath.trim()} onClick={() => void install()}>
+        {fa ? "نصب مهارت" : "Install Skill"}
+      </GlassButton>
     </div>
     {skills.map(item => {
       const id = text(item.skill_id, text(item.id));

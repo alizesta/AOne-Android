@@ -118,6 +118,7 @@ fn run(
         supports_vision: false,
         vision_enabled: false,
         minimal_thinking: false,
+        thinking_effort: None,
     };
     let request = ModelRequest {
         system_prompt: "SYS".into(),
@@ -125,6 +126,7 @@ fn run(
         replay_policy: aone_chat::retry::ReplayPolicy::Never,
         timeout: Duration::from_secs(5),
         minimal_thinking: false,
+        thinking_effort: None,
     };
     let result = provider.stream(&route, &request, &AtomicBool::new(false), &mut |_| {});
     // Give the scripted server a moment to record the last request.

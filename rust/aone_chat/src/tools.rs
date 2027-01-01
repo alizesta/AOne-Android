@@ -363,7 +363,6 @@ mod tests {
 
     fn route() -> Route {
         Route {
-                minimal_thinking: false,
             id: "local".into(),
             provider: "local".into(),
             model: "test".into(),
@@ -371,6 +370,8 @@ mod tests {
             is_google: false,
             supports_vision: false,
             vision_enabled: false,
+            minimal_thinking: false,
+            thinking_effort: None,
         }
     }
 
@@ -393,11 +394,12 @@ mod tests {
         );
         let executed = Arc::new(AtomicUsize::new(0));
         let request = ModelRequest {
-                minimal_thinking: false,
             system_prompt: String::new(),
             messages: Vec::new(),
             replay_policy: crate::retry::ReplayPolicy::Never,
             timeout: Duration::from_secs(10),
+            minimal_thinking: false,
+            thinking_effort: None,
         };
         let mut emit = |_: &str| {};
         let (outcome, exchanges) = run_tool_loop(
@@ -432,11 +434,12 @@ mod tests {
         );
         let executed = Arc::new(AtomicUsize::new(0));
         let request = ModelRequest {
-                minimal_thinking: false,
             system_prompt: String::new(),
             messages: Vec::new(),
             replay_policy: crate::retry::ReplayPolicy::Never,
             timeout: Duration::from_secs(10),
+            minimal_thinking: false,
+            thinking_effort: None,
         };
         let mut emit = |_: &str| {};
         let (_, exchanges) = run_tool_loop(
@@ -561,11 +564,12 @@ mod tests {
             GatewayConfig::default(),
         );
         let request = ModelRequest {
-            minimal_thinking: false,
             system_prompt: String::new(),
             messages: vec![crate::context::Message::new("user", "look at my screen")],
             replay_policy: crate::retry::ReplayPolicy::Never,
             timeout: Duration::from_secs(10),
+            minimal_thinking: false,
+            thinking_effort: None,
         };
         let mut plan = vec![route()];
         if supports_vision {

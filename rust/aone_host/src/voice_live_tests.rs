@@ -76,25 +76,25 @@ fn models(payloads: &[String]) -> Vec<String> {
 }
 
 #[test]
-fn default_live_route_tries_4_then_1_then_38() {
+fn default_live_route_tries_live_1_then_4_then_38() {
     let payload = r#"{"setup":{"responseModalities":["AUDIO"]}}"#;
     let payloads = setup_payloads_for_live_models(payload, None).expect("valid model route");
     assert_eq!(
         models(&payloads),
-        ["models/gemini-4-live", "models/gemini-live-1", "models/gemini-3.8-live"]
+        ["models/gemini-live-1", "models/gemini-4-live", "models/gemini-3.8-live"]
     );
 }
 
 #[test]
-fn stored_live_1_and_38_models_start_at_4_live() {
-    for legacy in ["gemini-live-1", "gemini-3.8-live"] {
-        let payload = format!(r#"{{"setup":{{"model":"models/{legacy}"}}}}"#);
-        let payloads = setup_payloads_for_live_models(&payload, Some("gemini-4-live"))
-            .expect("legacy setup payload should normalize");
-        assert_eq!(
-            models(&payloads),
-            ["models/gemini-4-live", "models/gemini-live-1", "models/gemini-3.8-live"]
-        );
+fn explicit_live_model_selection_is_not_rewritten() {
+    for selected in ["gemini-live-1", "gemini-4-live", "gemini-3.8-live"] {
+        let payload = format!(r#"{{"setup":{{"model":"models/{selected}"}}}}"#);
+        let payloads = setup_payloads_for_live_models(&payload, None)
+            .expect("explicit model selection should be retained");
+        assert_eq!(models(&payloads)[0], format!("models/{selected}"));
+        if selected != "gemini-live-1" {
+            assert_eq!(payloads.len(), 1, "explicit non-default model must not gain implicit fallbacks");
+        }
     }
 }
 
@@ -105,7 +105,13 @@ fn configured_live_fallback_is_respected_without_changing_primary() {
         .expect("valid model chain");
     let primary: Value = serde_json::from_str(&payloads[0]).expect("primary JSON");
     let fallback: Value = serde_json::from_str(payloads.last().unwrap()).expect("fallback JSON");
-    assert_eq!(primary["setup"]["model"], "models/gemini-4-live");
+    assert_eq!(primary["setup"]["model"], "models/gemini-live-1");
+    assert_eq!(models(&payloads), [
+        "models/gemini-live-1",
+        "models/gemini-4-live",
+        "models/gemini-3.8-live",
+        "models/gemini-live-custom"
+    ]);
     assert_eq!(fallback["setup"]["model"], "models/gemini-live-custom");
 }
 
