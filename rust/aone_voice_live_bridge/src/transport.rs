@@ -897,6 +897,13 @@ fn screen_changed(seen: usize, now: usize) -> bool {
 /// The owner's "proactive audio responses" switch; applies to the next screen change.
 static SCREEN_REACTIONS: AtomicBool = AtomicBool::new(true);
 
+/// Camera pictures change size all the time, so size is then no sign of a new screen.
+static CAMERA_FRAMES: AtomicBool = AtomicBool::new(false);
+
+pub fn set_camera_frames(on: bool) {
+    CAMERA_FRAMES.store(on, Ordering::Release);
+}
+
 pub fn set_screen_reactions(enabled: bool) {
     SCREEN_REACTIONS.store(enabled, Ordering::Release);
 }
@@ -1002,7 +1009,7 @@ async fn run_one_session(
                 }
                 if let Some(frame) = control.video.take() {
                     frame_size = frame.bytes.len();
-                    if changed_at.is_none() && screen_changed(seen_size, frame_size) {
+                    if changed_at.is_none() && !CAMERA_FRAMES.load(Ordering::Acquire) && screen_changed(seen_size, frame_size) {
                         changed_at = Some(Instant::now());
                     }
                     let message = json!({

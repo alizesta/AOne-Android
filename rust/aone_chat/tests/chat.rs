@@ -377,6 +377,24 @@ fn plan() -> Vec<Route> {
 }
 
 #[test]
+fn an_empty_reply_fails_over_instead_of_completing() {
+    let (g, f, _) = gw(
+        vec![
+            ("a", Ok((vec![], String::new()))),
+            ("b", Ok((vec![], "real".into()))),
+        ],
+        None,
+    );
+    let (o, _) = g.run(&plan(), &mreq(false), &AtomicBool::new(false), &mut |_| {});
+    let expected = Outcome::Completed {
+        route_id: "b".into(),
+        text: "real".into(),
+    };
+    assert_eq!(o, expected);
+    assert_eq!(*f.calls.lock().unwrap(), ["a", "b"]);
+}
+
+#[test]
 fn failover_to_next_route_after_timeout() {
     let (g, f, _) = gw(
         vec![

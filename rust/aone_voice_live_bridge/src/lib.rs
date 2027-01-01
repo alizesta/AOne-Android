@@ -23,13 +23,16 @@ use std::time::{Duration, Instant};
 
 mod transport;
 mod video_queue;
-pub use transport::{probe_live_setup, set_screen_reactions, GeminiLiveTransport};
+pub use transport::{probe_live_setup, set_camera_frames, set_screen_reactions, GeminiLiveTransport};
 pub use video_queue::VideoStats;
 
 const INPUT_RATE: u32 = 16_000;
 const OUTPUT_RATE: u32 = 24_000;
 const INPUT_PACKET_SAMPLES: usize = 640;
 const OUTPUT_PACKET_SAMPLES: usize = 960;
+/// A phone speaker feeds straight back into its microphone and no echo canceller is set up,
+/// so on Android the microphone is silent while AOne talks, plus this long for the room.
+const ECHO_TAIL: Duration = Duration::from_millis(500);
 const INPUT_QUEUE_CAPACITY: usize = 12;
 // Gemini sends reply audio much faster than it plays, so this holds up to two minutes of
 // speech (~6 MB). A short queue dropped the oldest packets and skipped words in long replies.
@@ -426,6 +429,9 @@ fn live_audio_worker(
     let mut output_sequence = 0u64;
     let mut output_error_reported = false;
     let mut input_error_reported = false;
+    // When the audio already handed to the speaker will have finished playing.
+    let mut playing_until = None::<Instant>;
+    let packet_time = Duration::from_millis(OUTPUT_PACKET_SAMPLES as u64 * 1_000 / u64::from(OUTPUT_RATE));
 
     while !shared.closed.load(Ordering::Acquire) {
         let mut did_work = false;
@@ -443,6 +449,7 @@ fn live_audio_worker(
             }
             pending_first_audio_at = None;
             first_audio_epoch = None;
+            playing_until = playing_until.map(|_| Instant::now());
             active_epoch = epoch;
             did_work = true;
         }
@@ -453,9 +460,11 @@ fn live_audio_worker(
             let Some(frame) = runtime.capture.try_read() else { break; };
             did_work = true;
             let processing_started = Instant::now();
+            let echoing = cfg!(target_os = "android")
+                && playing_until.is_some_and(|until| processing_started < until + ECHO_TAIL);
             let input_result = process_capture_frame(
                 &frame, source_input_spec, &mut input_resampler, &mut input_framer,
-                &mut mono_samples, mic_gain, &shared,
+                &mut mono_samples, if echoing { 0.0 } else { mic_gain }, &shared,
             );
             diagnostics.record_dsp_processing_ns(
                 processing_started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64,
@@ -507,6 +516,8 @@ fn live_audio_worker(
             match runtime.try_submit_tts_frame_at(frame, pending_first_audio_at) {
                 Ok(()) => {
                     pending_first_audio_at = None;
+                    let now = Instant::now();
+                    playing_until = Some(playing_until.map_or(now, |until| until.max(now)) + packet_time);
                     did_work = true;
                 }
                 Err((AudioError::QueueFull, frame)) => pending_frame = Some(frame),

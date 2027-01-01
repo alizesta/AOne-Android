@@ -173,6 +173,7 @@ impl ModelProvider for AnthropicProvider {
         let mut full = String::new();
         let mut acc = ToolAcc::default();
         let mut finished = false;
+        let mut stop: Option<String> = None;
         for_each_line(BufReader::new(resp.into_reader()), cancel, |line| {
             let Some(data) = line.strip_prefix("data:") else {
                 return Ok(false);
@@ -212,6 +213,11 @@ impl ModelProvider for AnthropicProvider {
                         acc.push(index, None, None, j);
                     }
                 }
+                Some("message_delta") => {
+                    if let Some(reason) = v["delta"]["stop_reason"].as_str() {
+                        stop = Some(reason.to_owned());
+                    }
+                }
                 Some("message_stop") => {
                     finished = true;
                     return Ok(true);
@@ -226,6 +232,12 @@ impl ModelProvider for AnthropicProvider {
             // A dropped connection must not pass a half answer off as complete.
             if !finished {
                 return Err(ProviderError::new("stream_incomplete", "provider stream ended early", true));
+            }
+            match stop.as_deref() {
+                Some("max_tokens" | "model_context_window_exceeded") => return Err(ProviderError::new("response_truncated", "the reply hit the output limit", false)),
+                Some("refusal") => return Err(ProviderError::new("blocked", "the provider refused the request", false)),
+                Some("pause_turn") => return Err(ProviderError::new("response_incomplete", "the provider paused before finishing", false)),
+                _ => {}
             }
             acc.finish()?
         };

@@ -893,20 +893,30 @@ impl ChatService {
         });
         match outcome {
             Run::Completed { text, route_id } => {
-                let reply_saved = if let Ok(id) =
+                // A failed append rolls back, so retrying cannot duplicate the reply (BUG-013).
+                let saved = (0..3u64).find_map(|attempt| {
+                    std::thread::sleep(std::time::Duration::from_millis(attempt * 100));
                     self.store
                         .append_turn(character, &job.conversation, "assistant", &text, &rid)
-                {
-                    self.emit(
-                        "message_saved",
-                        job,
-                        json!({"request_id": rid, "role": "assistant", "message_id": id}),
+                        .ok()
+                });
+                let Some(id) = saved else {
+                    finish(
+                        Status::Failed,
+                        "request_failed",
+                        json!({"code": "reply_not_saved", "retryable": false, "route_id": route_id,
+                            "detail": "the reply was generated but could not be saved"}),
+                        Outcome::Failed,
+                        &text,
                     );
-                    true
-                } else {
-                    false
+                    return;
                 };
-                if reply_saved {
+                self.emit(
+                    "message_saved",
+                    job,
+                    json!({"request_id": rid, "role": "assistant", "message_id": id}),
+                );
+                {
                     self.record_reply_emotion(&job.scope.character, &text, &format!("{rid}:reply"));
                     if let (Some(config), Some(decision)) =
                         (brain_config.as_ref(), brain_decision.as_ref())

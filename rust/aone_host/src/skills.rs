@@ -33,14 +33,17 @@ pub fn register(d: &mut Dispatcher, skills: SkillsHandle) -> Result<(), String> 
         "skills.list",
         Box::new(move |_| {
             let items = list.list_installed().map_err(map)?;
+            let settings = list.settings().map_err(map)?;
             let skills: Vec<Value> = items
                 .into_iter()
                 .map(|m| {
+                    let enabled = settings.enabled.contains(&m.skill_id);
                     json!({
                         "skill_id": m.skill_id,
                         "name": m.name,
                         "version": m.version,
-                        "description": m.description
+                        "description": m.description,
+                        "enabled": enabled
                     })
                 })
                 .collect();

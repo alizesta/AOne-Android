@@ -214,6 +214,15 @@ pub fn run_tool_loop(
                         emit(&note);
                         text.push_str(&note);
                     }
+                    if text.trim().is_empty() {
+                        let error = ProviderError::new(
+                            "empty_response",
+                            "the model returned an empty reply",
+                            true,
+                        );
+                        let partial = String::new();
+                        return (Outcome::Failed { error, partial }, exchanges);
+                    }
                     return (Outcome::Completed { route_id, text }, exchanges);
                 }
                 rounds += 1;

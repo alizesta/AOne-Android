@@ -176,10 +176,13 @@ function dispatchFilesToComposer(files) {
 }
 
 function dispatchNativeAttachmentError(detail) {
+  if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("aone-native-file-error", { detail }));
 }
 
-function filesFromAndroidPayload(detail) {
+const ANDROID_FILE_CHUNK_BYTES = 48 * 1024;
+
+export async function filesFromAndroidPayload(detail, bridge = /** @type {any} */ (window).KiraAndroid) {
   const entries = Array.isArray(detail?.files) ? detail.files : [];
   const errors = Array.isArray(detail?.errors) ? detail.errors : [];
   for (const error of errors) dispatchNativeAttachmentError(error);
@@ -189,36 +192,43 @@ function filesFromAndroidPayload(detail) {
   for (const entry of entries.slice(0, MAX_ATTACHMENT_COUNT)) {
     const name = normalizeAttachmentName(entry?.name);
     const extension = attachmentExtension(name);
+    const fileId = String(entry?.id ?? "");
+    const declaredSize = Number(entry?.size);
     if (!isSupportedAttachment(name)) {
       dispatchNativeAttachmentError({ name, reason: "unsupported_type" });
+      if (fileId) bridge?.releasePickedFile?.(fileId);
       continue;
     }
     const isImage = IMAGE_EXTENSIONS.has(extension);
     const maxBytes = isImage ? MAX_IMAGE_ATTACHMENT_BYTES : MAX_FILE_ATTACHMENT_BYTES;
-    const encoded = String(entry?.b64 ?? "");
-    const declaredSize = Number(entry?.size);
-    if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0
-      || declaredSize > maxBytes || totalBytes + declaredSize > MAX_ATTACHMENT_TOTAL_BYTES) {
+    if (!fileId || !Number.isSafeInteger(declaredSize) || declaredSize <= 0
+      || declaredSize > maxBytes || totalBytes + declaredSize > MAX_ATTACHMENT_TOTAL_BYTES
+      || typeof bridge?.readPickedFile !== "function"
+      || typeof bridge?.releasePickedFile !== "function") {
       dispatchNativeAttachmentError({ name, reason: "size_or_total_limit" });
+      if (fileId) bridge?.releasePickedFile?.(fileId);
       continue;
     }
-    let binary;
+
     try {
-      binary = atob(encoded);
+      const bytes = new Uint8Array(declaredSize);
+      for (let offset = 0; offset < declaredSize; offset += ANDROID_FILE_CHUNK_BYTES) {
+        const length = Math.min(ANDROID_FILE_CHUNK_BYTES, declaredSize - offset);
+        const encoded = bridge.readPickedFile(fileId, offset, length);
+        if (typeof encoded !== "string" || !encoded) throw new Error("empty attachment chunk");
+        const binary = atob(encoded);
+        if (binary.length !== length) throw new Error("attachment chunk length mismatch");
+        for (let index = 0; index < binary.length; index++) {
+          bytes[offset + index] = binary.charCodeAt(index);
+        }
+      }
+      totalBytes += bytes.byteLength;
+      files.push(new File([bytes], name, { type: attachmentMime(name, entry?.mime) }));
     } catch {
       dispatchNativeAttachmentError({ name, reason: "read_failed" });
-      continue;
+    } finally {
+      bridge.releasePickedFile(fileId);
     }
-    if (binary.length !== declaredSize) {
-      dispatchNativeAttachmentError({ name, reason: "read_failed" });
-      continue;
-    }
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index++) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-    totalBytes += bytes.byteLength;
-    files.push(new File([bytes], name, { type: attachmentMime(name, entry?.mime) }));
   }
   return files;
 }
@@ -315,9 +325,13 @@ export function installNativePlatform() {
   };
   document.addEventListener("click", onFileInputClick, true);
 
-  const onAndroidFiles = event => {
-    const files = filesFromAndroidPayload(event?.detail);
-    if (files.length) dispatchFilesToComposer(files);
+  const onAndroidFiles = async event => {
+    try {
+      const files = await filesFromAndroidPayload(event?.detail);
+      if (files.length) dispatchFilesToComposer(files);
+    } catch {
+      dispatchNativeAttachmentError({ reason: "read_failed" });
+    }
   };
   window.addEventListener("aone-android-files", onAndroidFiles);
 

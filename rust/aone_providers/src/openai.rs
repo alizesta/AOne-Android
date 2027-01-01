@@ -178,14 +178,13 @@ impl ModelProvider for OpenAiProvider {
         let resp = request.send_json(body).map_err(map_error)?;
         let mut full = String::new();
         let mut acc = ToolAcc::default();
-        let mut finished = false;
+        let mut finish: Option<String> = None;
         for_each_line(BufReader::new(resp.into_reader()), cancel, |line| {
             let Some(data) = line.strip_prefix("data:") else {
                 return Ok(false);
             };
             let data = data.trim();
             if data == "[DONE]" {
-                finished = true;
                 return Ok(true);
             }
             let v: Value = serde_json::from_str(data).map_err(|_| {
@@ -194,7 +193,9 @@ impl ModelProvider for OpenAiProvider {
             if v.get("error").is_some() {
                 return Err(ProviderError::new("server_error", "provider failed", true));
             }
-            finished |= v["choices"][0]["finish_reason"].is_string();
+            if let Some(reason) = v["choices"][0]["finish_reason"].as_str() {
+                finish = Some(reason.to_owned());
+            }
             let delta = &v["choices"][0]["delta"];
             if let Some(t) = delta["content"].as_str().filter(|t| !t.is_empty()) {
                 full.push_str(t);
@@ -213,9 +214,12 @@ impl ModelProvider for OpenAiProvider {
         let calls = if cancel.load(std::sync::atomic::Ordering::SeqCst) {
             Vec::new()
         } else {
-            // A dropped connection must not pass a half answer off as complete.
-            if !finished {
-                return Err(ProviderError::new("stream_incomplete", "provider stream ended early", true));
+            // A dropped connection or a cut-off answer must not pass as complete.
+            match finish.as_deref() {
+                None => return Err(ProviderError::new("stream_incomplete", "provider stream ended early", true)),
+                Some("length") => return Err(ProviderError::new("response_truncated", "the reply hit the output limit", false)),
+                Some("content_filter") => return Err(ProviderError::new("blocked", "the provider filtered the reply", false)),
+                Some(_) => {}
             }
             acc.finish()?
         };

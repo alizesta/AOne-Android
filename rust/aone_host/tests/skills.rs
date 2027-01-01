@@ -1,8 +1,8 @@
-use aone_app::skills::SharedSkillService;
+use aone_app::skills_service::{FileSkillSettingsStore, SkillsRuntimeService, ENABLEMENT_FILE};
+use aone_app::Service;
 use aone_ipc::dispatch::Dispatcher;
 use aone_ipc::schema::Registry;
 use serde_json::{json, Value};
-use std::sync::Arc;
 
 fn call(d: &Dispatcher, cmd: &str, payload: Value) -> Value {
     let v = json!({"protocol_version":1,"request_id":"q","command":cmd,"payload":payload});
@@ -20,10 +20,15 @@ fn list_enable_scope_and_uninstall_keep_settings_clean() {
     )
     .unwrap();
     std::fs::write(src.join("SKILL.md"), "be tidy").unwrap();
-    let skills = Arc::new(SharedSkillService::new(dir.path().join("skills")).unwrap());
+    let mut service = SkillsRuntimeService::new(
+        dir.path().join("skills"),
+        FileSkillSettingsStore::new(dir.path().join(ENABLEMENT_FILE)),
+    );
+    service.recover().unwrap();
+    let skills = service.handle();
     skills.install(&src).unwrap();
     let mut d = Dispatcher::new(Registry::load().unwrap());
-    aone_host::skills::register(&mut d, skills, dir.path().to_path_buf()).unwrap();
+    aone_host::skills::register(&mut d, skills).unwrap();
 
     let l = call(&d, "skills.list", json!({}));
     assert_eq!(l["payload"]["skills"][0]["skill_id"], "tidy");

@@ -452,7 +452,7 @@ mod tests {
                 }
             },
             live: |_, setup, _| {
-                if setup.contains("gemini-4-live") {
+                if setup.contains("gemini-live-1") {
                     Err("quota".into())
                 } else {
                     Ok(())
@@ -477,7 +477,7 @@ mod tests {
         assert_eq!(part(&report, "analyst"), ("ok", "", "gemini-helium"));
         assert_eq!(
             part(&report, "live"),
-            ("warn", "live_fallback", "gemini-live-1 (quota)")
+            ("warn", "live_fallback", "gemini-4-live (quota)")
         );
         assert_eq!(
             part(&report, "screen"),

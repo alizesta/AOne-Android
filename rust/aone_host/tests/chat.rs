@@ -28,6 +28,7 @@ struct Mem(
     Mutex<Vec<(String, String, String, String)>>,
     Mutex<Vec<String>>,
     AtomicBool,
+    std::sync::atomic::AtomicUsize,
 );
 impl ChatStore for Mem {
     fn append_turn(
@@ -55,6 +56,15 @@ impl ChatStore for Mem {
         Ok(text)
     }
     fn append(&self, c: &str, conv: &str, role: &str, text: &str) -> Result<u64, String> {
+        let failures = |left: usize| left.checked_sub(1);
+        if role == "assistant"
+            && self
+                .3
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, failures)
+                .is_ok()
+        {
+            return Err("disk full".into());
+        }
         let mut g = self.0.lock().unwrap();
         g.push((c.into(), conv.into(), role.into(), text.into()));
         Ok(g.len() as u64)
@@ -618,6 +628,32 @@ fn history_read_failure_is_a_single_typed_terminal_not_an_empty_context() {
         ("request_failed", json!("history_unavailable"))
     );
     assert!(!kinds(&ev).contains(&"token"), "{ev:?}");
+}
+
+#[test]
+fn an_unsaved_reply_is_a_failure_not_a_success() {
+    let r = rig(4);
+    let sid = open(&r);
+    r.store.3.store(usize::MAX, Ordering::SeqCst);
+    submit(&r, &sid, "hello");
+    let ev = events_until(&r, 1);
+    assert!(!kinds(&ev).contains(&"request_completed"), "{ev:?}");
+    assert!(
+        ev.iter().any(|e| e.1["code"] == json!("reply_not_saved")),
+        "{ev:?}"
+    );
+}
+
+#[test]
+fn a_transient_save_failure_is_retried_without_a_duplicate_reply() {
+    let r = rig(4);
+    let sid = open(&r);
+    r.store.3.store(1, Ordering::SeqCst);
+    submit(&r, &sid, "hello");
+    let ev = events_until(&r, 1);
+    assert!(kinds(&ev).contains(&"request_completed"), "{ev:?}");
+    let rows = r.store.0.lock().unwrap();
+    assert_eq!(rows.iter().filter(|m| m.2 == "assistant").count(), 1);
 }
 
 #[test]

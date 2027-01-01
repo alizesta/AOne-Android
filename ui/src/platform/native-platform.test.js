@@ -4,6 +4,7 @@ import { isEditableKeyboardTarget } from "./native-keyboard.js";
 import {
   chooseNativeDirectory,
   fileNameFromPath,
+  filesFromAndroidPayload,
   isSupportedAttachment,
   requestNativeConfirmation
 } from "./native-platform.js";
@@ -168,4 +169,54 @@ test("native attachment filter matches image MIME accept values to file extensio
 test("Android file inputs remain owned by the WebView content URI picker", () => {
   assert.equal(shouldUseTauriFileDialog(true), false);
   assert.equal(shouldUseTauriFileDialog(false), true);
+});
+
+
+test("Android attachments are pulled in bounded chunks and always released", async () => {
+  const source = Uint8Array.from({ length: 100_000 }, (_, index) => index % 251);
+  const calls = [];
+  const released = [];
+  const bridge = {
+    readPickedFile(id, offset, length) {
+      calls.push({ id, offset, length });
+      const chunk = source.slice(offset, offset + length);
+      let binary = "";
+      for (const byte of chunk) binary += String.fromCharCode(byte);
+      return btoa(binary);
+    },
+    releasePickedFile(id) { released.push(id); }
+  };
+  const files = await filesFromAndroidPayload({
+    files: [{
+      id: "android-file-1",
+      name: "photo.png",
+      mime: "image/png",
+      size: source.length
+    }]
+  }, bridge);
+
+  assert.equal(files.length, 1);
+  assert.equal(files[0].name, "photo.png");
+  assert.equal(files[0].type, "image/png");
+  assert.deepEqual(new Uint8Array(await files[0].arrayBuffer()), source);
+  assert.deepEqual(calls.map(call => [call.offset, call.length]), [
+    [0, 48 * 1024],
+    [48 * 1024, 48 * 1024],
+    [96 * 1024, 100_000 - 96 * 1024]
+  ]);
+  assert.ok(calls.every(call => call.id === "android-file-1" && call.length <= 48 * 1024));
+  assert.deepEqual(released, ["android-file-1"]);
+});
+
+test("Android attachment byte handles are released after a failed chunk", async () => {
+  const released = [];
+  const bridge = {
+    readPickedFile() { return "not base64!"; },
+    releasePickedFile(id) { released.push(id); }
+  };
+  const files = await filesFromAndroidPayload({
+    files: [{ id: "broken", name: "photo.png", mime: "image/png", size: 4 }]
+  }, bridge);
+  assert.equal(files.length, 0);
+  assert.deepEqual(released, ["broken"]);
 });

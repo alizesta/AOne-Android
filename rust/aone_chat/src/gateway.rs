@@ -294,6 +294,7 @@ impl ModelGateway {
         let (outcome, attempts) = self.drive(
             plan,
             request.replay_policy,
+            false,
             cancel,
             emit,
             &mut |route, shown, sink| {
@@ -357,6 +358,7 @@ impl ModelGateway {
         self.drive(
             &visual_plan,
             request.replay_policy,
+            !history.is_empty(),
             cancel,
             emit,
             &mut |route, shown, sink| {
@@ -402,6 +404,7 @@ impl ModelGateway {
         &self,
         plan: &[Route],
         replay_policy: ReplayPolicy,
+        may_be_empty: bool,
         cancel: &AtomicBool,
         emit: &mut dyn FnMut(&str),
         call: &mut dyn FnMut(
@@ -445,6 +448,22 @@ impl ModelGateway {
                     });
                     return (TurnOutcome::Cancelled { partial }, attempts);
                 }
+                // Nothing at all is not an answer: fail over instead of saving a blank reply.
+                // After tool calls the tool loop judges the whole turn (BUG-012).
+                let result = result.and_then(|output| {
+                    let blank = output.calls.is_empty()
+                        && output.text.trim().is_empty()
+                        && partial.trim().is_empty();
+                    if blank && !may_be_empty {
+                        Err(ProviderError::new(
+                            "empty_response",
+                            "the model returned an empty reply",
+                            true,
+                        ))
+                    } else {
+                        Ok(output)
+                    }
+                });
                 match result {
                     Ok(mut output) => {
                         let ms = self.clock.now().saturating_sub(started).as_secs_f64() * 1000.0;

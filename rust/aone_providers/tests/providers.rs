@@ -182,7 +182,7 @@ fn cancelled_stream_stops_without_error() {
     assert!(r.is_ok() && got.is_empty());
 }
 
-const OAI: &str = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"Sa\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"lam\"}}]}\n\ndata: [DONE]\n\n";
+const OAI: &str = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"Sa\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"lam\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
 
 #[test]
 fn openai_streams_sse_with_bearer_header_and_v1_path() {
@@ -346,7 +346,7 @@ fn turn(
 
 #[test]
 fn openai_tool_call_turn_roundtrip() {
-    let resp = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"function\":{\"name\":\"get_time\",\"arguments\":\"{\\\"tz\\\":\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"UTC\\\"}\"}}]}}]}\n\ndata: [DONE]\n\n";
+    let resp = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"function\":{\"name\":\"get_time\",\"arguments\":\"{\\\"tz\\\":\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"UTC\\\"}\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n";
     let (url, seen) = serve(resp);
     let p = aone_providers::openai::OpenAiProvider::new(&url, Arc::new(Key(Some("k"))), true);
     let out = turn(&p, &[]);
@@ -571,4 +571,42 @@ fn gemini_key_failover_is_key_first_and_project_aware() {
     let (r, _) = run(&GeminiProvider::new(&url, Arc::new(Keys(vec!["k1", "k2"]))));
     assert_eq!(r.unwrap_err().kind, "credential_rejected");
     assert_eq!(seen.lock().unwrap().len(), 1);
+}
+
+fn sse(events: String) -> &'static str {
+    let response = format!("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{events}");
+    Box::leak(response.into_boxed_str())
+}
+
+#[test]
+fn a_cut_off_or_filtered_stream_is_never_a_success() {
+    for (finish, kind) in [
+        ("null", "stream_incomplete"),
+        ("\"length\"", "response_truncated"),
+        ("\"content_filter\"", "blocked"),
+    ] {
+        let (url, _) = serve(sse(format!(
+            "data: {{\"choices\":[{{\"delta\":{{\"content\":\"hi\"}},\"finish_reason\":{finish}}}]}}\n\ndata: [DONE]\n\n"
+        )));
+        let (result, _) = run(&aone_providers::openai::OpenAiProvider::new(
+            &url,
+            Arc::new(Key(None)),
+            false,
+        ));
+        assert_eq!(result.unwrap_err().kind, kind);
+    }
+    for (reason, kind) in [
+        ("max_tokens", "response_truncated"),
+        ("refusal", "blocked"),
+        ("pause_turn", "response_incomplete"),
+    ] {
+        let (url, _) = serve(sse(format!(
+            "data: {{\"type\":\"message_delta\",\"delta\":{{\"stop_reason\":\"{reason}\"}}}}\n\ndata: {{\"type\":\"message_stop\"}}\n\n"
+        )));
+        let (result, _) = run(&aone_providers::anthropic::AnthropicProvider::new(
+            &url,
+            Arc::new(Key(Some("k"))),
+        ));
+        assert_eq!(result.unwrap_err().kind, kind);
+    }
 }

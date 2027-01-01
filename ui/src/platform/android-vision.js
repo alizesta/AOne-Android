@@ -8,6 +8,9 @@ export function installAndroidVision(doc = document) {
   let active = false;
   let frameInFlight = false;
   let waiter = null;
+  // Frames must name the same character that started the run.
+  let characterId = "kira";
+  let failures = 0;
 
   const feedback = message => {
     win.dispatchEvent(new CustomEvent("aone-shell-feedback", {
@@ -15,7 +18,7 @@ export function installAndroidVision(doc = document) {
     }));
   };
 
-  const waitFor = expected => new Promise((resolve, reject) => {
+  const waitFor = (expected, timeoutMs) => new Promise((resolve, reject) => {
     if (waiter) {
       waiter.reject(new Error("A camera operation is already in progress."));
       waiter = null;
@@ -23,7 +26,7 @@ export function installAndroidVision(doc = document) {
     const timer = win.setTimeout(() => {
       if (waiter?.expected === expected) waiter = null;
       reject(new Error("The Android camera did not respond in time."));
-    }, 12000);
+    }, timeoutMs);
     waiter = {
       expected,
       resolve: value => { win.clearTimeout(timer); waiter = null; resolve(value); },
@@ -33,8 +36,8 @@ export function installAndroidVision(doc = document) {
 
   const stopHostVision = async () => {
     await Promise.allSettled([
-      call("vision.stop_live", {}, "kira"),
-      call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, "kira")
+      call("vision.stop_live", {}, characterId),
+      call("vision.set_eye_enabled", { enabled: false, user_confirmed: true }, characterId)
     ]);
     win.dispatchEvent(new Event("aone-android-vision-paused"));
   };
@@ -51,8 +54,10 @@ export function installAndroidVision(doc = document) {
     const type = String(detail.type || "");
 
     if (waiter && (type === waiter.expected || type === "error")) {
-      if (type === "error" || detail.text === "denied") {
-        waiter.reject(new Error(String(detail.text || "Android camera permission was denied.")));
+      if (detail.text === "denied") {
+        waiter.reject(new Error("Camera permission was denied."));
+      } else if (type === "error") {
+        waiter.reject(new Error(String(detail.text || "Android camera failed.")));
       } else {
         waiter.resolve(detail);
       }
@@ -61,12 +66,18 @@ export function installAndroidVision(doc = document) {
     if (type === "frame" && active && !frameInFlight && typeof detail.b64 === "string" && detail.b64.length > 0) {
       frameInFlight = true;
       const androidCall = /** @type {any} */ (call);
-      void androidCall("vision.android_frame", { frame_b64: detail.b64 }, "kira")
+      void androidCall("vision.android_frame", { frame_b64: detail.b64 }, characterId)
         .then(result => {
-          if (result?.running !== true) throw new Error("Live Vision stopped before the camera frame was accepted.");
+          failures = 0;
+          if (result?.running !== true) throw new Error("Live Vision stopped (not_running).");
         })
         .catch(async error => {
-          feedback(error instanceof Error ? error.message : String(error));
+          if (!active) return;
+          const message = error instanceof Error ? error.message : String(error);
+          // One lost frame is not the end; stop when the run itself is over or it keeps failing.
+          const over = /not_running|not_selected|session_required|session_mismatch|eye_mode_disabled|send_failed|rejected_frame/.test(message);
+          if (!over && ++failures < 3) return;
+          feedback(message);
           await stopForBackground();
         })
         .finally(() => { frameInFlight = false; });
@@ -91,14 +102,17 @@ export function installAndroidVision(doc = document) {
   const api = Object.freeze({
     available: true,
     async requestPermission() {
-      const result = waitFor("permission");
+      // The owner needs time to answer the system dialog.
+      const result = waitFor("permission", 120000);
       native().camera("permission");
       await result;
       return true;
     },
-    async start() {
+    async start(id) {
+      characterId = id || "kira";
+      failures = 0;
       if (active) return true;
-      const result = waitFor("started");
+      const result = waitFor("started", 15000);
       native().camera("start");
       await result;
       active = true;
@@ -106,6 +120,7 @@ export function installAndroidVision(doc = document) {
     },
     stop() {
       active = false;
+      waiter?.reject(new Error("cancelled"));
       try { native()?.camera?.("stop"); } catch { /* Ignore Activity teardown. */ }
     }
   });

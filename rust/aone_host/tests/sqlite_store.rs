@@ -159,6 +159,19 @@ fn history_commands_over_ipc() {
         call("chat.list_conversations", json!({"character_id": "ren"}))["ok"],
         json!(false)
     );
+    // BUG-015: a broken database is an error, not an empty history.
+    store
+        .create_conversation("kira", "conv-live-voice", "", &json!({}))
+        .unwrap();
+    let raw = Connection::open(d.path().join("c.db")).unwrap();
+    raw.execute_batch("PRAGMA foreign_keys=OFF; DROP TABLE messages;")
+        .unwrap();
+    for cursor in ["after_id", "before_id"] {
+        let mut payload = json!({"character_id": "kira", "conversation_id": "conv-live-voice"});
+        payload[cursor] = json!(5);
+        let broken = call("chat.get_messages", payload);
+        assert_eq!(broken["error"]["code"], json!("history_read_failed"));
+    }
 }
 
 #[test]
