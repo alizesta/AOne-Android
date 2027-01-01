@@ -1,15 +1,15 @@
 # Android probe (aone-host, aarch64)
 
-Upstream 5b6bd2550e031e2f4cd0d325954d03318e54ddc7, exit code 0.
+Upstream cea639408ffa2ea50184a8a60f28191579ca47af, exit code 0.
 
 ```
 ---
-
-warning: function `capture_approved_foreground_window` is never used
-    --> aone_host/src/capture.rs:1028:4
-     |
-1028 | fn capture_approved_foreground_window(
-     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+105 | pub struct Host {
+    |            ---- field in this struct
+...
+119 |     voice_history_writer: VoiceHistoryWriter,
+    |     ^^^^^^^^^^^^^^^^^^^^
 
 warning: function `wipe_credential_blob` is never used
   --> aone_host/src/credential_vault.rs:17:4
@@ -32,6 +32,6 @@ warning: field `capture` is never read
 26 |     capture: CaptureHandle,
    |     ^^^^^^^
 
-warning: `aone-host` (lib) generated 7 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.66s
+warning: `aone-host` (lib) generated 8 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.54s
 ```
